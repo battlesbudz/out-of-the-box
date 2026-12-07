@@ -1,0 +1,680 @@
+/* Theme DropDown Styling */
+
+#themedropdown {
+    background-color: transparent;
+    box-shadow: none;
+    display: flex;
+    transform: translateX(-25%) !important;
+}
+
+#themedropdown a {
+    color: var(--color-brand-primary);
+    transition: all 0.3s ease;
+}
+
+#themedropdown a:hover {
+    color: var(--color-brand-primary-hover);
+    background-color: transparent;
+    transition: all 0.3s ease;
+}
+
+/* Dark Mode Theme Dropdown */
+.dark #themedropdown {
+    background-color: transparent !important;
+}
+
+.dark #themedropdown li {
+    background-color: transparent !important;
+}
+
+.dark #themedropdown li a {
+    background-color: transparent !important;
+}
+
+/* High Contrast Mode Theme Dropdown - Override ALL styles */
+.highcontrast #themedropdown {
+    background-color: var(--color-text-inverse) !important;
+    border: 1px solid #ffffff !important;
+}
+
+.highcontrast #themedropdown li {
+    background-color: transparent !important;
+}
+
+.highcontrast #themedropdown li a {
+    background-color: transparent !important;
+    color: var(--color-brand-secondary) !important;
+}
+
+.highcontrast #themedropdown li a:hover,
+.highcontrast #themedropdown a:hover,
+.highcontrast #themedropdown li:hover,
+.highcontrast #themedropdown.dropdown-content li > a:hover,
+.highcontrast.dropdown-content li > a:hover {
+    background-color: transparent !important;
+    color: var(--color-brand-secondary) !important;
+}
+
+/* Override Materialize CSS hover styles with maximum specificity */
+body.highcontrast #themedropdown.dropdown-content li > a:hover {
+    background-color: transparent !important;
+    color: var(--color-brand-secondary) !important;
+}
+
+/* Dark Mode */
+
+.dark .blue {
+    background-color: #022363 !important;
+}
+
+.dark #canvas {
+    background-color: var(--color-bg-primary) !important;
+}
+
+.dark .blue.darken-1 {
+    background-color: #01143b !important;
+}
+
+.dark #floatingWindows > .windowFrame {
+    border: 2px solid var(--color-widget-frame-border);
+    background-color: var(--color-widget-frame-bg);
+}
+
+.dark .wfbtItem {
+    background-color: var(--color-brand-primary);
+}
+
+.dark #floatingWindows > .windowFrame > .wfTopBar .wftTitle {
+    color: var(--color-text-secondary);
+}
+
+.dark #floatingWindows > .windowFrame > .wfWinBody .wfbWidget {
+    color: var(--color-text-secondary) !important;
+    background-color: var(--color-bg-secondary) !important;
+}
+
+.dark .popupMsg {
+    background-color: var(--color-brand-primary-hover);
+    /* --color-text-secondary (#d1d5db) was designed for text on the dark
+       body background, not on this popup's bright blue background — that
+       combination only reaches ~2.5:1 contrast, failing WCAG AA's 4.5:1
+       minimum for normal text. --color-text-inverse is the token meant
+       for text on light/bright surfaces in dark mode and reaches ~4.8:1
+       here. */
+    color: var(--color-text-inverse);
+}
+
+.dark #printText {
+    border-color: var(--color-text-primary);
+}
+
+.dark #loading-image-container {
+    background-color: var(--color-bg-primary) !important;
+}
+
+.dark #loadingText {
+    color: white !important;
+}
+
+.dark .language-link {
+    color: var(--color-text-inverse);
+}
+
+.modal-content {
+    background-color: var(--color-panel-bg);
+    color: var(--color-text-primary);
+}
+
+.dark #submitLilypond {
+    background-color: rgb(0, 102, 255);
+}
+
+.dark #search,
+.dark #helpfulSearch {
+    color: var(--color-text-primary) !important;
+    -webkit-text-fill-color: var(--color-text-primary) !important;
+    caret-color: var(--color-text-primary) !important;
+}
+.dark .ui-autocomplete {
+    background-color: var(--color-bg-primary) !important;
+    color: var(--color-text-primary) !important;
+    border-color: var(--color-border-primary) !important;
+}
+
+/* Ensure all text inside autocomplete items is white */
+.dark .ui-autocomplete .ui-menu-item,
+.dark .ui-autocomplete .ui-menu-item a,
+.dark .ui-autocomplete .ui-menu-item .ui-menu-item-wrapper,
+.dark .ui-autocomplete .ui-menu-item span,
+.dark .ui-autocomplete .ui-menu-item b,
+.dark .ui-autocomplete .ui-menu-item strong {
+    color: var(--color-text-primary) !important;
+    background-color: transparent !important;
+}
+
+/* Hover and keyboard-focus highlight — matches palette hoverColor */
+.dark .ui-autocomplete .ui-menu-item:hover,
+.dark .ui-autocomplete .ui-menu-item:hover a,
+.dark .ui-autocomplete .ui-menu-item:hover .ui-menu-item-wrapper,
+.dark .ui-menu-item-wrapper.ui-state-active,
+.dark .ui-menu-item-wrapper.ui-state-focus {
+    background-color: var(--color-bg-tertiary) !important;
+    color: var(--color-text-primary) !important;
+}
+
+.dark #helpfulSearchDiv {
+    background-color: transparent !important;
+}
+
+.dark #crossButton {
+    color: var(--color-text-inverse);
+}
+
+.dark #chooseKeyDiv {
+    background: var(--color-bg-tertiary);
+}
+
+.dark #movable {
+    background: var(--color-bg-tertiary);
+    color: white;
+}
+
+.dark .dropdown-content li > a {
+    background-color: var(--color-bg-primary);
+    color: var(--color-brand-secondary);
+}
+
+.dark .dropdown-content li:hover,
+.dark .dropdown-content li.active,
+.dark .dropdown-content li.selected,
+.dark .dropdown-content li.active.selected {
+    background-color: var(--color-bg-tertiary);
+}
+
+.dark .dropdown-content li:hover > a,
+.dark .dropdown-content li.active > a,
+.dark .dropdown-content li.selected > a,
+.dark .dropdown-content li > a:hover,
+.dark .dropdown-content li > a:focus,
+.dark .dropdown-content li > a.dropdown-item-focused {
+    background-color: var(--color-bg-tertiary);
+    color: var(--color-brand-secondary);
+}
+
+.dark .dropdown-content {
+    background-color: var(--color-bg-primary);
+}
+
+.dark .modalBox {
+    background-color: var(--color-panel-bg);
+}
+
+.dark .modal-message {
+    color: var(--color-text-primary);
+    background-color: var(--color-panel-bg);
+}
+
+.dark #newdropdown {
+    border: #000000;
+    background-color: var(--color-bg-primary);
+}
+
+.dark #newdropdown li {
+    background-color: var(--color-bg-primary);
+}
+
+.dark #newdropdown li:hover {
+    background-color: transparent !important;
+}
+
+.dark #confirmation-message {
+    color: var(--color-text-primary);
+}
+
+.keyboard-shortcuts-widget {
+    background: transparent !important;
+    color: var(--color-text-primary) !important;
+}
+
+#helpdropdown.helpdropdown-menu {
+    min-width: 220px;
+    border: 1px solid var(--color-border-primary);
+    border-radius: 0 0 8px 8px;
+    background: var(--color-bg-primary);
+    box-shadow: 0 10px 22px rgba(0, 0, 0, 0.18);
+    overflow: hidden;
+}
+
+#helpdropdown.helpdropdown-menu li {
+    min-height: 0;
+}
+
+#helpdropdown.helpdropdown-menu li + li {
+    border-top: 1px solid rgba(102, 102, 102, 0.16);
+}
+
+#helpdropdown.helpdropdown-menu li > a {
+    display: block;
+    padding: 12px 16px;
+    color: #35546f;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.35;
+    font-family: "Fira Sans", sans-serif;
+}
+
+#helpdropdown.helpdropdown-menu li:hover > a,
+#helpdropdown.helpdropdown-menu li.active > a,
+#helpdropdown.helpdropdown-menu li.selected > a,
+#helpdropdown.helpdropdown-menu li > a:hover,
+#helpdropdown.helpdropdown-menu li > a:focus,
+#helpdropdown.helpdropdown-menu li > a.dropdown-item-focused {
+    background: rgba(33, 150, 243, 0.1);
+    color: #24435e;
+}
+
+.keyboard-shortcuts-panel {
+    height: 100%;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 16px;
+    background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.26) 0%, rgba(255, 255, 255, 0) 22%),
+        linear-gradient(180deg, #eef5fc 0%, #ffffff 100%);
+    color: #35546f;
+}
+
+.keyboard-shortcuts-hero {
+    margin-bottom: 14px;
+    padding: 14px 16px;
+    border: 1px solid #95bfe7;
+    border-radius: 10px;
+    background: linear-gradient(180deg, #4aa3ef 0%, #2287de 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+    color: var(--color-text-inverse);
+}
+
+.keyboard-shortcuts-hero-title {
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.keyboard-shortcuts-hero-copy {
+    margin-top: 6px;
+    font-size: 13px;
+    line-height: 1.4;
+    opacity: 0.96;
+}
+
+.keyboard-shortcuts-section {
+    margin-bottom: 10px;
+    border: 1px solid #c9dcef;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.94);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+    overflow: hidden;
+}
+
+.keyboard-shortcuts-section-title {
+    padding: 12px 16px;
+    border-bottom: 1px solid #d9e7f4;
+    background: linear-gradient(180deg, rgba(55, 134, 210, 0.08) 0%, rgba(55, 134, 210, 0.02) 100%);
+    color: #1d5f9a;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.keyboard-shortcuts-row {
+    display: grid;
+    grid-template-columns: minmax(190px, 240px) 1fr;
+    gap: 14px;
+    align-items: start;
+    padding: 12px 16px;
+    border-top: 1px solid #e6f0f8;
+}
+
+.keyboard-shortcuts-section > .keyboard-shortcuts-row:first-of-type {
+    border-top: none;
+}
+
+.keyboard-shortcuts-key {
+    display: inline-block;
+    padding: 8px 12px;
+    border: 1px solid #bad6f0;
+    border-radius: 8px;
+    background: linear-gradient(180deg, #edf6ff 0%, #dfeefe 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+    color: #195487;
+    font-family: "Courier New", monospace;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.35;
+    white-space: pre-line;
+}
+
+.keyboard-shortcuts-action {
+    color: #38556f;
+    font-size: 13px;
+    line-height: 1.45;
+}
+
+.dark .keyboard-shortcuts-panel {
+    background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.04) 0%, rgba(255, 255, 255, 0) 18%),
+        linear-gradient(180deg, #3f3f41 0%, #343436 100%);
+    color: #e2ebf3;
+}
+
+.dark #helpdropdown.helpdropdown-menu {
+    background: #1d1d20;
+    border-color: var(--color-text-primary);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.4);
+}
+
+.dark #helpdropdown.helpdropdown-menu li + li {
+    border-top-color: rgba(255, 255, 255, 0.08);
+}
+
+.dark #helpdropdown.helpdropdown-menu li > a {
+    color: var(--color-text-secondary);
+}
+
+.dark #helpdropdown.helpdropdown-menu li:hover,
+.dark #helpdropdown.helpdropdown-menu li.active,
+.dark #helpdropdown.helpdropdown-menu li.selected,
+.dark #helpdropdown.helpdropdown-menu li.active.selected {
+    background: var(--color-brand-primary);
+}
+
+.dark #helpdropdown.helpdropdown-menu li:hover > a,
+.dark #helpdropdown.helpdropdown-menu li.active > a,
+.dark #helpdropdown.helpdropdown-menu li.selected > a,
+.dark #helpdropdown.helpdropdown-menu li > a:hover,
+.dark #helpdropdown.helpdropdown-menu li > a:focus,
+.dark #helpdropdown.helpdropdown-menu li > a.dropdown-item-focused {
+    background: var(--color-brand-primary);
+    color: var(--color-text-primary);
+}
+
+.dark .keyboard-shortcuts-hero {
+    border-color: rgba(79, 168, 255, 0.55);
+    background: linear-gradient(180deg, #1d79cb 0%, #165ea6 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.dark .keyboard-shortcuts-section {
+    border-color: #5b5d60;
+    background: rgba(43, 43, 45, 0.94);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.dark .keyboard-shortcuts-section-title {
+    border-bottom-color: #54575b;
+    background: linear-gradient(180deg, rgba(74, 163, 239, 0.14) 0%, rgba(74, 163, 239, 0.04) 100%);
+    color: #8fd0ff;
+}
+
+.dark .keyboard-shortcuts-row {
+    border-top-color: #4a4c50;
+}
+
+.dark .keyboard-shortcuts-key {
+    border-color: #366795;
+    background: linear-gradient(180deg, rgba(42, 91, 134, 0.9) 0%, rgba(28, 65, 100, 0.95) 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    color: #d7ecff;
+}
+
+.dark .keyboard-shortcuts-action {
+    color: #d2dbe3;
+}
+
+.highcontrast .keyboard-shortcuts-panel {
+    background: #000000;
+    color: var(--color-text-inverse);
+}
+
+.highcontrast #helpdropdown.helpdropdown-menu,
+.highcontrast #helpdropdown.helpdropdown-menu li > a {
+    background: #000000;
+    color: var(--color-text-primary);
+    border-color: var(--color-text-inverse);
+    box-shadow: none;
+}
+
+.highcontrast #helpdropdown.helpdropdown-menu li + li {
+    border-top-color: var(--color-text-inverse);
+}
+
+.highcontrast #helpdropdown.helpdropdown-menu li:hover,
+.highcontrast #helpdropdown.helpdropdown-menu li.active,
+.highcontrast #helpdropdown.helpdropdown-menu li.selected,
+.highcontrast #helpdropdown.helpdropdown-menu li.active.selected {
+    background: var(--color-text-primary);
+}
+
+.highcontrast #helpdropdown.helpdropdown-menu li:hover > a,
+.highcontrast #helpdropdown.helpdropdown-menu li.active > a,
+.highcontrast #helpdropdown.helpdropdown-menu li.selected > a,
+.highcontrast #helpdropdown.helpdropdown-menu li > a:hover,
+.highcontrast #helpdropdown.helpdropdown-menu li > a:focus,
+.highcontrast #helpdropdown.helpdropdown-menu li > a.dropdown-item-focused {
+    background: var(--color-text-primary);
+    color: var(--color-text-inverse);
+}
+
+.highcontrast .keyboard-shortcuts-hero,
+.highcontrast .keyboard-shortcuts-section,
+.highcontrast .keyboard-shortcuts-key {
+    border: 1px solid var(--color-border-primary);
+    background: var(--color-bg-primary);
+    box-shadow: none;
+    color: var(--color-text-primary) !important;
+}
+
+.highcontrast .keyboard-shortcuts-section-title,
+.highcontrast .keyboard-shortcuts-action,
+.highcontrast .keyboard-shortcuts-hero-copy,
+.highcontrast .keyboard-shortcuts-hero-title {
+    color: var(--color-text-primary) !important;
+}
+
+.highcontrast .keyboard-shortcuts-row,
+.highcontrast .keyboard-shortcuts-section-title {
+    border-color: var(--color-text-inverse);
+}
+
+@media (max-width: 900px) {
+    .keyboard-shortcuts-panel {
+        padding: 12px;
+    }
+
+    .keyboard-shortcuts-row {
+        grid-template-columns: 1fr;
+        gap: 8px;
+    }
+}
+
+.highcontrast #canvas {
+    background-color: var(--color-text-inverse) !important;
+}
+
+.highcontrast .blue {
+    background-color: var(--color-text-inverse) 080 !important;
+}
+
+.highcontrast .blue.darken-1 {
+    background-color: var(--color-text-inverse) 0ff !important;
+}
+
+.highcontrast #floatingWindows > .windowFrame {
+    border: 2px solid var(--color-widget-frame-border);
+    background-color: var(--color-widget-frame-bg);
+}
+
+.highcontrast .wfbtItem {
+    background-color: var(--color-brand-secondary);
+}
+
+.highcontrast #floatingWindows > .windowFrame > .wfTopBar .wftTitle {
+    color: var(--color-text-primary) !important;
+}
+
+.highcontrast #floatingWindows > .windowFrame > .wfWinBody .wfbWidget {
+    color: var(--color-text-primary) !important;
+    background-color: var(--color-bg-secondary) !important;
+}
+
+.highcontrast .popupMsg {
+    background-color: var(--color-bg-inverse);
+    color: var(--color-text-inverse);
+}
+
+.highcontrast #printText {
+    border-color: var(--color-text-inverse);
+}
+
+.highcontrast #loading-image-container {
+    background-color: var(--color-bg-primary) !important;
+}
+
+.highcontrast #loadingText {
+    color: white !important;
+}
+
+.highcontrast .language-link {
+    color: var(--color-text-inverse);
+}
+
+.highcontrast #submitLilypond {
+    background-color: var(--color-brand-secondary);
+    color: var(--color-text-primary);
+}
+
+.highcontrast #search,
+.highcontrast #helpfulSearch,
+.highcontrast .ui-autocomplete {
+    background-color: var(--color-bg-primary) !important;
+    color: var(--color-text-primary) !important;
+    border: 1px solid #ffffff;
+}
+
+.highcontrast .ui-autocomplete .ui-menu-item a {
+    color: var(--color-text-primary) !important;
+    background-color: var(--color-bg-primary) !important;
+}
+
+.highcontrast .ui-autocomplete .ui-menu-item a:hover {
+    color: var(--color-text-primary) !important;
+    background-color: var(--color-brand-secondary) !important;
+}
+
+.highcontrast #helpfulSearchDiv {
+    color: var(--color-text-inverse) !important;
+    background-color: transparent !important;
+}
+
+.highcontrast #crossButton {
+    color: var(--color-text-inverse);
+}
+
+.highcontrast #chooseKeyDiv {
+    background: #000000;
+    color: var(--color-text-inverse);
+}
+
+.highcontrast #movable {
+    background: #000000;
+    color: var(--color-text-inverse);
+}
+
+.highcontrast .dropdown-content li > a {
+    background-color: var(--color-text-inverse);
+    color: var(--color-brand-secondary);
+}
+
+.highcontrast .dropdown-content {
+    background-color: var(--color-text-inverse);
+    border: 1px solid #ffffff;
+}
+
+.highcontrast .modalBox {
+    background-color: var(--color-text-inverse);
+    border: 2px solid var(--color-border-primary);
+    box-shadow: 0 0 8px rgba(255, 255, 0, 0.45);
+}
+
+.highcontrast .modal-message {
+    color: var(--color-text-primary);
+    background-color: var(--color-panel-bg);
+}
+
+.highcontrast #newdropdown {
+    border: #ffffff;
+    background-color: var(--color-text-inverse);
+}
+
+.highcontrast #confirmation-message {
+    color: var(--color-text-inverse);
+}
+
+.highcontrast .material-tooltip {
+    background-color: var(--color-text-inverse) !important;
+    border: 1px solid #ffffff;
+}
+
+.highcontrast .material-tooltip .backdrop {
+    background-color: var(--color-text-inverse) !important;
+}
+
+.highcontrast #languagedropdown li a.selected-language {
+    background-color: rgba(0, 255, 255, 0.25);
+    border-left: 3px solid var(--color-brand-secondary);
+}
+
+.highcontrast .dropdown-content li:hover,
+.highcontrast .dropdown-content li.active,
+.highcontrast .dropdown-content li.selected,
+.highcontrast .dropdown-content li.active.selected {
+    background-color: var(--color-brand-secondary);
+}
+
+.highcontrast .dropdown-content li:hover > a,
+.highcontrast .dropdown-content li.active > a,
+.highcontrast .dropdown-content li.selected > a,
+.highcontrast .dropdown-content li > a:hover,
+.highcontrast .dropdown-content li > a:focus,
+.highcontrast .dropdown-content li > a.dropdown-item-focused {
+    background-color: var(--color-brand-secondary);
+    color: var(--color-text-primary);
+}
+
+/* Your Custom Theme can go here if you don't want to modify the existing dark mode */
+
+/* Selected language highlight in language dropdown */
+#languagedropdown li a.selected-language {
+    background-color: rgba(33, 150, 243, 0.15);
+    border-left: 3px solid var(--color-brand-primary);
+    font-weight: 600;
+}
+
+.dark #languagedropdown li a.selected-language {
+    background-color: rgba(33, 150, 243, 0.25);
+    border-left: 3px solid #64b5f6;
+}
+
+/* Dark Mode Tooltip Styling - Slightly lighter background for better contrast */
+.dark .material-tooltip {
+    background-color: #3a3a3a !important;
+    color: var(--color-text-primary) !important;
+}
+
+.dark .material-tooltip .backdrop {
+    background-color: #3a3a3a !important;
+}
+
+.dark .material-tooltip span {
+    color: var(--color-text-primary) !important;
+}
