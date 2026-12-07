@@ -1,0 +1,1426 @@
+/**
+ * @license
+ * MusicBlocks v3.4.1
+ * Copyright (C) 2025 Om Santosh Suneri
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+
+global.DEFAULTVOLUME = 100;
+global.TARGETBPM = 120;
+global.TONEBPM = 60;
+global.MIN_HIGHLIGHT_DURATION_MS = 100;
+global.clampNumber = require("../utils/utils-logic").clampNumber;
+
+const Singer = require("../turtle-singer");
+
+const mockGlobals = {
+    getNote: jest.fn().mockReturnValue(["C", 4]),
+    isCustomTemperament: jest.fn(),
+    isEquallyTempered: jest.fn().mockReturnValue(true),
+    temperamentHasRatios: jest.fn().mockReturnValue(false),
+    isNonEDO: jest.fn().mockReturnValue(false),
+    getStepSizeUp: jest.fn().mockReturnValue(1),
+    numberToPitch: jest.fn().mockReturnValue(["C", 4]),
+    pitchToNumber: jest.fn().mockReturnValue(60),
+    getTemperament: jest.fn().mockReturnValue({ pitchNumber: 12 }),
+    getCurrentEDO: jest.fn().mockReturnValue(12),
+    getEdoNoteNamePosition: jest.fn().mockReturnValue(0),
+    generateNoteNames: jest
+        .fn()
+        .mockReturnValue(["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"]),
+    parseNoteString: jest.fn().mockReturnValue(["C", 4]),
+    getCachedPitchToFrequency: jest.fn().mockReturnValue(440),
+    normalizeNoteAccidentals: jest.fn(note => note)
+};
+
+global.getNote = mockGlobals.getNote;
+global.isCustomTemperament = mockGlobals.isCustomTemperament;
+global.isEquallyTempered = mockGlobals.isEquallyTempered;
+global.temperamentHasRatios = mockGlobals.temperamentHasRatios;
+global.isNonEDO = mockGlobals.isNonEDO;
+global.getStepSizeUp = mockGlobals.getStepSizeUp;
+global.numberToPitch = mockGlobals.numberToPitch;
+global.pitchToNumber = mockGlobals.pitchToNumber;
+global.getTemperament = mockGlobals.getTemperament;
+global.getCurrentEDO = mockGlobals.getCurrentEDO;
+global.getEdoNoteNamePosition = mockGlobals.getEdoNoteNamePosition;
+global.generateNoteNames = mockGlobals.generateNoteNames;
+global.parseNoteString = mockGlobals.parseNoteString;
+global.getCachedPitchToFrequency = mockGlobals.getCachedPitchToFrequency;
+global.normalizeNoteAccidentals = mockGlobals.normalizeNoteAccidentals;
+global.EDOBOUNDEXCEEDED = "Pitch index exceeds EDO range";
+
+// addScalarTransposition's non-EDO branch looks up the mode's native EDO via
+// these musicutils globals; provide them so the real function can run.
+const musicUtils = require("../utils/musicutils");
+global.keySignatureToMode = musicUtils.keySignatureToMode;
+global.getSavedCustomModes = musicUtils.getSavedCustomModes;
+global.last = jest.fn(array => array[array.length - 1]);
+global.deepClone = value => {
+    if (typeof structuredClone === "function") {
+        return structuredClone(value);
+    }
+    return JSON.parse(JSON.stringify(value));
+};
+
+global.SEMITONES = 12;
+global.pitchToFrequency = jest.fn().mockReturnValue(440);
+global.rationalSum = jest.fn((a, b) => {
+    return [[a[0] + b[0], a[1] + b[1]], null];
+});
+
+const createTurtleMock = () => ({
+    turtles: [],
+    singer: null,
+    synthVolume: { DEFAULTVOICE: [100] },
+    inNoteBlock: [0],
+    notePitches: { 0: [] },
+    noteOctaves: { 0: [] },
+    noteCents: { 0: [] },
+    noteHertz: { 0: [] }
+});
+
+const createActivityMock = turtleMock => ({
+    turtles: {
+        ithTurtle: jest.fn().mockReturnValue(turtleMock),
+        turtleList: [turtleMock]
+    },
+    blocks: {
+        blockList: {
+            mockBlk: {
+                connections: [0, 0]
+            }
+        }
+    },
+    logo: {
+        synth: {
+            setMasterVolume: jest.fn(),
+            setVolume: jest.fn(),
+            rampTo: jest.fn()
+        },
+        pitchDrumMatrix: { addRowBlock: jest.fn() },
+        notation: { notationInsertTie: jest.fn(), notationRemoveTie: jest.fn() },
+        firstNoteTime: null,
+        stopTurtle: false,
+        inPitchDrumMatrix: false,
+        inMatrix: false,
+        clearNoteParams: jest.fn()
+    }
+});
+
+const createLogoMock = activityMock => ({
+    activity: activityMock,
+    synth: {
+        setMasterVolume: jest.fn(),
+        setVolume: jest.fn(),
+        rampTo: jest.fn(),
+        getFrequency: jest.fn(),
+        getCustomFrequency: jest.fn()
+    },
+    inPitchDrumMatrix: false,
+    inMatrix: false,
+    clearNoteParams: jest.fn()
+});
+
+describe("Singer Class", () => {
+    let turtleMock;
+    let activityMock;
+    let logoMock;
+    let singer;
+
+    beforeEach(() => {
+        turtleMock = createTurtleMock();
+        turtleMock.singer = new Singer(turtleMock);
+        activityMock = createActivityMock(turtleMock);
+        logoMock = createLogoMock(activityMock);
+        singer = new Singer(turtleMock);
+    });
+
+    test("should initialize with correct default values", () => {
+        expect(singer.turtle).toBe(turtleMock);
+        expect(singer.turtles).toBe(turtleMock.turtles);
+        expect(singer.defaultNoteValue).toBe(4);
+        expect(singer.register).toBe(0);
+        expect(singer.beatFactor).toBe(1);
+        expect(singer.currentOctave).toBe(4);
+    });
+
+    test("should correctly add scalar transposition", () => {
+        const result = Singer.addScalarTransposition(logoMock, turtleMock, "C", 4, 2);
+        expect(result).toEqual(["C", 4]);
+    });
+
+    test("should correctly calculate scalar distance", () => {
+        const result = Singer.scalarDistance(logoMock, turtleMock, 60, 62);
+        expect(result).toBeGreaterThan(0);
+    });
+
+    test("should correctly calculate inversion", () => {
+        const result = Singer.calculateInvert(logoMock, turtleMock, "C", 4);
+        expect(result).toBe(0);
+    });
+
+    test("should set master volume correctly", () => {
+        Singer.setMasterVolume(logoMock, 50, "mockBlk");
+        expect(logoMock.synth.setMasterVolume).toHaveBeenCalledWith(50, 0, 0);
+    });
+
+    test("should set synth volume correctly", () => {
+        Singer.setSynthVolume(logoMock, turtleMock, "noise1", 80, "mockBlk");
+        expect(logoMock.synth.setVolume).toHaveBeenCalledWith(
+            turtleMock,
+            "noise1",
+            80 / 25,
+            "mockBlk"
+        );
+    });
+});
+
+describe("State initialization — note parameters", () => {
+    let singer;
+
+    beforeEach(() => {
+        const turtleMock = createTurtleMock();
+        singer = new Singer(turtleMock);
+    });
+
+    test("should initialize scalarTransposition to 0", () => {
+        expect(singer.scalarTransposition).toBe(0);
+    });
+
+    test("should initialize transposition to 0", () => {
+        expect(singer.transposition).toBe(0);
+    });
+
+    test("should initialize dotCount to 0", () => {
+        expect(singer.dotCount).toBe(0);
+    });
+
+    test("should initialize register to 0", () => {
+        expect(singer.register).toBe(0);
+    });
+
+    test("should initialize defaultNoteValue to 4", () => {
+        expect(singer.defaultNoteValue).toBe(4);
+    });
+
+    test("should initialize beatFactor to 1", () => {
+        expect(singer.beatFactor).toBe(1);
+    });
+
+    test("should initialize pitchNumberOffset to 39 (C4)", () => {
+        expect(singer.pitchNumberOffset).toBe(39);
+    });
+
+    test("should initialize currentOctave to 4", () => {
+        expect(singer.currentOctave).toBe(4);
+    });
+
+    test("should initialize noteDirection to 0", () => {
+        expect(singer.noteDirection).toBe(0);
+    });
+
+    test("should initialize lastNotePlayed to null", () => {
+        expect(singer.lastNotePlayed).toBeNull();
+    });
+
+    test("should initialize previousNotePlayed to null", () => {
+        expect(singer.previousNotePlayed).toBeNull();
+    });
+
+    test("should initialize noteStatus to null", () => {
+        expect(singer.noteStatus).toBeNull();
+    });
+});
+
+describe("State initialization — time signature and beats", () => {
+    let singer;
+
+    beforeEach(() => {
+        const turtleMock = createTurtleMock();
+        singer = new Singer(turtleMock);
+    });
+
+    test("should initialize beatsPerMeasure to 4", () => {
+        expect(singer.beatsPerMeasure).toBe(4);
+    });
+
+    test("should initialize noteValuePerBeat to 4", () => {
+        expect(singer.noteValuePerBeat).toBe(4);
+    });
+
+    test("should initialize currentBeat to 0", () => {
+        expect(singer.currentBeat).toBe(0);
+    });
+
+    test("should initialize currentMeasure to 0", () => {
+        expect(singer.currentMeasure).toBe(0);
+    });
+
+    test("should initialize pickup to 0", () => {
+        expect(singer.pickup).toBe(0);
+    });
+
+    test("should initialize bpm as empty array", () => {
+        expect(singer.bpm).toEqual([]);
+    });
+
+    test("should initialize turtleTime to 0", () => {
+        expect(singer.turtleTime).toBe(0);
+    });
+
+    test("should initialize previousTurtleTime to 0", () => {
+        expect(singer.previousTurtleTime).toBe(0);
+    });
+});
+
+describe("State initialization — BPM and tempo", () => {
+    let singer;
+
+    beforeEach(() => {
+        const turtleMock = createTurtleMock();
+        singer = new Singer(turtleMock);
+    });
+
+    test("should initialize duplicateFactor to 1", () => {
+        expect(singer.duplicateFactor).toBe(1);
+    });
+
+    test("should initialize skipFactor to 1", () => {
+        expect(singer.skipFactor).toBe(1);
+    });
+
+    test("should initialize skipIndex to 0", () => {
+        expect(singer.skipIndex).toBe(0);
+    });
+
+    test("should initialize dispatchFactor to 1", () => {
+        expect(singer.dispatchFactor).toBe(1);
+    });
+
+    test("should initialize drift to 0", () => {
+        expect(singer.drift).toBe(0);
+    });
+
+    test("should initialize maxLagCorrectionRatio to 0.25", () => {
+        expect(singer.maxLagCorrectionRatio).toBe(0.25);
+    });
+});
+
+describe("State initialization — musical properties", () => {
+    let singer;
+
+    beforeEach(() => {
+        const turtleMock = createTurtleMock();
+        singer = new Singer(turtleMock);
+    });
+
+    test("should initialize keySignature to 'C major'", () => {
+        expect(singer.keySignature).toBe("C major");
+    });
+
+    test("should initialize movable to false (fixed solfege)", () => {
+        expect(singer.movable).toBe(false);
+    });
+
+    test("should initialize notesPlayed to [0, 1]", () => {
+        expect(singer.notesPlayed).toEqual([0, 1]);
+    });
+
+    test("should initialize whichNoteToCount to 1", () => {
+        expect(singer.whichNoteToCount).toBe(1);
+    });
+
+    test("should initialize tallyNotes to 0", () => {
+        expect(singer.tallyNotes).toBe(0);
+    });
+
+    test("should initialize tie to false", () => {
+        expect(singer.tie).toBe(false);
+    });
+
+    test("should initialize swingCarryOver to 0", () => {
+        expect(singer.swingCarryOver).toBe(0);
+    });
+
+    test("should initialize tieCarryOver to 0", () => {
+        expect(singer.tieCarryOver).toBe(0);
+    });
+
+    test("should initialize glideOverride to 0", () => {
+        expect(singer.glideOverride).toBe(0);
+    });
+
+    test("should initialize multipleVoices to false", () => {
+        expect(singer.multipleVoices).toBe(false);
+    });
+
+    test("should initialize defaultStrongBeats to false", () => {
+        expect(singer.defaultStrongBeats).toBe(false);
+    });
+});
+
+describe("State initialization — empty arrays and objects", () => {
+    let singer;
+
+    beforeEach(() => {
+        const turtleMock = createTurtleMock();
+        singer = new Singer(turtleMock);
+    });
+
+    test("should initialize inNoteBlock as empty array", () => {
+        expect(singer.inNoteBlock).toEqual([]);
+    });
+
+    test("should initialize instrumentNames as empty array", () => {
+        expect(singer.instrumentNames).toEqual([]);
+    });
+
+    test("should initialize intervals as empty array", () => {
+        expect(singer.intervals).toEqual([]);
+    });
+
+    test("should initialize semitoneIntervals as empty array", () => {
+        expect(singer.semitoneIntervals).toEqual([]);
+    });
+
+    test("should initialize staccato as empty array", () => {
+        expect(singer.staccato).toEqual([]);
+    });
+
+    test("should initialize glide as empty array", () => {
+        expect(singer.glide).toEqual([]);
+    });
+
+    test("should initialize swing as empty array", () => {
+        expect(singer.swing).toEqual([]);
+    });
+
+    test("should initialize voices as empty array", () => {
+        expect(singer.voices).toEqual([]);
+    });
+
+    test("should initialize backward as empty array", () => {
+        expect(singer.backward).toEqual([]);
+    });
+
+    test("should initialize invertList as empty array", () => {
+        expect(singer.invertList).toEqual([]);
+    });
+
+    test("should initialize beatList as empty array", () => {
+        expect(singer.beatList).toEqual([]);
+    });
+
+    test("should initialize factorList as empty array", () => {
+        expect(singer.factorList).toEqual([]);
+    });
+
+    test("should initialize oscList as empty object", () => {
+        expect(singer.oscList).toEqual({});
+    });
+
+    test("should initialize pitchDrumTable as empty object", () => {
+        expect(singer.pitchDrumTable).toEqual({});
+    });
+
+    test("should initialize synthVolume as empty object", () => {
+        expect(singer.synthVolume).toEqual({});
+    });
+});
+
+describe("State initialization — fill and mode flags", () => {
+    let singer;
+
+    beforeEach(() => {
+        const turtleMock = createTurtleMock();
+        singer = new Singer(turtleMock);
+    });
+
+    test("should initialize pushedNote to false", () => {
+        expect(singer.pushedNote).toBe(false);
+    });
+
+    test("should initialize inDuplicate to false", () => {
+        expect(singer.inDuplicate).toBe(false);
+    });
+
+    test("should initialize inDefineMode to false", () => {
+        expect(singer.inDefineMode).toBe(false);
+    });
+
+    test("should initialize suppressOutput to false", () => {
+        expect(singer.suppressOutput).toBe(false);
+    });
+});
+
+describe("State initialization — effects parameters", () => {
+    let singer;
+
+    beforeEach(() => {
+        const turtleMock = createTurtleMock();
+        singer = new Singer(turtleMock);
+    });
+
+    test("should initialize vibratoIntensity as empty array", () => {
+        expect(singer.vibratoIntensity).toEqual([]);
+    });
+
+    test("should initialize vibratoRate as empty array", () => {
+        expect(singer.vibratoRate).toEqual([]);
+    });
+
+    test("should initialize distortionAmount as empty array", () => {
+        expect(singer.distortionAmount).toEqual([]);
+    });
+
+    test("should initialize tremoloFrequency as empty array", () => {
+        expect(singer.tremoloFrequency).toEqual([]);
+    });
+
+    test("should initialize tremoloDepth as empty array", () => {
+        expect(singer.tremoloDepth).toEqual([]);
+    });
+
+    test("should initialize panner to null", () => {
+        expect(singer.panner).toBeNull();
+    });
+});
+
+describe("State initialization — crescendo", () => {
+    let singer;
+
+    beforeEach(() => {
+        const turtleMock = createTurtleMock();
+        singer = new Singer(turtleMock);
+    });
+
+    test("should initialize inCrescendo as empty array", () => {
+        expect(singer.inCrescendo).toEqual([]);
+    });
+
+    test("should initialize crescendoDelta as empty array", () => {
+        expect(singer.crescendoDelta).toEqual([]);
+    });
+
+    test("should initialize crescendoInitialVolume with DEFAULTVOICE at DEFAULTVOLUME", () => {
+        expect(singer.crescendoInitialVolume).toEqual({
+            DEFAULTVOICE: [100]
+        });
+    });
+});
+
+describe("inNoteBlock behavior", () => {
+    let singer;
+
+    beforeEach(() => {
+        const turtleMock = createTurtleMock();
+        singer = new Singer(turtleMock);
+    });
+
+    test("should start with empty inNoteBlock array", () => {
+        expect(singer.inNoteBlock).toEqual([]);
+        expect(singer.inNoteBlock.length).toBe(0);
+    });
+
+    test("should be able to push note block IDs", () => {
+        singer.inNoteBlock.push(1);
+        expect(singer.inNoteBlock.length).toBe(1);
+        expect(singer.inNoteBlock[0]).toBe(1);
+    });
+
+    test("should track multiple nested note blocks", () => {
+        singer.inNoteBlock.push(1);
+        singer.inNoteBlock.push(2);
+        expect(singer.inNoteBlock.length).toBe(2);
+    });
+
+    test("should be able to pop note block IDs", () => {
+        singer.inNoteBlock.push(1);
+        singer.inNoteBlock.push(2);
+        singer.inNoteBlock.pop();
+        expect(singer.inNoteBlock.length).toBe(1);
+        expect(singer.inNoteBlock[0]).toBe(1);
+    });
+
+    test("should report not in note block when array is empty", () => {
+        expect(singer.inNoteBlock.length).toBe(0);
+    });
+
+    test("should report in note block when array has entries", () => {
+        singer.inNoteBlock.push(5);
+        expect(singer.inNoteBlock.length).toBeGreaterThan(0);
+    });
+});
+
+describe("setMasterVolume edge cases", () => {
+    let turtleMock;
+    let activityMock;
+    let logoMock;
+
+    beforeEach(() => {
+        turtleMock = createTurtleMock();
+        turtleMock.singer = new Singer(turtleMock);
+        activityMock = createActivityMock(turtleMock);
+        logoMock = createLogoMock(activityMock);
+    });
+
+    test("should clamp volume to 0 when negative", () => {
+        Singer.setMasterVolume(logoMock, -10);
+        expect(logoMock.synth.setMasterVolume).toHaveBeenCalledWith(0);
+    });
+
+    test("should clamp volume to 100 when above 100", () => {
+        Singer.setMasterVolume(logoMock, 150);
+        expect(logoMock.synth.setMasterVolume).toHaveBeenCalledWith(100);
+    });
+
+    test("should pass volume as-is when within range", () => {
+        Singer.setMasterVolume(logoMock, 50);
+        expect(logoMock.synth.setMasterVolume).toHaveBeenCalledWith(50);
+    });
+
+    test("should handle volume of exactly 0", () => {
+        Singer.setMasterVolume(logoMock, 0);
+        expect(logoMock.synth.setMasterVolume).toHaveBeenCalledWith(0);
+    });
+
+    test("should handle volume of exactly 100", () => {
+        Singer.setMasterVolume(logoMock, 100);
+        expect(logoMock.synth.setMasterVolume).toHaveBeenCalledWith(100);
+    });
+
+    test("should push volume to all turtle synthVolumes", () => {
+        // setMasterVolume iterates over existing keys in synthVolume
+        turtleMock.singer.synthVolume = { DEFAULTVOICE: [100] };
+        Singer.setMasterVolume(logoMock, 75);
+        expect(turtleMock.singer.synthVolume.DEFAULTVOICE).toContain(75);
+    });
+});
+
+describe("setSynthVolume edge cases", () => {
+    let turtleMock;
+    let logoMock;
+
+    beforeEach(() => {
+        turtleMock = createTurtleMock();
+        turtleMock.singer = new Singer(turtleMock);
+        const activityMock = createActivityMock(turtleMock);
+        logoMock = createLogoMock(activityMock);
+    });
+
+    test("should divide noise1 volume by 25", () => {
+        Singer.setSynthVolume(logoMock, turtleMock, "noise1", 100, "blk");
+        expect(logoMock.synth.setVolume).toHaveBeenCalledWith(turtleMock, "noise1", 4, "blk");
+    });
+
+    test("should divide noise2 volume by 25", () => {
+        Singer.setSynthVolume(logoMock, turtleMock, "noise2", 50, "blk");
+        expect(logoMock.synth.setVolume).toHaveBeenCalledWith(turtleMock, "noise2", 2, "blk");
+    });
+
+    test("should divide noise3 volume by 25", () => {
+        Singer.setSynthVolume(logoMock, turtleMock, "noise3", 75, "blk");
+        expect(logoMock.synth.setVolume).toHaveBeenCalledWith(turtleMock, "noise3", 3, "blk");
+    });
+
+    test("should pass full volume for non-noise synths", () => {
+        Singer.setSynthVolume(logoMock, turtleMock, "piano", 80, "blk");
+        expect(logoMock.synth.setVolume).toHaveBeenCalledWith(turtleMock, "piano", 80, "blk");
+    });
+
+    test("should clamp negative volume to 0", () => {
+        Singer.setSynthVolume(logoMock, turtleMock, "piano", -20, "blk");
+        expect(logoMock.synth.setVolume).toHaveBeenCalledWith(turtleMock, "piano", 0, "blk");
+    });
+
+    test("should clamp volume above 100 to 100", () => {
+        Singer.setSynthVolume(logoMock, turtleMock, "piano", 200, "blk");
+        expect(logoMock.synth.setVolume).toHaveBeenCalledWith(turtleMock, "piano", 100, "blk");
+    });
+});
+
+describe("Musical state mutability", () => {
+    let singer;
+
+    beforeEach(() => {
+        const turtleMock = createTurtleMock();
+        singer = new Singer(turtleMock);
+    });
+
+    test("should allow updating keySignature", () => {
+        singer.keySignature = "G major";
+        expect(singer.keySignature).toBe("G major");
+    });
+
+    test("should allow updating beatsPerMeasure", () => {
+        singer.beatsPerMeasure = 3;
+        expect(singer.beatsPerMeasure).toBe(3);
+    });
+
+    test("should allow updating noteValuePerBeat", () => {
+        singer.noteValuePerBeat = 8;
+        expect(singer.noteValuePerBeat).toBe(8);
+    });
+
+    test("should allow updating currentBeat", () => {
+        singer.currentBeat = 2;
+        expect(singer.currentBeat).toBe(2);
+    });
+
+    test("should allow updating currentMeasure", () => {
+        singer.currentMeasure = 5;
+        expect(singer.currentMeasure).toBe(5);
+    });
+
+    test("should allow toggling tie", () => {
+        singer.tie = true;
+        expect(singer.tie).toBe(true);
+        singer.tie = false;
+        expect(singer.tie).toBe(false);
+    });
+
+    test("should allow updating register", () => {
+        singer.register = 2;
+        expect(singer.register).toBe(2);
+    });
+
+    test("should allow pushing to bpm array", () => {
+        singer.bpm.push(120);
+        expect(singer.bpm).toEqual([120]);
+        singer.bpm.push(90);
+        expect(singer.bpm).toEqual([120, 90]);
+    });
+
+    test("should allow pushing instruments", () => {
+        singer.instrumentNames.push("piano");
+        singer.instrumentNames.push("violin");
+        expect(singer.instrumentNames).toEqual(["piano", "violin"]);
+    });
+
+    test("should allow updating scalarTransposition", () => {
+        singer.scalarTransposition = 3;
+        expect(singer.scalarTransposition).toBe(3);
+    });
+
+    test("should allow updating transposition", () => {
+        singer.transposition = -2;
+        expect(singer.transposition).toBe(-2);
+    });
+
+    test("should allow updating duplicateFactor", () => {
+        singer.duplicateFactor = 3;
+        expect(singer.duplicateFactor).toBe(3);
+    });
+});
+
+describe("killAllVoices lifecycle safety", () => {
+    let singer;
+
+    beforeEach(() => {
+        const turtleMock = createTurtleMock();
+        singer = new Singer(turtleMock);
+    });
+
+    test("should stop, release, or disconnect all active voices and clear set", () => {
+        const stopMock = jest.fn();
+        const releaseMock = jest.fn();
+        const disconnectMock = jest.fn();
+
+        const voice1 = { stop: stopMock };
+        const voice2 = { releaseAll: releaseMock };
+        const voice3 = { disconnect: disconnectMock };
+
+        singer.activeVoices.add(voice1);
+        singer.activeVoices.add(voice2);
+        singer.activeVoices.add(voice3);
+
+        singer.killAllVoices();
+
+        expect(stopMock).toHaveBeenCalled();
+        expect(releaseMock).toHaveBeenCalled();
+        expect(disconnectMock).toHaveBeenCalled();
+        expect(singer.activeVoices.size).toBe(0);
+    });
+
+    test("should ignore errors from already stopped nodes", () => {
+        const voice = {
+            stop: jest.fn(() => {
+                throw new Error("already stopped");
+            })
+        };
+
+        singer.activeVoices.add(voice);
+
+        expect(() => singer.killAllVoices()).not.toThrow();
+        expect(singer.activeVoices.size).toBe(0);
+    });
+});
+
+describe("numberOfNotes — state restoration and tally logic", () => {
+    let turtleMock;
+    let activityMock;
+    let logoMock;
+
+    beforeEach(() => {
+        turtleMock = createTurtleMock();
+        turtleMock.singer = new Singer(turtleMock);
+
+        // Extend minimal state
+        turtleMock.x = 10;
+        turtleMock.y = 20;
+        turtleMock.orientation = 90;
+        turtleMock.endOfClampSignals = {};
+        turtleMock.butNotThese = {};
+        turtleMock.running = false;
+        turtleMock.painter = {
+            color: "red",
+            value: 1,
+            chroma: 2,
+            stroke: 3,
+            canvasAlpha: 1,
+            penState: true,
+            doPenUp: jest.fn(),
+            doSetXY: jest.fn(),
+            doSetHeading: jest.fn()
+        };
+
+        activityMock = {
+            turtles: {
+                ithTurtle: jest.fn().mockReturnValue(turtleMock),
+                getTurtle: jest.fn().mockReturnValue({ queue: [] }),
+                turtleList: [turtleMock]
+            }
+        };
+
+        // numberOfNotes reads the saved state off the logo it is handed and
+        // restores it onto activity.logo. Those are the same object at runtime,
+        // so the mock has to share one object too.
+        logoMock = {
+            activity: activityMock,
+            runFromBlockNow: jest.fn(() => {
+                turtleMock.singer.tallyNotes += 5;
+            }),
+            boxes: {},
+            turtleHeaps: { 0: [] },
+            turtleDicts: { 0: {} }
+        };
+        activityMock.logo = logoMock;
+    });
+
+    test("should return tally difference and restore state", () => {
+        turtleMock.singer.tallyNotes = 2;
+
+        const result = Singer.numberOfNotes(logoMock, 0, 123);
+
+        expect(result).toBe(5);
+        expect(turtleMock.singer.tallyNotes).toBe(2);
+        expect(turtleMock.painter.doPenUp).toHaveBeenCalled();
+    });
+
+    test("should restore an untouched heap as an array, not an object", () => {
+        delete logoMock.turtleHeaps[0];
+        // The counted run fills a heap the turtle did not have; restoring it
+        // must leave an empty array behind, not an object.
+        logoMock.runFromBlockNow = jest.fn(() => {
+            turtleMock.singer.tallyNotes += 5;
+            logoMock.turtleHeaps[0] = [8, 9];
+        });
+
+        Singer.numberOfNotes(logoMock, 0, 123);
+
+        expect(logoMock.turtleHeaps[0]).toEqual([]);
+        expect(Array.isArray(logoMock.turtleHeaps[0])).toBe(true);
+
+        // An object fallback makes the next push block throw.
+        logoMock.turtleHeaps[0].push(7);
+        expect(logoMock.turtleHeaps[0]).toEqual([7]);
+    });
+
+    test("should undo heap mutations made during the counted run", () => {
+        logoMock.turtleHeaps[0] = [1, 2, 3];
+        // Mutate the heap in place and by reassignment so the assertion fails
+        // if restoration is skipped.
+        logoMock.runFromBlockNow = jest.fn(() => {
+            turtleMock.singer.tallyNotes += 5;
+            logoMock.turtleHeaps[0].push(99);
+            logoMock.turtleHeaps[0][0] = -1;
+        });
+
+        Singer.numberOfNotes(logoMock, 0, 123);
+
+        expect(logoMock.turtleHeaps[0]).toEqual([1, 2, 3]);
+    });
+});
+
+describe("processPitch — note block execution path", () => {
+    let turtleMock;
+    let activityMock;
+
+    beforeEach(() => {
+        turtleMock = createTurtleMock();
+        turtleMock.singer = new Singer(turtleMock);
+
+        turtleMock.singer.inNoteBlock = [0];
+        turtleMock.singer.notePitches = { 0: [] };
+        turtleMock.singer.noteOctaves = { 0: [] };
+        turtleMock.singer.noteCents = { 0: [] };
+        turtleMock.singer.noteHertz = { 0: [] };
+        turtleMock.singer.noteBeatValues = { 0: [] };
+
+        turtleMock.singer.beatFactor = 1;
+        turtleMock.singer.transposition = 0;
+        turtleMock.singer.register = 0;
+        turtleMock.singer.invertList = [];
+        turtleMock.singer.intervals = [];
+        turtleMock.singer.semitoneIntervals = [];
+        turtleMock.singer.chordIntervals = [];
+        turtleMock.singer.ratioIntervals = [];
+
+        activityMock = {
+            turtles: {
+                ithTurtle: jest.fn().mockReturnValue(turtleMock)
+            },
+            logo: {
+                synth: { inTemperament: false },
+                clearNoteParams: jest.fn()
+            }
+        };
+    });
+
+    test("should push pitch data and mark note as pushed", () => {
+        Singer.processPitch(activityMock, "C", 4, 0, 0, 123);
+
+        expect(turtleMock.singer.notePitches[0].length).toBe(1);
+        expect(turtleMock.singer.noteOctaves[0].length).toBe(1);
+        expect(turtleMock.singer.noteBeatValues[0].length).toBe(1);
+        expect(turtleMock.singer.pushedNote).toBe(true);
+    });
+});
+
+describe("noteCounter regression behavior", () => {
+    let turtleMock;
+    let activityMock;
+    let logoMock;
+    let singer;
+
+    beforeEach(() => {
+        turtleMock = createTurtleMock();
+        turtleMock.singer = new Singer(turtleMock);
+
+        turtleMock.painter = {
+            color: 0,
+            value: 0,
+            chroma: 0,
+            stroke: 1,
+            canvasAlpha: 1,
+            penState: true,
+            doPenUp: jest.fn(),
+            doSetXY: jest.fn(),
+            doSetHeading: jest.fn()
+        };
+
+        turtleMock.x = 0;
+        turtleMock.y = 0;
+        turtleMock.orientation = 0;
+        turtleMock.endOfClampSignals = {};
+        turtleMock.butNotThese = {};
+        activityMock = createActivityMock(turtleMock);
+        logoMock = createLogoMock(activityMock);
+        activityMock.turtles.getTurtle = jest.fn().mockReturnValue({
+            queue: []
+        });
+        logoMock.boxes = {};
+        logoMock.turtleHeaps = { 0: [] };
+        logoMock.turtleDicts = { 0: {} };
+        activityMock.logo.runFromBlockNow = jest.fn();
+        singer = turtleMock.singer;
+    });
+
+    test("should restore execution state after counting notes", () => {
+        const originalSuppress = singer.suppressOutput;
+        const originalTime = singer.turtleTime;
+        const originalPrevTime = singer.previousTurtleTime;
+        Singer.noteCounter(logoMock, 0, 1);
+        expect(singer.suppressOutput).toBe(originalSuppress);
+        expect(singer.turtleTime).toBe(originalTime);
+        expect(singer.previousTurtleTime).toBe(originalPrevTime);
+    });
+
+    test("should push and pop justCounting correctly", () => {
+        const originalLength = singer.justCounting.length;
+        Singer.noteCounter(logoMock, 0, 1);
+        expect(singer.justCounting.length).toBe(originalLength);
+    });
+
+    test("should restore an untouched heap as an array, not an object", () => {
+        delete logoMock.turtleHeaps[0];
+        // The counted run fills a heap the turtle did not have; restoring it
+        // must leave an empty array behind, not an object.
+        activityMock.logo.runFromBlockNow = jest.fn(() => {
+            logoMock.turtleHeaps[0] = [8, 9];
+        });
+
+        Singer.noteCounter(logoMock, 0, 1);
+
+        expect(logoMock.turtleHeaps[0]).toEqual([]);
+        expect(Array.isArray(logoMock.turtleHeaps[0])).toBe(true);
+
+        // An object fallback makes the next push block throw.
+        logoMock.turtleHeaps[0].push(7);
+        expect(logoMock.turtleHeaps[0]).toEqual([7]);
+    });
+
+    test("should undo heap mutations made during the counted run", () => {
+        logoMock.turtleHeaps[0] = [4, 5];
+        // Mutate the heap in place and by reassignment so the assertion fails
+        // if restoration is skipped.
+        activityMock.logo.runFromBlockNow = jest.fn(() => {
+            logoMock.turtleHeaps[0].push(99);
+            logoMock.turtleHeaps[0][0] = -1;
+        });
+
+        Singer.noteCounter(logoMock, 0, 1);
+
+        expect(logoMock.turtleHeaps[0]).toEqual([4, 5]);
+    });
+});
+
+describe("processNote regression behavior", () => {
+    let turtleMock;
+    let activityMock;
+    let singer;
+
+    beforeEach(() => {
+        turtleMock = createTurtleMock();
+        turtleMock.singer = new Singer(turtleMock);
+        activityMock = createActivityMock(turtleMock);
+        activityMock.logo.specialArgs = [];
+        activityMock.stage = {
+            update: jest.fn()
+        };
+        singer = turtleMock.singer;
+    });
+
+    afterEach(() => {
+        jest.restoreAllMocks();
+    });
+
+    test("should not modify bpm stack during execution", () => {
+        singer.bpm.push(120);
+        const originalLength = singer.bpm.length;
+        Singer.processNote(activityMock, 4, false, "mockBlk", 0, jest.fn());
+        expect(singer.bpm.length).toBe(originalLength);
+    });
+
+    test("should execute without mutating bpm stack", () => {
+        singer.bpm = [120];
+        const before = [...singer.bpm];
+        Singer.processNote(activityMock, 4, false, "mockBlk", 0, jest.fn());
+        expect(singer.bpm).toEqual(before);
+    });
+
+    test("should execute callback exactly once per processNote call", () => {
+        const callback = jest.fn();
+        Singer.processNote(activityMock, 4, false, "mockBlk", 0, callback);
+        expect(callback).toHaveBeenCalledTimes(1);
+    });
+
+    test("should handle empty bpm without corrupting state", () => {
+        const callback = jest.fn();
+        singer.bpm = [];
+        const beforeBpm = [...singer.bpm];
+        Singer.processNote(activityMock, 4, false, "mockBlk", 0, callback);
+        expect(callback).toHaveBeenCalledTimes(1);
+        expect(singer.bpm).toEqual(beforeBpm);
+    });
+
+    test("should NOT schedule unhighlight timer under current test conditions (diagnostic)", () => {
+        const setTimeoutSpy = jest.spyOn(global, "setTimeout");
+        Singer.processNote(activityMock, 4, false, "mockBlk", 0, jest.fn());
+        expect(setTimeoutSpy).not.toHaveBeenCalled();
+    });
+
+    test("shows an error when a weighted-partials clamp has no Partial blocks", () => {
+        activityMock.errorMsg = jest.fn();
+        singer.inHarmonic = ["mockBlk"];
+        singer.partials = [[]];
+        Singer.processNote(activityMock, 4, false, "mockBlk", 0, jest.fn());
+        expect(activityMock.errorMsg).toHaveBeenCalledWith(
+            "You must have at least one Partial block inside of a Weighted-partial block"
+        );
+    });
+
+    test("does not show the partials error when the clamp has Partial blocks", () => {
+        activityMock.errorMsg = jest.fn();
+        singer.inHarmonic = ["mockBlk"];
+        singer.partials = [[0, 1, 0]];
+        Singer.processNote(activityMock, 4, false, "mockBlk", 0, jest.fn());
+        expect(activityMock.errorMsg).not.toHaveBeenCalled();
+    });
+});
+
+describe("processNote — delayedNotes reset on zero-duration tied notes (#8176)", () => {
+    let turtleMock;
+    let activityMock;
+    let singer;
+
+    // Populates all the per-block maps processNote reads via `saveBlk = last(inNoteBlock)`
+    // when a tie is in progress, so the tie bookkeeping branch has real data to work with.
+    const seedNoteBlockState = (singer, blk) => {
+        singer.notePitches[blk] = ["C"];
+        singer.noteOctaves[blk] = [4];
+        singer.noteCents[blk] = [0];
+        singer.noteHertz[blk] = [0];
+        singer.oscList[blk] = false;
+        singer.noteBeat[blk] = 1;
+        singer.noteBeatValues[blk] = 4;
+        singer.noteDrums[blk] = [];
+        singer.embeddedGraphics[blk] = [];
+    };
+
+    beforeEach(() => {
+        turtleMock = createTurtleMock();
+        turtleMock.singer = new Singer(turtleMock);
+        activityMock = createActivityMock(turtleMock);
+        activityMock.logo.specialArgs = [];
+        activityMock.logo.synth.getFrequency = jest.fn().mockReturnValue(440);
+        activityMock.logo.synth.getCustomFrequency = jest.fn().mockReturnValue(440);
+        activityMock.logo.synth.start = jest.fn();
+        activityMock.logo.dispatchTurtleSignals = jest.fn();
+        activityMock.stage = { update: jest.fn() };
+        turtleMock.doWait = jest.fn();
+        turtleMock.blink = jest.fn();
+        singer = turtleMock.singer;
+    });
+
+    afterEach(() => {
+        jest.restoreAllMocks();
+    });
+
+    test("clears delayedNotes when the outermost note of a group is the zero-duration first half of a Tie", () => {
+        const outerBlk = "tieOuterBlk";
+        seedNoteBlockState(singer, outerBlk);
+        singer.suppressOutput = true; // isolate delayedNotes bookkeeping from audio side effects
+
+        singer.tie = true;
+        singer.tieCarryOver = 0; // this call is processing the FIRST note of the tie pair
+        singer.inNoteBlock = [outerBlk]; // outermost note (length === 1)
+
+        // Simulate a nested `newnote` block, inside this same first-tied note, having
+        // already pushed its own entry onto delayedNotes (as RhythmBlocks.js's
+        // NewNoteBlock.flow does whenever inNoteBlock.length > 0), before this note's
+        // own processNote call runs to completion.
+        singer.delayedNotes = [["nestedBlk", 1 / 4]];
+
+        // A tied note's first half has its duration deferred (forced to 0 internally),
+        // but it is still the outermost note in its group.
+        Singer.processNote(activityMock, 4, false, outerBlk, 0, jest.fn());
+
+        expect(singer.delayedNotes).toEqual([]);
+    });
+
+    test("does not leak a tied note's stale delayedNotes entries into a later, unrelated nested note's timing lookup", () => {
+        const tiedOuterBlk = "tieOuterBlk";
+        seedNoteBlockState(singer, tiedOuterBlk);
+        singer.suppressOutput = true; // isolate delayedNotes bookkeeping from audio side effects
+
+        singer.tie = true;
+        singer.tieCarryOver = 0;
+        singer.inNoteBlock = [tiedOuterBlk];
+        singer.delayedNotes = [["nestedBlk", 1 / 4]];
+
+        Singer.processNote(activityMock, 4, false, tiedOuterBlk, 0, jest.fn());
+        singer.tie = false;
+
+        // A nested note in a completely unrelated later group reads delayedNotes to
+        // compute its own "future" timing offset (inNoteBlock.length > 1, so this call
+        // only reads the list, it never clears it). Left with no notePitches entry, so
+        // __playnote() returns immediately and this call exercises only the
+        // delayedNotes read/reset bookkeeping in isolation.
+        const unrelatedOuterBlk = "unrelatedOuterBlk";
+        const unrelatedNestedBlk = "unrelatedNestedBlk";
+        singer.inNoteBlock = [unrelatedOuterBlk, unrelatedNestedBlk];
+
+        Singer.processNote(activityMock, 4, false, unrelatedNestedBlk, 0, jest.fn());
+
+        // The stale entry from the earlier, unrelated tied group must already have
+        // been cleared before this unrelated nested note ever reads the list.
+        expect(singer.delayedNotes).toEqual([]);
+    });
+
+    test("still resets delayedNotes for a normal (non-tied) outermost note with positive duration", () => {
+        // Deliberately leave notePitches[blk] unset: __playnote() returns immediately
+        // for a block with no note data, so this exercises the delayedNotes reset in
+        // isolation without needing to mock the full note-playing pipeline.
+        const blk = "normalBlk";
+        singer.inNoteBlock = [blk];
+        singer.delayedNotes = [["nestedBlk", 1 / 4]];
+
+        Singer.processNote(activityMock, 4, false, blk, 0, jest.fn());
+
+        expect(singer.delayedNotes).toEqual([]);
+    });
+
+    test("does not clear delayedNotes while still inside a nested note (inNoteBlock.length > 1)", () => {
+        const outerBlk = "outerBlk";
+        const nestedBlk = "nestedBlk";
+        singer.inNoteBlock = [outerBlk, nestedBlk]; // nested: length === 2
+        singer.delayedNotes = [[nestedBlk, 1 / 4]];
+
+        Singer.processNote(activityMock, 4, false, nestedBlk, 0, jest.fn());
+
+        // Nested notes only read/consume delayedNotes to compute their "future" offset;
+        // clearing is reserved for when the outermost note of the group completes.
+        expect(singer.delayedNotes).toEqual([[nestedBlk, 1 / 4]]);
+    });
+});
+
+describe("processNote playback path avoids discarded ratio computation", () => {
+    let turtleMock;
+    let activityMock;
+    let savedGlobals;
+
+    beforeEach(() => {
+        savedGlobals = {
+            rationalToFraction: global.rationalToFraction,
+            getOctaveRatio: global.getOctaveRatio
+        };
+        global.rationalToFraction = jest.fn(() => [3, 2]);
+        global.getOctaveRatio = jest.fn(() => 2);
+
+        const blk = "mockBlk";
+        turtleMock = createTurtleMock();
+        turtleMock.singer = new Singer(turtleMock);
+        turtleMock.blink = jest.fn();
+        turtleMock.singer.inNoteBlock = [blk];
+        turtleMock.singer.notePitches = { [blk]: ["C"] };
+        turtleMock.singer.noteOctaves = { [blk]: [4] };
+        turtleMock.singer.noteCents = { [blk]: [0] };
+        turtleMock.singer.noteHertz = { [blk]: [0] };
+        turtleMock.singer.noteDrums = { [blk]: [] };
+        turtleMock.singer.noteBeatValues = { [blk]: [1] };
+        turtleMock.singer.keySignature = "C major";
+        turtleMock.singer.suppressOutput = true;
+        turtleMock.singer.justCounting = [];
+        turtleMock.singer.oscList = { [blk]: [] };
+
+        activityMock = createActivityMock(turtleMock);
+        activityMock.errorMsg = jest.fn();
+        Object.assign(activityMock.logo, {
+            runningLilypond: false,
+            runningMxml: false,
+            runningAbc: false,
+            runningMIDI: false,
+            specialArgs: [],
+            dispatchTurtleSignals: jest.fn()
+        });
+        Object.assign(activityMock.logo.synth, {
+            inTemperament: "equal",
+            changeInTemperament: false,
+            startingPitch: "A0",
+            getFrequency: jest.fn(() => [261.63]),
+            getCustomFrequency: jest.fn(() => [261.63])
+        });
+        activityMock.stage = { update: jest.fn() };
+    });
+
+    afterEach(() => {
+        global.rationalToFraction = savedGlobals.rationalToFraction;
+        global.getOctaveRatio = savedGlobals.getOctaveRatio;
+    });
+
+    test("does not build per-note frequency ratios during playback", () => {
+        Singer.processNote(activityMock, 4, false, "mockBlk", 0, jest.fn());
+
+        // Sanity: the pitched-note path actually ran.
+        expect(global.getNote).toHaveBeenCalled();
+        // The ratio/fraction results were never consumed anywhere, so the
+        // hot per-note path must not pay for computing them.
+        expect(global.rationalToFraction).not.toHaveBeenCalled();
+    });
+});
+
+describe("scalarDistance edge cases", () => {
+    let turtleMock;
+    let activityMock;
+    let logoMock;
+
+    beforeEach(() => {
+        turtleMock = createTurtleMock();
+        turtleMock.singer = new Singer(turtleMock);
+        activityMock = createActivityMock(turtleMock);
+        logoMock = createLogoMock(activityMock);
+    });
+
+    test("should return 0 when notes are equal", () => {
+        const result = Singer.scalarDistance(logoMock, turtleMock, 60, 60);
+        expect(result).toBe(0);
+    });
+
+    test("should return negative distance when lastNote < firstNote", () => {
+        const result = Singer.scalarDistance(logoMock, turtleMock, 65, 60);
+        expect(result).toBeLessThanOrEqual(0);
+    });
+});
+
+describe("addScalarTransposition on non-EDO temperaments", () => {
+    let turtleMock;
+    let activityMock;
+    let logoMock;
+    let savedGlobals;
+
+    beforeEach(() => {
+        savedGlobals = {};
+        turtleMock = createTurtleMock();
+        turtleMock.singer = new Singer(turtleMock);
+        activityMock = createActivityMock(turtleMock);
+        activityMock.errorMsg = jest.fn();
+        logoMock = createLogoMock(activityMock);
+        logoMock.synth.inTemperament = "just intonation";
+    });
+
+    afterEach(() => {
+        Object.keys(savedGlobals).forEach(name => {
+            global[name] = savedGlobals[name];
+        });
+    });
+
+    test("walks one scale degree per step via getStepSizeUp/Down", () => {
+        const getStepSizeUp = jest.fn().mockReturnValue(2);
+        const getStepSizeDown = jest.fn().mockReturnValue(-2);
+        const getNote = jest.fn().mockImplementation(note => [note, 4]);
+        ["getStepSizeUp", "getStepSizeDown", "getNote", "isNonEDO"].forEach(name => {
+            savedGlobals[name] = global[name];
+        });
+        global.getStepSizeUp = getStepSizeUp;
+        global.getStepSizeDown = getStepSizeDown;
+        global.getNote = getNote;
+        global.isNonEDO = jest.fn().mockReturnValue(true);
+
+        Singer.addScalarTransposition(logoMock, turtleMock, "C", 4, 3);
+
+        expect(getStepSizeUp).toHaveBeenCalledTimes(3);
+        // One application per step; slice(1) skips the initial offset-0
+        // normalization getNote call.
+        const loopCalls = getNote.mock.calls.slice(1);
+        expect(loopCalls).toHaveLength(3);
+        // Every application passes the measured semitone distance as a RAW offset,
+        // not pre-scaled EDO steps. In getNote's signature, isAlreadyEdoSteps is
+        // the 9th positional argument (index 8).
+        expect(loopCalls.every(c => c[8] === false)).toBe(true);
+        expect(loopCalls.every(c => c[9] === false)).toBe(true);
+    });
+});
+
+describe("processPitch internal addPitch behavior", () => {
+    let turtleMock;
+    let activityMock;
+
+    beforeEach(() => {
+        turtleMock = createTurtleMock();
+        turtleMock.singer = new Singer(turtleMock);
+
+        const blk = "blk";
+        turtleMock.singer.notePitches = { [blk]: [] };
+        turtleMock.singer.noteOctaves = { [blk]: [] };
+        turtleMock.singer.noteCents = { [blk]: [] };
+        turtleMock.singer.noteHertz = { [blk]: [] };
+        turtleMock.singer.noteBeatValues = { [blk]: [] };
+        turtleMock.singer.inNoteBlock = [];
+        activityMock = createActivityMock(turtleMock);
+        activityMock.logo.clearNoteParams = jest.fn((tur, blkId) => {
+            tur.singer.notePitches[blkId] = [];
+            tur.singer.noteOctaves[blkId] = [];
+            tur.singer.noteCents[blkId] = [];
+            tur.singer.noteHertz[blkId] = [];
+            tur.singer.noteBeatValues[blkId] = [];
+        });
+
+        // Prevent deep runtime execution
+        // Mocking processNote to isolate pitch-processing behavior.
+        // Full execution requires playback/scheduling subsystems,
+        // which are outside the scope of this regression test.
+        jest.spyOn(Singer, "processNote").mockImplementation(() => {});
+    });
+    afterEach(() => {
+        jest.restoreAllMocks();
+    });
+
+    test("should push pitch data through internal addPitch", () => {
+        const blk = "blk";
+        Singer.processPitch(activityMock, "C", 4, 0, turtleMock, blk);
+        expect(turtleMock.singer.notePitches[blk].length).toBe(1);
+        expect(turtleMock.singer.noteOctaves[blk].length).toBe(1);
+        expect(turtleMock.singer.noteCents[blk][0]).toBe(0);
+        expect(turtleMock.singer.noteHertz[blk][0]).toBe(0);
+        expect(turtleMock.singer.pushedNote).toBe(true);
+    });
+
+    test("should map pitch to drum when drumStyle is active", () => {
+        const blk = "blk";
+        turtleMock.singer.drumStyle = ["snare"];
+        Singer.processPitch(activityMock, "C", 4, 0, turtleMock, blk);
+        expect(Object.keys(turtleMock.singer.pitchDrumTable).length).toBe(1);
+    });
+
+    test("should compute hertz when cents is non-zero", () => {
+        const blk = "blk";
+        Singer.processPitch(activityMock, "C", 4, 50, turtleMock, blk);
+        expect(turtleMock.singer.noteHertz[blk][0]).toBe(440);
+    });
+
+    test("should compute hertz when cents is negative", () => {
+        const blk = "blk";
+        Singer.processPitch(activityMock, "C", 4, -25, turtleMock, blk);
+        expect(turtleMock.singer.noteHertz[blk][0]).toBe(440);
+    });
+
+    test("should store correct pitch-to-drum mapping", () => {
+        const blk = "blk";
+        turtleMock.singer.drumStyle = ["snare"];
+        Singer.processPitch(activityMock, "C", 4, 0, turtleMock, blk);
+        const mapping = turtleMock.singer.pitchDrumTable;
+        expect(mapping["C4"]).toBe("snare");
+    });
+
+    it("should maintain consistent state relationships when updating pitch (invariant)", () => {
+        const blk = "blk";
+        Singer.processPitch(activityMock, "C", 4, 0, turtleMock, blk);
+
+        const after = turtleMock.singer;
+
+        // invariant: pitch should be added
+        expect(after.notePitches[blk].length).toBeGreaterThan(0);
+
+        // invariant: beat values align with number of pitches
+        expect(after.noteBeatValues[blk].length).toBe(after.notePitches[blk].length);
+
+        // invariant: octave + cents structure still valid
+        expect(after.noteOctaves[blk].length).toBe(after.notePitches[blk].length);
+        expect(after.noteCents[blk].length).toBe(after.notePitches[blk].length);
+    });
+
+    it("should not mutate previously computed pitch data across calls (regression)", () => {
+        const blk = "blk";
+        Singer.processPitch(activityMock, "C", 4, 0, turtleMock, blk);
+        const firstState = [...turtleMock.singer.notePitches[blk]];
+        Singer.processPitch(activityMock, "D", 4, 0, turtleMock, blk);
+
+        // regression guard: previous data should not be overwritten unexpectedly
+        expect(firstState.length).toBe(1);
+        expect(turtleMock.singer.notePitches[blk].length).toBe(2);
+    });
+});
