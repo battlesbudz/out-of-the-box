@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dumplings — Out of the Box</title>
+<link rel="stylesheet" href="../../assets/shell.css">
+<style>
+  main {
+    max-width: 880px;
+    margin: 0 auto;
+    padding: 24px 16px 48px;
+    text-align: center;
+  }
+  h1 { font-size: 38px; color: #8a5a2b; margin: 8px 0 2px; }
+  p.hint { font-size: 20px; color: #5b4632; margin: 4px 0 22px; }
+
+  /* The steamer tray: a big round bamboo-look plate. */
+  .tray {
+    background: radial-gradient(circle at 50% 42%, #f3d9ae 0%, #e2b877 62%, #c99a54 100%);
+    border: 10px solid #a97a3f;
+    border-radius: 50%;
+    padding: 46px 30px;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    box-shadow: 0 10px 28px rgba(90, 60, 20, .28);
+  }
+  @media (max-width: 560px) {
+    .tray { grid-template-columns: repeat(3, 1fr); border-radius: 36px; }
+  }
+
+  .dumpling {
+    background: none;
+    border: none;
+    padding: 4px;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .dumpling svg {
+    width: 100%;
+    height: auto;
+    display: block;
+    filter: drop-shadow(0 4px 4px rgba(90, 60, 20, .25));
+    transform-origin: 50% 85%;
+  }
+  /* The squish: squash down and wide, wobble, settle back. */
+  .dumpling.squishing svg { animation: squish .45s ease-out; }
+  @keyframes squish {
+    0%   { transform: scale(1, 1); }
+    30%  { transform: scale(1.22, .62) rotate(-2deg); }
+    55%  { transform: scale(.92, 1.12) rotate(1.5deg); }
+    75%  { transform: scale(1.05, .95); }
+    100% { transform: scale(1, 1); }
+  }
+  .dumpling:focus-visible { outline: 4px solid #8a5a2b; border-radius: 20px; }
+</style>
+</head>
+<body>
+
+<main>
+  <h1>🥟 Dumplings</h1>
+  <p class="hint">Tap a dumpling. It squishes, and it squeaks.<br>That's the whole game, and it never runs out.</p>
+
+  <div class="tray" id="tray" role="group" aria-label="A tray of dumplings"></div>
+</main>
+
+<script src="../../assets/homebar.js"></script>
+<script>
+  // Every dumpling is on the tray from the first moment the page opens.
+  // There is nothing to unlock, collect, win, or finish: tap, squish, squeak.
+  // Nothing is counted and nothing is saved.
+
+  var COLORS = [
+    "#fff3d6", "#ffe3ec", "#e2f4d8", "#dcecff",
+    "#fff3d6", "#fdeeda", "#e9e2ff", "#ffe9c9",
+    "#e2f4d8", "#ffe3ec", "#dcecff", "#fff3d6"
+  ];
+
+  // One dumpling shape, drawn as SVG: a plump half-moon body with pleats.
+  function dumplingSVG(color, face) {
+    return '' +
+    '<svg viewBox="0 0 120 90" aria-hidden="true">' +
+      '<path d="M10 72 Q6 40 34 30 Q44 12 60 14 Q76 12 86 30 Q114 40 110 72 Q111 80 60 80 Q9 80 10 72 Z" fill="' + color + '" stroke="#d9b98a" stroke-width="3"/>' +
+      '<path d="M38 28 Q46 20 54 27" fill="none" stroke="#d9b98a" stroke-width="3" stroke-linecap="round"/>' +
+      '<path d="M56 24 Q62 16 68 24" fill="none" stroke="#d9b98a" stroke-width="3" stroke-linecap="round"/>' +
+      '<path d="M72 28 Q80 21 86 30" fill="none" stroke="#d9b98a" stroke-width="3" stroke-linecap="round"/>' +
+      (face ?
+        '<circle cx="46" cy="54" r="3.4" fill="#5b4632"/>' +
+        '<circle cx="74" cy="54" r="3.4" fill="#5b4632"/>' +
+        '<path d="M53 63 Q60 68 67 63" fill="none" stroke="#5b4632" stroke-width="3" stroke-linecap="round"/>' +
+        '<circle cx="36" cy="62" r="5" fill="#f6b8c1" opacity=".8"/>' +
+        '<circle cx="84" cy="62" r="5" fill="#f6b8c1" opacity=".8"/>' : '') +
+    '</svg>';
+  }
+
+  var tray = document.getElementById("tray");
+  var audio = null;
+
+  function squeak(pitch) {
+    // A tiny squeak made with WebAudio — no audio files needed.
+    // A short sine chirp that bends up, with a soft wobble, like a
+    // squeeze toy. Each dumpling gets its own pitch.
+    try {
+      if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+      if (audio.state === "suspended") audio.resume();
+      var t = audio.currentTime;
+      var osc = audio.createOscillator();
+      var gain = audio.createGain();
+      var wobble = audio.createOscillator();
+      var wobbleGain = audio.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(pitch * 0.82, t);
+      osc.frequency.exponentialRampToValueAtTime(pitch * 1.25, t + 0.09);
+      osc.frequency.exponentialRampToValueAtTime(pitch * 0.95, t + 0.22);
+      wobble.type = "sine";
+      wobble.frequency.value = 28;
+      wobbleGain.gain.value = pitch * 0.06;
+      wobble.connect(wobbleGain);
+      wobbleGain.connect(osc.frequency);
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(0.22, t + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.26);
+      osc.connect(gain);
+      gain.connect(audio.destination);
+      osc.start(t); wobble.start(t);
+      osc.stop(t + 0.3); wobble.stop(t + 0.3);
+    } catch (e) { /* no sound is fine too */ }
+  }
+
+  COLORS.forEach(function (color, i) {
+    var b = document.createElement("button");
+    b.className = "dumpling";
+    b.type = "button";
+    b.setAttribute("aria-label", "Squish dumpling " + (i + 1));
+    b.innerHTML = dumplingSVG(color, i % 3 === 0);
+    var pitch = 520 + (i * 47) % 380; // each dumpling squeaks a little differently
+    b.addEventListener("click", function () {
+      b.classList.remove("squishing");
+      void b.offsetWidth; // restart the animation even on fast repeat taps
+      b.classList.add("squishing");
+      squeak(pitch);
+    });
+    tray.appendChild(b);
+  });
+</script>
+
+</body>
+</html>
