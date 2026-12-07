@@ -1,0 +1,960 @@
+/**
+ * MusicBlocks
+ *
+ * @author kh-ub-ayb
+ *
+ * @copyright 2026 kh-ub-ayb
+ *
+ * @license
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+
+// Set up globals required by help.js
+global._ = str => str;
+global.docById = jest.fn(id => document.getElementById(id));
+global.getMacroExpansion = jest.fn(() => []);
+
+// HELPCONTENT: array of help pages, each is [title, description, imgPath, optional link, optional linkLabel]
+global.HELPCONTENT = [
+    ["Welcome to Music Blocks", "Welcome description", "images/welcome.svg"],
+    ["Meet Mr. Mouse!", "Mouse description", "images/mouse.svg"],
+    ["Guide", "Guide description", "images/guide.svg"],
+    [
+        "Using Blocks",
+        "Block instructions",
+        "images/blocks.svg",
+        "https://example.com",
+        "Learn more"
+    ],
+    ["About", "About MB", "images/about.svg"],
+    ["Congratulations.", "You did it!", "images/congrats.svg"]
+];
+
+/**
+ * Creates a mock widgetWindow object.
+ * @returns {Object} Mock widget window.
+ */
+function createMockWidgetWindow() {
+    const widgetBody = document.createElement("div");
+    widgetBody.id = "mockWidgetBody";
+    // Append to document.body so document.getElementById can find child elements
+    document.body.appendChild(widgetBody);
+    const widgetFrame = document.createElement("div");
+    return {
+        clear: jest.fn(),
+        show: jest.fn(),
+        onclose: null,
+        onmaximize: null,
+        addButton: jest.fn(() => {
+            const btn = document.createElement("div");
+            const img = document.createElement("img");
+            btn.appendChild(img);
+            return btn;
+        }),
+        sendToCenter: jest.fn(),
+        getWidgetBody: jest.fn(() => widgetBody),
+        getWidgetFrame: jest.fn(() => widgetFrame),
+        isMaximized: jest.fn(() => false),
+        destroy: jest.fn(),
+        updateTitle: jest.fn(),
+        takeFocus: jest.fn(),
+        _widgetBody: widgetBody
+    };
+}
+
+// Load HelpWidget via require for proper coverage instrumentation
+const HelpWidget = require("../help");
+
+let mockWidgetWindow;
+
+// Initial setup for module load
+mockWidgetWindow = createMockWidgetWindow();
+window.widgetWindows = {
+    openWindows: {},
+    _posCache: {},
+    windowFor: jest.fn(() => mockWidgetWindow)
+};
+
+Object.defineProperty(window, "localStorage", {
+    writable: true,
+    value: { languagePreference: "en" }
+});
+
+beforeEach(() => {
+    // Reset DOM
+    document.body.innerHTML = "";
+    document.body.className = "";
+
+    mockWidgetWindow = createMockWidgetWindow();
+    window.widgetWindows = {
+        openWindows: {},
+        _posCache: {},
+        windowFor: jest.fn(() => mockWidgetWindow)
+    };
+
+    jest.clearAllMocks();
+    jest.useFakeTimers();
+});
+
+afterEach(() => {
+    jest.useRealTimers();
+});
+
+/**
+ * Creates a mock activity object for HelpWidget.
+ * @param {Object} options - Override options.
+ * @returns {Object} A mock activity.
+ */
+function createMockActivity(options = {}) {
+    return {
+        __keyPressed: jest.fn(),
+        textMsg: jest.fn(),
+        blocks: {
+            activeBlock: options.activeBlock || null,
+            blockList: options.blockList || {},
+            protoBlockDict: options.protoBlockDict || {},
+            palettes: {
+                getProtoNameAndPalette: jest.fn(() => ["proto", "palette", "name"]),
+                showPalette: jest.fn(),
+                dict: {}
+            },
+            moveBlock: jest.fn(),
+            loadNewBlocks: jest.fn()
+        },
+        logo: {}
+    };
+}
+
+describe("HelpWidget", () => {
+    describe("constructor", () => {
+        test("sets activity reference", () => {
+            const activity = createMockActivity();
+            const hw = new HelpWidget(activity, false);
+
+            expect(hw.activity).toBe(activity);
+        });
+
+        test("initializes beginnerBlocks as empty array", () => {
+            const activity = createMockActivity();
+            const hw = new HelpWidget(activity, false);
+
+            expect(hw.beginnerBlocks).toEqual([]);
+        });
+
+        test("initializes advancedBlocks as empty array", () => {
+            const activity = createMockActivity();
+            const hw = new HelpWidget(activity, false);
+
+            expect(hw.advancedBlocks).toEqual([]);
+        });
+
+        test("initializes appendedBlockList as empty array", () => {
+            const activity = createMockActivity();
+            const hw = new HelpWidget(activity, false);
+
+            expect(hw.appendedBlockList).toEqual([]);
+        });
+
+        test("initializes index to 0", () => {
+            const activity = createMockActivity();
+            const hw = new HelpWidget(activity, false);
+
+            expect(hw.index).toBe(0);
+        });
+
+        test("initializes isOpen to true", () => {
+            const activity = createMockActivity();
+            const hw = new HelpWidget(activity, false);
+
+            expect(hw.isOpen).toBe(true);
+        });
+
+        test("calls widgetWindow clear and show", () => {
+            const activity = createMockActivity();
+            new HelpWidget(activity, false);
+
+            expect(mockWidgetWindow.clear).toHaveBeenCalled();
+            expect(mockWidgetWindow.show).toHaveBeenCalled();
+        });
+
+        test("sets widgetWindow reference", () => {
+            const activity = createMockActivity();
+            const hw = new HelpWidget(activity, false);
+
+            expect(hw.widgetWindow).toBe(mockWidgetWindow);
+        });
+
+        test("creates _helpDiv as a div element", () => {
+            const activity = createMockActivity();
+            const hw = new HelpWidget(activity, false);
+
+            expect(hw._helpDiv).toBeDefined();
+            expect(hw._helpDiv.tagName).toBe("DIV");
+        });
+
+        test("sets up onclose handler that sets isOpen to false", () => {
+            const activity = createMockActivity();
+            const hw = new HelpWidget(activity, false);
+
+            expect(mockWidgetWindow.onclose).toBeDefined();
+            mockWidgetWindow.onclose();
+            expect(hw.isOpen).toBe(false);
+        });
+
+        test("onclose calls widgetWindow.destroy", () => {
+            const activity = createMockActivity();
+            new HelpWidget(activity, false);
+
+            mockWidgetWindow.onclose();
+
+            expect(mockWidgetWindow.destroy).toHaveBeenCalled();
+        });
+
+        test("onclose removes the keydown listener added by Help", () => {
+            const activity = createMockActivity();
+            const removeSpy = jest.spyOn(document, "removeEventListener");
+
+            const hw = new HelpWidget(activity, false);
+            // Trigger _blockHelp so _keydownHandler is set
+            jest.runAllTimers();
+
+            mockWidgetWindow.onclose();
+
+            expect(removeSpy).toHaveBeenCalledWith("keydown", expect.any(Function));
+            expect(hw._keydownHandler).toBeNull();
+            removeSpy.mockRestore();
+        });
+
+        test("calls windowFor with correct arguments", () => {
+            const activity = createMockActivity();
+            new HelpWidget(activity, false);
+
+            expect(window.widgetWindows.windowFor).toHaveBeenCalledWith(
+                expect.anything(),
+                "help",
+                "help",
+                false
+            );
+        });
+
+        test("sets widget body max height", () => {
+            const activity = createMockActivity();
+            new HelpWidget(activity, false);
+
+            expect(mockWidgetWindow.getWidgetBody).toHaveBeenCalled();
+            expect(mockWidgetWindow.getWidgetBody().style.maxHeight).toBe("70vh");
+        });
+    });
+
+    describe("_prepareBlockList categorization", () => {
+        test("categorizes beginner blocks with helpString", () => {
+            const activity = createMockActivity({
+                protoBlockDict: {
+                    noteBlock: {
+                        beginnerModeBlock: true,
+                        helpString: ["Note block help"]
+                    },
+                    advBlock: {
+                        beginnerModeBlock: false,
+                        helpString: ["Adv block help"]
+                    }
+                }
+            });
+            const hw = new HelpWidget(activity, false);
+
+            // Manually call _prepareBlockList instead of waiting for timeout
+            // We need to mock _blockHelp since it requires DOM elements
+            hw._blockHelp = jest.fn();
+            hw._prepareBlockList();
+
+            expect(hw.beginnerBlocks).toContain("noteBlock");
+            expect(hw.beginnerBlocks).not.toContain("advBlock");
+        });
+
+        test("categorizes advanced blocks with helpString", () => {
+            const activity = createMockActivity({
+                protoBlockDict: {
+                    noteBlock: {
+                        beginnerModeBlock: true,
+                        helpString: ["Note help"]
+                    },
+                    advBlock: {
+                        beginnerModeBlock: false,
+                        helpString: ["Adv help"]
+                    }
+                }
+            });
+            const hw = new HelpWidget(activity, false);
+            hw._blockHelp = jest.fn();
+            hw._prepareBlockList();
+
+            expect(hw.advancedBlocks).toContain("advBlock");
+            expect(hw.advancedBlocks).not.toContain("noteBlock");
+        });
+
+        test("skips blocks without helpString", () => {
+            const activity = createMockActivity({
+                protoBlockDict: {
+                    noHelp: {
+                        beginnerModeBlock: true,
+                        helpString: undefined
+                    },
+                    emptyHelp: {
+                        beginnerModeBlock: true,
+                        helpString: []
+                    }
+                }
+            });
+            const hw = new HelpWidget(activity, false);
+            hw._blockHelp = jest.fn();
+            hw._prepareBlockList();
+
+            expect(hw.beginnerBlocks).not.toContain("noHelp");
+            expect(hw.beginnerBlocks).not.toContain("emptyHelp");
+        });
+
+        test("appendedBlockList has beginner blocks first", () => {
+            const activity = createMockActivity({
+                protoBlockDict: {
+                    advBlock: {
+                        beginnerModeBlock: false,
+                        helpString: ["Adv"]
+                    },
+                    begBlock: {
+                        beginnerModeBlock: true,
+                        helpString: ["Beg"]
+                    }
+                }
+            });
+            const hw = new HelpWidget(activity, false);
+            hw._blockHelp = jest.fn();
+            hw._prepareBlockList();
+
+            expect(hw.appendedBlockList[0]).toBe("begBlock");
+            expect(hw.appendedBlockList.indexOf("begBlock")).toBeLessThan(
+                hw.appendedBlockList.indexOf("advBlock")
+            );
+        });
+
+        test("calls _blockHelp with first block after categorization", () => {
+            const activity = createMockActivity({
+                protoBlockDict: {
+                    firstBlock: {
+                        beginnerModeBlock: true,
+                        helpString: ["First"]
+                    }
+                }
+            });
+            const hw = new HelpWidget(activity, false);
+            hw._blockHelp = jest.fn();
+            hw._prepareBlockList();
+
+            expect(hw._blockHelp).toHaveBeenCalledWith(
+                activity.blocks.protoBlockDict["firstBlock"]
+            );
+        });
+
+        test("handles empty protoBlockDict", () => {
+            const activity = createMockActivity({
+                protoBlockDict: {}
+            });
+            const hw = new HelpWidget(activity, false);
+            hw._blockHelp = jest.fn();
+
+            // Should not throw even when no blocks
+            // _blockHelp will be called with undefined but that's expected
+            hw._prepareBlockList();
+
+            expect(hw.beginnerBlocks).toEqual([]);
+            expect(hw.advancedBlocks).toEqual([]);
+        });
+
+        test("handles mixed beginner blocks with and without helpString", () => {
+            const activity = createMockActivity({
+                protoBlockDict: {
+                    withHelp: {
+                        beginnerModeBlock: true,
+                        helpString: ["Has help"]
+                    },
+                    noHelp: {
+                        beginnerModeBlock: true,
+                        helpString: undefined
+                    },
+                    emptyHelp: {
+                        beginnerModeBlock: true,
+                        helpString: []
+                    },
+                    alsoHelp: {
+                        beginnerModeBlock: true,
+                        helpString: ["Also has help"]
+                    }
+                }
+            });
+            const hw = new HelpWidget(activity, false);
+            hw._blockHelp = jest.fn();
+            hw._prepareBlockList();
+
+            expect(hw.beginnerBlocks).toContain("withHelp");
+            expect(hw.beginnerBlocks).toContain("alsoHelp");
+            expect(hw.beginnerBlocks).toHaveLength(2);
+        });
+    });
+
+    describe("showPageByName (deprecated path)", () => {
+        test("calls _showPage when page name is found", () => {
+            const activity = createMockActivity();
+            const hw = new HelpWidget(activity, false);
+
+            // Run the setup timeout so DOM elements are created
+            jest.runAllTimers();
+
+            const showPageSpy = jest.spyOn(hw, "_showPage");
+            hw.showPageByName("Using Blocks");
+
+            expect(showPageSpy).toHaveBeenCalledWith(3);
+            showPageSpy.mockRestore();
+        });
+
+        test("does not call _showPage when page name is not found", () => {
+            const activity = createMockActivity();
+            const hw = new HelpWidget(activity, false);
+            jest.runAllTimers();
+
+            const showPageSpy = jest.spyOn(hw, "_showPage");
+            hw.showPageByName("Nonexistent Page");
+
+            expect(showPageSpy).not.toHaveBeenCalled();
+            showPageSpy.mockRestore();
+        });
+
+        test("finds page at index 0", () => {
+            const activity = createMockActivity();
+            const hw = new HelpWidget(activity, false);
+            jest.runAllTimers();
+
+            const showPageSpy = jest.spyOn(hw, "_showPage");
+            hw.showPageByName("Welcome to Music Blocks");
+
+            expect(showPageSpy).toHaveBeenCalledWith(0);
+            showPageSpy.mockRestore();
+        });
+
+        test("finds last page", () => {
+            const activity = createMockActivity();
+            const hw = new HelpWidget(activity, false);
+            jest.runAllTimers();
+
+            const showPageSpy = jest.spyOn(hw, "_showPage");
+            hw.showPageByName("Congratulations.");
+
+            expect(showPageSpy).toHaveBeenCalledWith(5);
+            showPageSpy.mockRestore();
+        });
+
+        test("searches by content in any position of HELPCONTENT entry", () => {
+            const activity = createMockActivity();
+            const hw = new HelpWidget(activity, false);
+            jest.runAllTimers();
+
+            const showPageSpy = jest.spyOn(hw, "_showPage");
+            // "Learn more" is the link label at index 4 of page 3
+            hw.showPageByName("Learn more");
+
+            expect(showPageSpy).toHaveBeenCalledWith(3);
+            showPageSpy.mockRestore();
+        });
+    });
+
+    describe("page navigation logic", () => {
+        test("_showPage renders page content in helpBodyDiv", () => {
+            const activity = createMockActivity();
+            const hw = new HelpWidget(activity, false);
+            jest.runAllTimers();
+
+            hw._showPage(0);
+
+            const helpBody = document.getElementById("helpBodyDiv");
+            expect(helpBody).not.toBeNull();
+            expect(helpBody.innerHTML).toContain("Welcome to Music Blocks");
+        });
+
+        test("_showPage resolves a callable image source", () => {
+            const activity = createMockActivity();
+            const hw = new HelpWidget(activity, false);
+            jest.runAllTimers();
+
+            // An entry whose icon depends on state that is unknown when the help
+            // content is built supplies a function instead of a fixed path.
+            const resolve = jest.fn(() => "images/resolved.svg");
+            const saved = HELPCONTENT[0][2];
+            HELPCONTENT[0][2] = resolve;
+            try {
+                hw._showPage(0);
+                expect(resolve).toHaveBeenCalled();
+                expect(document.getElementById("helpBodyDiv").innerHTML).toContain(
+                    "images/resolved.svg"
+                );
+            } finally {
+                HELPCONTENT[0][2] = saved;
+            }
+        });
+
+        test("_showPage still accepts a plain image path", () => {
+            const activity = createMockActivity();
+            const hw = new HelpWidget(activity, false);
+            jest.runAllTimers();
+
+            hw._showPage(1);
+
+            expect(document.getElementById("helpBodyDiv").innerHTML).toContain("images/mouse.svg");
+        });
+
+        test("_showPage displays page count", () => {
+            const activity = createMockActivity();
+            const hw = new HelpWidget(activity, false);
+            jest.runAllTimers();
+
+            hw._showPage(2);
+
+            const helpBody = document.getElementById("helpBodyDiv");
+            expect(helpBody.innerHTML).toContain("3/" + HELPCONTENT.length);
+        });
+
+        test("_showPage renders image for known pages without dimensions", () => {
+            const activity = createMockActivity();
+            const hw = new HelpWidget(activity, false);
+            jest.runAllTimers();
+
+            // Page 0 is "Welcome to Music Blocks" - a known page without dimensions
+            hw._showPage(0);
+
+            const helpBody = document.getElementById("helpBodyDiv");
+            const img = helpBody.querySelector("img");
+            expect(img).not.toBeNull();
+            // For known pages, the img should NOT have width/height attributes
+            expect(img.getAttribute("width")).toBeNull();
+            expect(img.classList.contains("help-tour-image")).toBe(true);
+            expect(img.classList.contains("help-tour-large-image")).toBe(true);
+            expect(img.classList.contains("help-tour-icon")).toBe(false);
+        });
+
+        test("_showPage treats Music Blocks congratulations page as a large image", () => {
+            HELPCONTENT.push(["Congratulations!", "You did it!", "images/congrats-mb.svg"]);
+
+            try {
+                const activity = createMockActivity();
+                const hw = new HelpWidget(activity, false);
+                jest.runAllTimers();
+
+                hw._showPage(HELPCONTENT.length - 1);
+
+                const helpBody = document.getElementById("helpBodyDiv");
+                const img = helpBody.querySelector("img");
+                expect(img).not.toBeNull();
+                expect(img.getAttribute("width")).toBeNull();
+                expect(img.classList.contains("help-tour-image")).toBe(true);
+                expect(img.classList.contains("help-tour-icon")).toBe(false);
+            } finally {
+                HELPCONTENT.pop();
+            }
+        });
+
+        test("_showPage preserves detailed tour icons in high contrast mode", () => {
+            const svg =
+                '<svg xmlns="http://www.w3.org/2000/svg"><rect fill="#f0f0f0"/><text fill="#333333">Tab</text></svg>';
+            const src = "data:image/svg+xml;base64," + window.btoa(svg);
+            HELPCONTENT.push(["Tab Navigation", "Use tab", src]);
+            document.body.classList.add("highcontrast");
+
+            try {
+                const activity = createMockActivity();
+                const hw = new HelpWidget(activity, false);
+                jest.runAllTimers();
+
+                hw._showPage(HELPCONTENT.length - 1);
+
+                const helpBody = document.getElementById("helpBodyDiv");
+                const img = helpBody.querySelector("img");
+                expect(img).not.toBeNull();
+                expect(img.getAttribute("src")).toBe(src);
+                expect(img.classList.contains("help-tour-detailed-icon")).toBe(true);
+                expect(img.classList.contains("help-tour-icon")).toBe(false);
+            } finally {
+                HELPCONTENT.pop();
+            }
+        });
+
+        test("_showPage makes regular semi-transparent SVG icons full strength in high contrast mode", () => {
+            const svg =
+                '<svg xmlns="http://www.w3.org/2000/svg"><path style="fill:#292929;fill-opacity:0.4;stroke:#292929;stroke-opacity:0.4;opacity:0.4"/><rect style="fill:#ffffff;opacity:0"/></svg>';
+            const src = "data:image/svg+xml;base64," + window.btoa(svg);
+            HELPCONTENT.push(["High Contrast Icon", "Icon description", src]);
+            document.body.classList.add("highcontrast");
+
+            try {
+                const activity = createMockActivity();
+                const hw = new HelpWidget(activity, false);
+                jest.runAllTimers();
+
+                hw._showPage(HELPCONTENT.length - 1);
+
+                const helpBody = document.getElementById("helpBodyDiv");
+                const img = helpBody.querySelector("img");
+                const highContrastSvg = window.atob(
+                    img.getAttribute("src").replace("data:image/svg+xml;base64,", "")
+                );
+
+                expect(img.classList.contains("help-tour-icon")).toBe(true);
+                expect(img.classList.contains("help-tour-white-icon")).toBe(true);
+                expect(highContrastSvg).toContain("fill-opacity:1");
+                expect(highContrastSvg).toContain("stroke-opacity:1");
+                expect(highContrastSvg).toContain("opacity:1");
+                expect(highContrastSvg).toContain("opacity:0");
+            } finally {
+                HELPCONTENT.pop();
+            }
+        });
+
+        test("_showPage preserves regular black-and-white SVG icon details in high contrast mode", () => {
+            const svg =
+                '<svg xmlns="http://www.w3.org/2000/svg"><rect style="fill:#292929;opacity:0.4"/><path style="fill:#ffffff"/></svg>';
+            const src = "data:image/svg+xml;base64," + window.btoa(svg);
+            HELPCONTENT.push(["Black White Icon", "Icon description", src]);
+            document.body.classList.add("highcontrast");
+
+            try {
+                const activity = createMockActivity();
+                const hw = new HelpWidget(activity, false);
+                jest.runAllTimers();
+
+                hw._showPage(HELPCONTENT.length - 1);
+
+                const helpBody = document.getElementById("helpBodyDiv");
+                const img = helpBody.querySelector("img");
+                const highContrastSvg = window.atob(
+                    img.getAttribute("src").replace("data:image/svg+xml;base64,", "")
+                );
+
+                expect(img.classList.contains("help-tour-icon")).toBe(true);
+                expect(img.classList.contains("help-tour-white-icon")).toBe(false);
+                expect(highContrastSvg).toContain("opacity:1");
+                expect(highContrastSvg).toContain("fill:#ffffff");
+            } finally {
+                HELPCONTENT.pop();
+            }
+        });
+
+        test("_showPage renders image with dimensions for unknown pages", () => {
+            const activity = createMockActivity();
+            const hw = new HelpWidget(activity, false);
+            jest.runAllTimers();
+
+            // Page 3 is "Using Blocks" - NOT in the known list
+            hw._showPage(3);
+
+            const helpBody = document.getElementById("helpBodyDiv");
+            const img = helpBody.querySelector("img");
+            expect(img).not.toBeNull();
+            expect(img.getAttribute("width")).toBe("64px");
+            expect(img.getAttribute("height")).toBe("64px");
+            expect(img.classList.contains("help-tour-icon")).toBe(true);
+        });
+
+        test("_showPage renders link when page has more than 3 entries", () => {
+            const activity = createMockActivity();
+            const hw = new HelpWidget(activity, false);
+            jest.runAllTimers();
+
+            // Page 3 has link and link label
+            hw._showPage(3);
+
+            const helpBody = document.getElementById("helpBodyDiv");
+            const link = helpBody.querySelector("a");
+            expect(link).not.toBeNull();
+            expect(link.getAttribute("href")).toBe("https://example.com");
+            expect(link.textContent).toBe("Learn more");
+        });
+
+        test("_showPage does not render link for pages with 3 or fewer entries", () => {
+            const activity = createMockActivity();
+            const hw = new HelpWidget(activity, false);
+            jest.runAllTimers();
+
+            // Page 0 has only 3 entries
+            hw._showPage(0);
+
+            const helpBody = document.getElementById("helpBodyDiv");
+            const link = helpBody.querySelector("a");
+            expect(link).toBeNull();
+        });
+
+        test("_showPage sets helpBody text color", () => {
+            const activity = createMockActivity();
+            const hw = new HelpWidget(activity, false);
+            jest.runAllTimers();
+
+            hw._showPage(0);
+
+            const helpBody = document.getElementById("helpBodyDiv");
+            expect(helpBody.style.color).toBe("rgb(80, 80, 80)");
+        });
+
+        test("_showPage calls takeFocus", () => {
+            const activity = createMockActivity();
+            const hw = new HelpWidget(activity, false);
+            jest.runAllTimers();
+
+            mockWidgetWindow.takeFocus.mockClear();
+            hw._showPage(1);
+
+            expect(mockWidgetWindow.takeFocus).toHaveBeenCalled();
+        });
+
+        test("_showPage disables right arrow on last page", () => {
+            const activity = createMockActivity();
+            const hw = new HelpWidget(activity, false);
+            jest.runAllTimers();
+
+            hw._showPage(HELPCONTENT.length - 1);
+
+            const rightArrow = document.getElementById("right-arrow");
+            expect(rightArrow.classList.contains("disabled")).toBe(true);
+        });
+
+        test("_showPage disables left arrow on first page", () => {
+            const activity = createMockActivity();
+            const hw = new HelpWidget(activity, false);
+            jest.runAllTimers();
+
+            hw._showPage(0);
+
+            const leftArrow = document.getElementById("left-arrow");
+            expect(leftArrow.classList.contains("disabled")).toBe(true);
+        });
+
+        test("_showPage enables both arrows on middle page", () => {
+            const activity = createMockActivity();
+            const hw = new HelpWidget(activity, false);
+            jest.runAllTimers();
+
+            hw._showPage(2);
+
+            const rightArrow = document.getElementById("right-arrow");
+            const leftArrow = document.getElementById("left-arrow");
+            expect(rightArrow.classList.contains("disabled")).toBe(false);
+            expect(leftArrow.classList.contains("disabled")).toBe(false);
+        });
+
+        test("_showPage clears previous content", () => {
+            const activity = createMockActivity();
+            const hw = new HelpWidget(activity, false);
+            jest.runAllTimers();
+
+            hw._showPage(0);
+            hw._showPage(1);
+
+            const helpBody = document.getElementById("helpBodyDiv");
+            // After showing page 1, should not contain page 0 title
+            expect(helpBody.innerHTML).not.toContain("Welcome to Music Blocks");
+            expect(helpBody.innerHTML).toContain("Meet Mr. Mouse!");
+        });
+    });
+
+    describe("static properties", () => {
+        test("ICONSIZE is 32", () => {
+            expect(HelpWidget.ICONSIZE).toBe(32);
+        });
+    });
+
+    describe("_blockHelp interactions", () => {
+        function createBlockMock(overrides = {}) {
+            return {
+                name: "forward",
+                staticLabels: ["Forward"],
+                helpString: ["Move forward"],
+                beginnerModeBlock: true,
+                palette: {
+                    name: "turtle",
+                    palettes: { showPalette: jest.fn() }
+                },
+                ...overrides
+            };
+        }
+
+        test("load button loads simple block when helpString length < 4", () => {
+            const activity = createMockActivity();
+            activity.blocks.palettes.getProtoNameAndPalette.mockReturnValue([
+                "proto",
+                "turtle",
+                "forward"
+            ]);
+            activity.blocks.protoBlockDict["forward"] = createBlockMock();
+            activity.blocks.palettes.dict["turtle"] = {
+                makeBlockFromSearch: jest.fn((p, n, cb) => cb("newBlock"))
+            };
+
+            const hw = new HelpWidget(activity, false);
+            hw._blockHelp(createBlockMock());
+
+            const loadButton = document.getElementById("loadButton");
+            expect(loadButton).not.toBeNull();
+            loadButton.onclick();
+
+            expect(activity.blocks.palettes.dict["turtle"].makeBlockFromSearch).toHaveBeenCalled();
+            expect(activity.blocks.moveBlock).toHaveBeenCalledWith("newBlock", 100, 100);
+        });
+
+        test("load button loads macro when helpString[3] is a string", () => {
+            const block = createBlockMock({
+                helpString: ["Move forward", "doc", "macro", "forward_macro"]
+            });
+            global.getMacroExpansion.mockReturnValue(["block1", "block2"]);
+
+            const activity = createMockActivity();
+            const hw = new HelpWidget(activity, false);
+            hw._blockHelp(block);
+
+            const loadButton = document.getElementById("loadButton");
+            loadButton.onclick();
+
+            expect(global.getMacroExpansion).toHaveBeenCalledWith(
+                activity,
+                "forward_macro",
+                100,
+                100
+            );
+            expect(activity.blocks.loadNewBlocks).toHaveBeenCalledWith(["block1", "block2"]);
+        });
+
+        test("load button loads raw blocks when helpString[3] is not a string", () => {
+            const rawBlocks = [[0, "forward", 100, 100, [null, 1]]];
+            const block = createBlockMock({
+                helpString: ["Move forward", "doc", "macro", rawBlocks]
+            });
+
+            const activity = createMockActivity();
+            const hw = new HelpWidget(activity, false);
+            hw._blockHelp(block);
+
+            const loadButton = document.getElementById("loadButton");
+            loadButton.onclick();
+
+            expect(activity.blocks.loadNewBlocks).toHaveBeenCalledWith(rawBlocks);
+        });
+
+        test("find icon opens the block palette", () => {
+            const block = createBlockMock();
+            const activity = createMockActivity();
+            const hw = new HelpWidget(activity, false);
+            hw._blockHelp(block);
+
+            const findIcon = document.getElementById("findIcon");
+            expect(findIcon).not.toBeNull();
+            findIcon.onclick();
+
+            expect(block.palette.palettes.showPalette).toHaveBeenCalledWith("turtle");
+        });
+
+        test("shows advanced icon for non-beginner blocks", () => {
+            const block = createBlockMock({ beginnerModeBlock: false });
+            const activity = createMockActivity();
+            const hw = new HelpWidget(activity, false);
+            hw._blockHelp(block);
+
+            const advIcon = document.getElementById("advIconText");
+            expect(advIcon).not.toBeNull();
+        });
+
+        test("does not show advanced icon for beginner blocks", () => {
+            const block = createBlockMock({ beginnerModeBlock: true });
+            const activity = createMockActivity();
+            const hw = new HelpWidget(activity, false);
+            hw._blockHelp(block);
+
+            const advIcon = document.getElementById("advIconText");
+            expect(advIcon).toBeNull();
+        });
+
+        test("right arrow advances to next block", () => {
+            const block1 = createBlockMock({ name: "forward", staticLabels: ["Forward"] });
+            const block2 = createBlockMock({ name: "back", staticLabels: ["Back"] });
+            const activity = createMockActivity({
+                protoBlockDict: { forward: block1, back: block2 }
+            });
+
+            const hw = new HelpWidget(activity, false);
+            hw.appendedBlockList = ["forward", "back"];
+            hw.index = 0;
+            hw._blockHelp(block1);
+
+            const rightArrow = document.getElementById("right-arrow");
+            rightArrow.click();
+
+            expect(hw.index).toBe(1);
+        });
+
+        test("left arrow goes to previous block", () => {
+            const block1 = createBlockMock({ name: "forward", staticLabels: ["Forward"] });
+            const block2 = createBlockMock({ name: "back", staticLabels: ["Back"] });
+            const activity = createMockActivity({
+                protoBlockDict: { forward: block1, back: block2 }
+            });
+
+            const hw = new HelpWidget(activity, false);
+            hw.appendedBlockList = ["forward", "back"];
+            hw.index = 1;
+            hw._blockHelp(block2);
+
+            const leftArrow = document.getElementById("left-arrow");
+            leftArrow.click();
+
+            expect(hw.index).toBe(0);
+        });
+
+        test("keyboard arrow keys trigger navigation", () => {
+            const block = createBlockMock();
+            const activity = createMockActivity({
+                protoBlockDict: { forward: block }
+            });
+
+            const hw = new HelpWidget(activity, false);
+            hw.appendedBlockList = ["forward"];
+            hw.index = 0;
+            hw._blockHelp(block);
+
+            const rightArrow = document.getElementById("right-arrow");
+            const clickSpy = jest.spyOn(rightArrow, "click");
+
+            const event = new KeyboardEvent("keydown", { key: "ArrowRight" });
+            document.dispatchEvent(event);
+
+            expect(clickSpy).toHaveBeenCalled();
+        });
+
+        test("right arrow is disabled on last block", () => {
+            const block = createBlockMock();
+            const activity = createMockActivity({
+                protoBlockDict: { forward: block }
+            });
+
+            const hw = new HelpWidget(activity, false);
+            hw.appendedBlockList = ["forward"];
+            hw.index = 0;
+            hw._blockHelp(block);
+
+            const rightArrow = document.getElementById("right-arrow");
+            expect(rightArrow.classList.contains("disabled")).toBe(true);
+        });
+    });
+});

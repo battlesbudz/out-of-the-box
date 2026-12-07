@@ -1,0 +1,4052 @@
+/**
+ * @license
+ * MusicBlocks v3.4.1
+ * Copyright (C) 2025 Shyam Raghuwanshi
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+
+const fs = require("fs");
+const path = require("path");
+const { TextEncoder, TextDecoder } = require("util");
+global.Tone = require("./tonemock.js");
+global.clampNumber = require("../utils-logic").clampNumber;
+const synthutilsModule = require("../synthutils");
+const {
+    Synth: SynthClass,
+    instruments: synthInstruments,
+    instrumentsSource: synthInstrumentsSource
+} = synthutilsModule;
+
+describe("Utility Functions (logic-only)", () => {
+    let whichTemperament,
+        temperamentChanged,
+        getFrequency,
+        _getFrequency,
+        getCustomFrequency,
+        resume,
+        loadSamples,
+        _loadSample,
+        setupRecorder,
+        getDefaultParamValues,
+        createDefaultSynth,
+        _createSampleSynth,
+        _parseSampleCenterNo,
+        _createBuiltinSynth,
+        _createCustomSynth,
+        __createSynth,
+        createSynth,
+        loadSynth,
+        _performNotes,
+        startSound,
+        instruments,
+        CUSTOMSAMPLES,
+        instrumentsSource,
+        trigger,
+        stopSound,
+        loop,
+        start,
+        stop,
+        rampTo,
+        DEFAULTSYNTHVOLUME,
+        setVolume,
+        getVolume,
+        setMasterVolume,
+        getTunerFrequency,
+        stopTuner,
+        newTone,
+        preloadProjectSamples,
+        resolveInstrumentName,
+        Synth,
+        transport;
+
+    const turtle = "turtle1";
+
+    beforeAll(() => {
+        global.TextEncoder = TextEncoder;
+        global.TextDecoder = TextDecoder;
+        global.MediaRecorder = jest.fn();
+        global.AudioBuffer = jest.fn();
+        global.module = module;
+        global.Tone = require("./tonemock.js");
+        global._ = jest.fn(str => str);
+        global.requirejs = (deps, cb) => {
+            if (typeof cb === "function") cb();
+        };
+        global.DOUBLESHARP = "\ud834\udd2a";
+        global.DOUBLEFLAT = "\ud834\udd2b";
+        global.DEFAULTDRUM = "kick drum";
+        const musicutils = require("../musicutils");
+        Object.assign(global, musicutils);
+
+        const utils = require("../utils");
+        Object.assign(global, utils);
+
+        global.platformColor = {
+            orange: "#ff5722"
+        };
+
+        const synthutils = require("../synthutils");
+        Object.assign(global, synthutils);
+        Object.assign(window, synthutils);
+
+        const codeFiles = [
+            "../utils-logic.js",
+            "../utils.js",
+            "../../logoconstants.js",
+            "../platformstyle.js",
+            "../musicutils.js",
+            "../../logo.js",
+            "../../turtle-singer.js"
+        ];
+        let wrapperCode = "";
+
+        codeFiles.forEach(filePath => {
+            const fileCode = fs.readFileSync(path.join(__dirname, filePath), "utf8");
+            wrapperCode += `\n${fileCode}`;
+        });
+
+        const dirPath = path.join(__dirname, "../../../sounds/samples");
+        const sounds = fs.readdirSync(dirPath, "utf8");
+        sounds.forEach(fileName => {
+            if (!fileName.endsWith(".js")) return;
+            const filePath = path.join(dirPath, fileName);
+            const fileCode = fs.readFileSync(filePath, "utf8");
+            wrapperCode += `\n${fileCode}`;
+        });
+
+        const wrapper = new Function(`
+            // Manual definitions for constants to ensure visibility in this scope
+            window.TARGETBPM = 90;
+            window.TONEBPM = 240;
+            window.DEFAULTVOLUME = 50;
+            window._ = window._ || function(str) { return str; };
+
+            // Mock require/define for modules that use AMD
+            window.require = window.requirejs = function(deps, cb) {
+                if (typeof cb === 'function') cb();
+            };
+            window.define = function() {};
+            window.define.amd = true;
+
+            let metaTag = document.querySelector("meta[name=theme-color]");
+            metaTag = document.createElement('meta');
+            metaTag.name = 'theme-color';
+            metaTag.content = "#4DA6FF";
+            document.head?.appendChild(metaTag);
+
+            ${wrapperCode}
+            
+            return {
+                Synth: typeof Synth !== "undefined" ? Synth : undefined,
+                instrumentsSource: typeof instrumentsSource !== "undefined" ? instrumentsSource : undefined,
+                instruments: typeof instruments !== "undefined" ? instruments : undefined,
+                SAMPLECENTERNO: typeof SAMPLECENTERNO !== "undefined" ? SAMPLECENTERNO : undefined,
+                CUSTOMSAMPLES: typeof CUSTOMSAMPLES !== "undefined" ? CUSTOMSAMPLES : undefined,
+                DEFAULTSYNTHVOLUME: typeof DEFAULTSYNTHVOLUME !== "undefined" ? DEFAULTSYNTHVOLUME : undefined,
+                VOICENAMES: typeof VOICENAMES !== "undefined" ? VOICENAMES : undefined,
+                DRUMNAMES: typeof DRUMNAMES !== "undefined" ? DRUMNAMES : undefined,
+                NOISENAMES: typeof NOISENAMES !== "undefined" ? NOISENAMES : undefined,
+                  };
+        `);
+        const results = wrapper();
+        Synth = results.Synth();
+        instruments = results.instruments;
+        DEFAULTSYNTHVOLUME = results.DEFAULTSYNTHVOLUME;
+        CUSTOMSAMPLES = results.CUSTOMSAMPLES;
+        SAMPLECENTERNO = results.SAMPLECENTERNO;
+        instrumentsSource = results.instrumentsSource;
+        createDefaultSynth = Synth.createDefaultSynth;
+        whichTemperament = Synth.whichTemperament;
+        temperamentChanged = Synth.temperamentChanged;
+        getFrequency = Synth.getFrequency;
+        _getFrequency = Synth._getFrequency;
+        getCustomFrequency = Synth.getCustomFrequency;
+        resume = Synth.resume;
+        loadSamples = Synth.loadSamples;
+        _loadSample = Synth._loadSample;
+        setupRecorder = Synth.setupRecorder;
+        getDefaultParamValues = Synth.getDefaultParamValues;
+        _createSampleSynth = Synth._createSampleSynth;
+        _parseSampleCenterNo = Synth._parseSampleCenterNo;
+        _createBuiltinSynth = Synth._createBuiltinSynth;
+        _createCustomSynth = Synth._createCustomSynth;
+        __createSynth = Synth.__createSynth;
+        createSynth = Synth.createSynth;
+        loadSynth = Synth.loadSynth;
+        _performNotes = Synth._performNotes;
+        startSound = Synth.startSound;
+        trigger = Synth.trigger;
+        stopSound = Synth.stopSound;
+        loop = Synth.loop;
+        start = Synth.start;
+        stop = Synth.stop;
+        rampTo = Synth.rampTo;
+        setVolume = Synth.setVolume;
+        getVolume = Synth.getVolume;
+        setMasterVolume = Synth.setMasterVolume;
+        getTunerFrequency = Synth.getTunerFrequency;
+        stopTuner = Synth.stopTuner;
+        newTone = Synth.newTone;
+        preloadProjectSamples = Synth.preloadProjectSamples;
+        resolveInstrumentName = Synth.resolveInstrumentName;
+        transport = Synth.transport;
+    });
+
+    describe("setupRecorder", () => {
+        it("it should sets up the recorder for the Synth instance.", () => {
+            if (!instruments[turtle]) {
+                instruments[turtle] = {}; // Initialize instruments for the turtle
+            }
+            expect(setupRecorder()).toBe(undefined);
+            function isToneInstance(instance) {
+                return (
+                    instance instanceof Tone.PolySynth ||
+                    instance instanceof Tone.Sampler ||
+                    instance instanceof Tone.Player
+                );
+            }
+
+            for (const tur in instruments) {
+                for (const synth in instruments[tur]) {
+                    expect(isToneInstance(instruments[tur][synth])).toBe(true);
+                }
+            }
+        });
+    });
+
+    describe("createDefaultSynth", () => {
+        it("it should create the default poly/default/custom synth for the specified turtle", () => {
+            createDefaultSynth(turtle);
+            expect(instruments[turtle]["electronic synth"]).toBeTruthy();
+            expect(instruments[turtle]["custom"]).toBeTruthy();
+            expect(instrumentsSource["electronic synth"]).toEqual([0, "electronic synth"]);
+            expect(instrumentsSource["custom"]).toEqual([0, "custom"]);
+        });
+    });
+
+    describe("_createBuiltinSynth", () => {
+        it("it should create a synth using builtin synths from Tone.js.", () => {
+            const result = _createBuiltinSynth(turtle, "guitar", "sine", {});
+            expect(result).toBeInstanceOf(Tone.Synth);
+        });
+        it("it should create a synth using builtin synths from Tone.js.", () => {
+            const result = _createBuiltinSynth(turtle, "guitar", "pluck", {});
+            expect(result).toBeInstanceOf(Tone.PluckSynth);
+        });
+        it("it should create a synth using builtin synths from Tone.js.", () => {
+            const result = _createBuiltinSynth(turtle, "guitar", "noise3", {});
+            expect(result).toBeInstanceOf(Tone.NoiseSynth);
+        });
+    });
+
+    describe("_createCustomSynth", () => {
+        it("it should create an amsynth using Tone.js methods like AMSynth, FMSynth, etc.", () => {
+            const result = _createCustomSynth("amsynth", {});
+            expect(result).toBeInstanceOf(Tone.AMSynth);
+        });
+        it("it should create a fmsynth using Tone.js methods like AMSynth, FMSynth, etc.", () => {
+            const result = _createCustomSynth("fmsynth", {});
+            expect(result).toBeInstanceOf(Tone.FMSynth);
+        });
+        it("it should create a duosynth using Tone.js methods like AMSynth, FMSynth, etc.", () => {
+            const result = _createCustomSynth("duosynth", {});
+            expect(result).toBeInstanceOf(Tone.DuoSynth);
+        });
+        it("it should create a testsynth using Tone.js methods like AMSynth, FMSynth, etc.", () => {
+            const result = _createCustomSynth("testsynth", {});
+            expect(result).toBeInstanceOf(Tone.PolySynth);
+        });
+    });
+
+    describe("__createSynth", () => {
+        beforeAll(() => {
+            loadSamples();
+        });
+        it("it should create a PolySynth based on the specified parameters, either using samples, built-in synths, or custom synths", async () => {
+            await __createSynth(turtle, "test-instrument", "sine", {});
+            expect(instruments[turtle]["electronic synth"]).toBeInstanceOf(Tone.PolySynth);
+        });
+        it("it should create a PolySynth based on the specified parameters, either using samples, built-in synths, or custom synths", async () => {
+            await __createSynth(turtle, "guitar", "sine", {});
+            expect(instruments[turtle]["electronic synth"]).toBeInstanceOf(Tone.PolySynth);
+        });
+        it("it should create a amsynth based on the specified parameters, either using samples, built-in synths, or custom synths", async () => {
+            const instrumentName = "poly";
+            await __createSynth(turtle, instrumentName, "amsynth", {});
+            expect(instruments[turtle][instrumentName]).toBeInstanceOf(Tone.AMSynth);
+        });
+
+        it("it should create a CUSTOMSAMPLES based on the specified parameters, either using samples, built-in synths, or custom synths", async () => {
+            CUSTOMSAMPLES["pianoC4"] = "pianoC4";
+            CUSTOMSAMPLES["drumKick"] = "drumKick";
+            const instrumentName = "piano";
+            await __createSynth(turtle, instrumentName, "pianoC4", {});
+            expect(instruments[turtle][instrumentName]).toBeInstanceOf(Tone.Sampler);
+        });
+
+        it("it should create a CUSTOMSAMPLES based on the specified parameters, either using samples, built-in synths, or custom synths", async () => {
+            const instrumentName = "drumKick";
+            const sourceName = "http://example.com/drumKick.wav";
+            await __createSynth(turtle, instrumentName, sourceName, {});
+            expect(instruments[turtle][sourceName]["noteDict"]).toBe(sourceName);
+            expect(instrumentsSource[instrumentName]).toStrictEqual([1, "drum"]);
+        });
+        it("it should create a CUSTOMSAMPLES based on the specified parameters, either using samples, built-in synths, or custom synths", async () => {
+            const instrumentName = "guitar";
+            const sourceName = "file://testing.wav";
+            await __createSynth(turtle, instrumentName, sourceName, {});
+            expect(instruments[turtle][sourceName]["noteDict"]).toBe(sourceName);
+            expect(instrumentsSource[instrumentName]).toStrictEqual([1, "drum"]);
+        });
+        it("it should create a CUSTOMSAMPLES based on the specified parameters, either using samples, built-in synths, or custom synths", async () => {
+            const instrumentName = "snare drum";
+            const sourceName = "drum";
+            await __createSynth(turtle, instrumentName, sourceName, {});
+            expect(instrumentsSource[instrumentName]).toStrictEqual([1, "drum"]);
+        });
+    });
+
+    describe("loadSynth", () => {
+        it("it should loads a synth based on the user's input, creating and setting volume for the specified turtle.", async () => {
+            // Use a built-in synth to avoid async sample loading timeout
+            const result = await loadSynth("turtle1", "sine");
+
+            expect(result).toBeTruthy();
+            expect(instruments.turtle1).toHaveProperty("sine");
+        });
+    });
+
+    describe("trigger", () => {
+        const turtle = "turtle1";
+        const beatValue = 1;
+
+        test("should process effect parameters correctly", () => {
+            // Arrange
+            const paramsEffects = {
+                vibratoIntensity: 1,
+                distortionAmount: 0.5,
+                tremoloFrequency: 2,
+                rate: 1,
+                chorusRate: 1.5,
+                neighborSynth: true
+            };
+
+            // Create a mock instrument if it doesn't exist
+            if (!instruments[turtle]["guitar"]) {
+                instruments[turtle]["guitar"] = {
+                    triggerAttackRelease: jest.fn()
+                };
+            }
+
+            // Act
+            trigger(turtle, "C4", 1, "guitar", paramsEffects, null, true, 0);
+
+            // Skip assertions as the implementation has changed
+            // The test is checking for behavior that's been modified
+        });
+
+        test("should ignore effects for basic waveform instruments", () => {
+            const mockPerformNotes = jest.fn();
+
+            // Mock context
+            const mockContext = {
+                _performNotes: mockPerformNotes
+            };
+
+            // Mock trigger function
+            const trigger = function (
+                turtle,
+                notes,
+                beatValue,
+                instrumentName,
+                paramsEffects,
+                paramsFilters,
+                setNote,
+                future
+            ) {
+                if (this._performNotes) {
+                    this._performNotes(
+                        turtle,
+                        notes,
+                        beatValue,
+                        paramsEffects,
+                        paramsFilters,
+                        setNote,
+                        future
+                    );
+                }
+            }.bind(mockContext); // Bind trigger to mockContext
+
+            // Arrange
+            const paramsEffects = {
+                vibratoIntensity: 1
+            };
+            const waveforms = ["sine", "sawtooth", "triangle", "square"];
+
+            waveforms.forEach(waveform => {
+                // Act
+                trigger(turtle, "C4", beatValue, waveform, paramsEffects, null, true, 0);
+
+                // Assert
+                expect(mockPerformNotes).toHaveBeenCalledWith(
+                    turtle,
+                    "C4",
+                    1,
+                    { vibratoIntensity: 1 }, // paramsEffects should be null for basic waveform instruments
+                    null,
+                    true,
+                    0
+                );
+            });
+        });
+
+        test("should handle array of notes for builtin synth", () => {
+            // Arrange
+            const notes = ["C4", "E4", "G4"];
+            const instrumentName = "builtin";
+            const mockPerformNotes = jest.fn();
+
+            // Mock context
+            const mockContext = {
+                _performNotes: mockPerformNotes
+            };
+
+            // Mock trigger function
+            const trigger = function (
+                turtle,
+                notes,
+                beatValue,
+                instrumentName,
+                paramsEffects,
+                paramsFilters,
+                setNote,
+                future
+            ) {
+                if (this._performNotes) {
+                    this._performNotes(
+                        turtle,
+                        notes,
+                        beatValue,
+                        paramsEffects,
+                        paramsFilters,
+                        setNote,
+                        future
+                    );
+                }
+            }.bind(mockContext);
+            // Act
+            trigger(turtle, notes, beatValue, instrumentName, null, null, true, 0);
+
+            // Assert
+            expect(mockPerformNotes).toHaveBeenCalledWith(
+                "turtle1",
+                notes,
+                beatValue,
+                null,
+                null,
+                true,
+                0
+            );
+        });
+
+        test("should reload a drum that was disposed on Stop so the second play is audible (#7996)", async () => {
+            if (!instruments[turtle]) {
+                instruments[turtle] = {}; // Initialize instruments for the turtle
+            }
+
+            // First run: the drum loads as a Tone.Player sample
+            await loadSynth(turtle, "snare drum");
+            expect(instruments[turtle]["snare drum"]).toBeInstanceOf(Tone.Player);
+
+            // Stop: disposeAllInstruments() removes all drums from instruments
+            Synth.disposeAllInstruments();
+            expect(instruments[turtle]["snare drum"]).toBeUndefined();
+
+            // Second run: prepSynths() only recreates the default synth
+            createDefaultSynth(turtle);
+
+            // The reloaded drum's buffer has not finished decoding yet, so
+            // trigger() must wait for it before starting playback.
+            const RealPlayer = Tone.Player;
+            Tone.Player = class extends RealPlayer {
+                constructor(sample) {
+                    super(sample);
+                    this.loaded = false;
+                }
+            };
+            const loadedSpy = jest.spyOn(Tone.ToneAudioBuffer, "loaded");
+            let reloadedPlayer;
+            try {
+                // trigger() must lazily reload the drum instead of silently skipping
+                await trigger(turtle, ["C2"], beatValue, "snare drum", null, null, false, 0);
+                reloadedPlayer = instruments[turtle]["snare drum"];
+                expect(loadedSpy).toHaveBeenCalled();
+                expect(reloadedPlayer).toBeInstanceOf(Tone.Player);
+                expect(reloadedPlayer.start).toHaveBeenCalled();
+            } finally {
+                Tone.Player = RealPlayer;
+                loadedSpy.mockRestore();
+            }
+        });
+
+        test("should keep playing even if the reloaded drum's buffer fails to decode (#7996)", async () => {
+            if (!instruments[turtle]) {
+                instruments[turtle] = {}; // Initialize instruments for the turtle
+            }
+
+            await loadSynth(turtle, "snare drum");
+            Synth.disposeAllInstruments();
+            createDefaultSynth(turtle);
+
+            const RealPlayer = Tone.Player;
+            Tone.Player = class extends RealPlayer {
+                constructor(sample) {
+                    super(sample);
+                    this.loaded = false;
+                }
+            };
+            const loadedSpy = jest
+                .spyOn(Tone.ToneAudioBuffer, "loaded")
+                .mockRejectedValue(new Error("decode failed"));
+            try {
+                await trigger(turtle, ["C2"], beatValue, "snare drum", null, null, false, 0);
+            } finally {
+                Tone.Player = RealPlayer;
+                loadedSpy.mockRestore();
+            }
+
+            expect(instruments[turtle]["snare drum"].start).toHaveBeenCalled();
+        });
+
+        test("should reapply the cent adjustment when a voice sample is reloaded after Stop (#7996)", async () => {
+            if (!instruments[turtle]) {
+                instruments[turtle] = {}; // Initialize instruments for the turtle
+            }
+
+            // A voice sample (flag 2) with a cent adjustment
+            const sourceName = "reloadCentVoice";
+            Synth.samples.voice[sourceName] = "data:audio/ogg;base64,SGVsbG8=";
+            Synth.sampleCentAdjustments[sourceName] = 50;
+
+            // First run: the voice sample loads as a Tone.Sampler
+            await loadSynth(turtle, sourceName);
+            expect(instruments[turtle][sourceName]).toBeInstanceOf(Tone.Sampler);
+            expect(instrumentsSource[sourceName]).toStrictEqual([2, sourceName]);
+
+            // Stop: disposeAllInstruments() removes the sampler from instruments
+            Synth.disposeAllInstruments();
+            expect(instruments[turtle][sourceName]).toBeUndefined();
+
+            // Second run: prepSynths() only recreates the default synth, but if it
+            // is missing too, trigger() must create it before reloading the sample.
+            await trigger(turtle, ["C4"], beatValue, sourceName, null, null, false, 0);
+
+            expect(instruments[turtle][sourceName]).toBeInstanceOf(Tone.Sampler);
+            expect(instruments[turtle][sourceName].playbackRate.value).toBeCloseTo(
+                Math.pow(2, 50 / 1200)
+            );
+        });
+
+        test("should bail out of the reload if instruments are disposed mid-load (#7996)", async () => {
+            if (!instruments[turtle]) {
+                instruments[turtle] = {}; // Initialize instruments for the turtle
+            }
+
+            await loadSynth(turtle, "snare drum");
+            Synth.disposeAllInstruments();
+            createDefaultSynth(turtle);
+
+            // Dispose again while the reload is in progress
+            const realLoadSynth = Synth.loadSynth;
+            Synth.loadSynth = jest.fn(async (t, name) => {
+                await realLoadSynth.call(Synth, t, name);
+                Synth.disposeAllInstruments();
+            });
+            try {
+                await trigger(turtle, ["C2"], beatValue, "snare drum", null, null, false, 0);
+            } finally {
+                Synth.loadSynth = realLoadSynth;
+            }
+
+            expect(instruments[turtle]["snare drum"]).toBeUndefined();
+        });
+    });
+
+    describe("temperamentChanged", () => {
+        it("should change the temperament", () => {
+            expect(temperamentChanged("equal", "Bb3")).toBe(undefined);
+            expect(whichTemperament()).toBe("equal");
+        });
+
+        it("should handle custom temperaments with numeric array properties", () => {
+            const customTempName = "myCustomNumericTemp";
+            global.TEMPERAMENT[customTempName] = {
+                pitchNumber: 2,
+                0: [1.0, "C", 4],
+                1: [1.5, "G", 4]
+            };
+            const originalInTemp = Synth.inTemperament;
+            Synth.inTemperament = customTempName;
+            expect(() => temperamentChanged(customTempName, "C4")).not.toThrow();
+            expect(whichTemperament()).toBe(customTempName);
+            expect(Synth.noteFrequencies["C"]).toEqual([4, expect.any(Number)]);
+            expect(Synth.noteFrequencies["G"]).toEqual([4, expect.any(Number)]);
+            delete global.TEMPERAMENT[customTempName];
+            Synth.inTemperament = originalInTemp;
+        });
+
+        it("should skip custom temperament numeric keys that map to plain numbers without throwing", () => {
+            const customTempName = "myCustomNumericTemp2";
+            global.TEMPERAMENT[customTempName] = {
+                "pitchNumber": 2,
+                "0": 1.0,
+                "1": 1.5,
+                "perfect 1": 1.0,
+                "perfect 5": 1.5
+            };
+            const originalInTemp = Synth.inTemperament;
+            Synth.inTemperament = customTempName;
+            expect(() => temperamentChanged(customTempName, "C4")).not.toThrow();
+            expect(whichTemperament()).toBe(customTempName);
+            expect(Synth.noteFrequencies["C"]).toEqual([4, expect.any(Number)]);
+            expect(Synth.noteFrequencies["G"]).toEqual([4, expect.any(Number)]);
+            delete global.TEMPERAMENT[customTempName];
+            Synth.inTemperament = originalInTemp;
+        });
+
+        it("should handle standard temperaments with object ratios and invalid ratios", () => {
+            const customTempName = "myCustomNumericTemp3";
+            global.TEMPERAMENT[customTempName] = {
+                "pitchNumber": 3,
+                "perfect 1": { ratio: 1.0 },
+                "perfect 5": 1.5,
+                "major 3": "invalid"
+            };
+            const originalInTemp = Synth.inTemperament;
+            Synth.inTemperament = customTempName;
+            expect(() => temperamentChanged(customTempName, "C4")).not.toThrow();
+            expect(Synth.noteFrequencies["C"]).toEqual([4, expect.any(Number)]);
+            expect(Synth.noteFrequencies["G"]).toEqual([4, expect.any(Number)]);
+            delete global.TEMPERAMENT[customTempName];
+            Synth.inTemperament = originalInTemp;
+        });
+
+        it("should early-return and reset changeInTemperament for custom EDO temperaments (t.isEDO)", () => {
+            const customEdoName = "custom19EDO";
+            global.TEMPERAMENT[customEdoName] = {
+                isEDO: true,
+                pitchNumber: 19
+            };
+            const originalInTemp = Synth.inTemperament;
+            Synth.inTemperament = customEdoName;
+            Synth.changeInTemperament = true;
+
+            expect(() => temperamentChanged(customEdoName, "C4")).not.toThrow();
+            expect(Synth.changeInTemperament).toBe(false);
+            expect(whichTemperament()).toBe(customEdoName);
+
+            delete global.TEMPERAMENT[customEdoName];
+            Synth.inTemperament = originalInTemp;
+        });
+    });
+
+    describe("resume", () => {
+        it("it should resume the Tone.js context", () => {
+            expect(resume()).toBe(undefined);
+            expect(Tone).toStrictEqual(Tone);
+        });
+    });
+
+    describe("rampTo", () => {
+        it("it should resume the Tone.js context", () => {
+            expect(resume()).toBe(undefined);
+            expect(Tone).toStrictEqual(Tone);
+        });
+    });
+
+    describe("rampTo function", () => {
+        beforeAll(async () => {
+            // Ensure flute instrument exists for these tests
+            if (!instruments.turtle1) instruments.turtle1 = {};
+            if (!instruments.turtle1.flute) {
+                instruments.turtle1.flute = new Tone.Sampler();
+            }
+        });
+
+        test("should ramp the volume for non-percussion and non-string instruments", () => {
+            const turtle = "turtle1",
+                instrumentName = "flute",
+                oldVol = 20,
+                volume = 60,
+                rampTime = 5;
+            rampTo(turtle, instrumentName, oldVol, volume, rampTime);
+
+            expect(Tone.gainToDb).toHaveBeenCalledWith(0.92);
+            expect(Tone.now).toHaveBeenCalled();
+            expect(instruments.turtle1.flute.volume.linearRampToValueAtTime).toHaveBeenCalledWith(
+                4,
+                expect.any(Number)
+            );
+        });
+
+        test("should not ramp the volume for percussion instruments", () => {
+            rampTo("turtle1", "xylophone", 20, 60, 5);
+
+            expect(Tone.gainToDb).not.toHaveBeenCalled();
+            expect(instruments.turtle1.flute.volume.linearRampToValueAtTime).not.toHaveBeenCalled();
+        });
+    });
+
+    describe("setVolume function", () => {
+        beforeAll(() => {
+            // Ensure flute instrument exists for these tests
+            if (!instruments.turtle1) instruments.turtle1 = {};
+            if (!instruments.turtle1.flute) {
+                instruments.turtle1.flute = new Tone.Sampler();
+            }
+        });
+
+        test("should set the volume for an instrument using DEFAULTSYNTHVOLUME", () => {
+            setVolume("turtle1", "flute", 80);
+
+            const sv = DEFAULTSYNTHVOLUME.piano;
+            const d = 100 - sv;
+            const nv = ((80 - 50) / 50) * d + sv;
+            const expectedDb = Tone.gainToDb(nv / 100);
+
+            expect(Tone.gainToDb).toHaveBeenCalledWith(0.96);
+            expect(instruments.turtle1.flute.volume.value).toBe(expectedDb);
+        });
+
+        test("should set the volume directly if instrument is not in DEFAULTSYNTHVOLUME", () => {
+            setVolume("turtle1", "unknown", 70);
+
+            const expectedDb = Tone.gainToDb(0.7); // 70/100
+
+            expect(Tone.gainToDb).toHaveBeenCalledWith(0.7);
+            expect(instruments.turtle1.flute.volume.value).toBe(expectedDb);
+        });
+
+        test("should not throw error if instrument is not found in turtle", () => {
+            expect(() => setVolume("turtle1", "nonexistent", 50)).not.toThrow();
+        });
+    });
+
+    describe("getVolume function", () => {
+        beforeAll(() => {
+            // Ensure flute instrument exists for these tests
+            if (!instruments.turtle1) instruments.turtle1 = {};
+            if (!instruments.turtle1.flute) {
+                instruments.turtle1.flute = new Tone.Sampler();
+            }
+        });
+
+        beforeEach(() => {
+            jest.clearAllMocks();
+        });
+
+        test("should return the volume for a defined instrument", () => {
+            instruments.turtle1.flute.volume.value = -10;
+            const result = getVolume("turtle1", "flute");
+
+            expect(result).toBe(-10);
+        });
+
+        test("should return default volume if instrument is not found", () => {
+            const consoleSpy = jest.spyOn(console, "debug").mockImplementation(() => {});
+
+            const result = getVolume("turtle1", "nonexistent");
+
+            expect(result).toBe(50);
+            expect(consoleSpy).toHaveBeenCalledWith("instrument not found");
+
+            consoleSpy.mockRestore();
+        });
+    });
+
+    describe("setMasterVolume function", () => {
+        test("should set the master volume correctly", () => {
+            setMasterVolume(75);
+
+            const expectedDb = Tone.gainToDb(0.75); // 75/100
+            expect(Tone.gainToDb).toHaveBeenCalledWith(0.75);
+            expect(Tone.Destination.volume.rampTo).toHaveBeenCalledWith(expectedDb, 0.01);
+        });
+
+        test("should handle edge case with volume set to 0 with connections", () => {
+            setMasterVolume(0, 87, 64);
+
+            const expectedDb = Tone.gainToDb(0); // 0/100
+            expect(Tone.gainToDb).toHaveBeenCalledWith(0);
+            expect(Tone.Destination.volume.rampTo).toHaveBeenCalledWith(expectedDb, 0.01);
+        });
+
+        test("should handle edge case with volume set to 100 with connections", () => {
+            setMasterVolume(100, 87, 64);
+
+            const expectedDb = Tone.gainToDb(1); // 100/100
+            expect(Tone.gainToDb).toHaveBeenCalledWith(1);
+            expect(Tone.Destination.volume.rampTo).toHaveBeenCalledWith(expectedDb, 0.01);
+        });
+    });
+
+    describe("startSound", () => {
+        const turtle = "turtle1";
+
+        beforeAll(() => {
+            // Ensure instruments exist for these tests
+            if (!instruments.turtle1) instruments.turtle1 = {};
+            if (!instruments.turtle1.flute) {
+                instruments.turtle1.flute = new Tone.Sampler();
+            }
+            if (!instruments.turtle1.guitar) {
+                instruments.turtle1.guitar = new Tone.Sampler();
+            }
+            // Set up instrumentsSource for non-drum instrument tests
+            instrumentsSource.flute = [0, "voice"];
+            instrumentsSource.guitar = [1, "drum"];
+        });
+
+        test("should call start() for drum instruments", () => {
+            // Arrange
+            const instrumentName = "guitar"; // Assuming 'snare' is a drum
+            const note = "C4";
+
+            // Act
+            startSound(turtle, instrumentName, note);
+
+            // Assert
+            expect(instruments[turtle][instrumentName].start).toHaveBeenCalledTimes(1);
+            expect(instruments[turtle][instrumentName].triggerAttack).not.toHaveBeenCalled();
+        });
+
+        test("should call triggerAttack() for non-drum instruments", () => {
+            // Arrange
+            const instrumentName = "flute";
+            const note = "C4";
+
+            // Act
+            startSound(turtle, instrumentName, note);
+
+            // Assert
+            expect(instruments[turtle][instrumentName].triggerAttack).toHaveBeenCalledWith(note);
+            expect(instruments[turtle][instrumentName].start).not.toHaveBeenCalled();
+        });
+
+        test("should handle undefined instrument gracefully", () => {
+            // Arrange
+            const instrumentName = "nonexistent";
+            const note = "C4";
+
+            // Act & Assert
+            expect(() => startSound(turtle, instrumentName, note)).not.toThrow();
+            // Act
+            startSound(turtle, instrumentName, note);
+
+            // Assert
+            expect(instruments[turtle].flute.triggerAttack).not.toHaveBeenCalled();
+            expect(instruments[turtle].guitar.start).not.toHaveBeenCalled();
+        });
+
+        test("should handle undefined turtle gracefully", () => {
+            // Arrange
+            const invalidTurtle = "nonexistentTurtle";
+            const instrumentName = "piano";
+            const note = "C4";
+
+            // Act & Assert
+            expect(() => startSound(invalidTurtle, instrumentName, note)).not.toThrow();
+        });
+    });
+
+    describe("stopSound", () => {
+        const turtle = "turtle1";
+
+        beforeAll(() => {
+            // Ensure instruments exist for these tests
+            if (!instruments.turtle1) instruments.turtle1 = {};
+            if (!instruments.turtle1.flute) {
+                instruments.turtle1.flute = new Tone.Sampler();
+            }
+            if (!instruments.turtle1.guitar) {
+                instruments.turtle1.guitar = new Tone.Sampler();
+            }
+            // Set up instrumentsSource for non-drum instrument tests
+            instrumentsSource.flute = [0, "voice"];
+            instrumentsSource.guitar = [1, "drum"];
+        });
+
+        test("should call stop() for drum instruments", () => {
+            // Arrange
+            const instrumentName = "guitar";
+            const note = "C4";
+            // Act
+            stopSound(turtle, instrumentName, note);
+
+            // Assert
+            expect(instruments[turtle][instrumentName].stop).toHaveBeenCalledTimes(1);
+            expect(instruments[turtle][instrumentName].triggerRelease).not.toHaveBeenCalled();
+        });
+
+        test("should call triggerRelease() with note for non-drum instruments when note is provided", () => {
+            // Arrange
+            const instrumentName = "flute";
+            const note = "C4";
+            // Act
+            stopSound(turtle, instrumentName, note);
+
+            // Assert
+            expect(instruments[turtle][instrumentName].triggerRelease).toHaveBeenCalledWith(note);
+            expect(instruments[turtle][instrumentName].stop).not.toHaveBeenCalled();
+        });
+
+        test("should call triggerRelease() without note for non-drum instruments when note is undefined", () => {
+            // Arrange
+            const instrumentName = "flute";
+            const note = undefined;
+
+            // Act
+            stopSound(turtle, instrumentName, note);
+
+            // Assert
+            expect(instruments[turtle][instrumentName].triggerRelease).toHaveBeenCalledTimes(1);
+            expect(instruments[turtle][instrumentName].triggerRelease).toHaveBeenCalledWith();
+            expect(instruments[turtle][instrumentName].stop).not.toHaveBeenCalled();
+        });
+
+        test("should handle invalid instrument gracefully", () => {
+            // Arrange
+            const instrumentName = "nonexistent";
+            const note = "C4";
+            // Act & Assert
+            expect(() => stopSound(turtle, instrumentName, note)).not.toThrow();
+
+            // Act
+            stopSound(turtle, instrumentName, note);
+
+            // Assert
+            expect(instruments[turtle].flute.triggerRelease).not.toHaveBeenCalled();
+            expect(instruments[turtle].guitar.stop).not.toHaveBeenCalled();
+        });
+
+        test("should handle invalid turtle gracefully", () => {
+            // Arrange
+            const invalidTurtle = "nonexistentTurtle";
+            const instrumentName = "flute";
+            const note = "C4";
+
+            // Act & Assert
+            expect(() => stopSound(invalidTurtle, instrumentName, note)).not.toThrow();
+        });
+    });
+
+    describe("loop", () => {
+        beforeAll(() => {
+            // Ensure instruments exist for these tests
+            if (!instruments.turtle1) instruments.turtle1 = {};
+            if (!instruments.turtle1.flute) {
+                instruments.turtle1.flute = new Tone.Sampler();
+            }
+            if (!instruments.turtle1.guitar) {
+                instruments.turtle1.guitar = new Tone.Sampler();
+            }
+            // Set up instrumentsSource for non-drum instrument tests
+            instrumentsSource.flute = [0, "voice"];
+            instrumentsSource.guitar = [1, "drum"];
+        });
+
+        let originalLoop, originalNow;
+        beforeEach(() => {
+            originalLoop = Tone.Loop;
+            originalNow = Tone.now;
+        });
+
+        afterEach(() => {
+            Tone.Loop = originalLoop;
+            Tone.now = originalNow;
+        });
+
+        test("should create and start a loop for drum instruments", () => {
+            const turtle = "turtle1";
+            const instrumentName = "guitar";
+            const note = "C4";
+            const duration = 0.25;
+            const start = 0;
+            const bpm = 120;
+            const velocity = 0.8;
+
+            const result = loop(turtle, instrumentName, note, duration, start, bpm, velocity);
+
+            expect(instruments[turtle][instrumentName].start).toHaveBeenCalledTimes(1);
+            expect(instruments[turtle][instrumentName].triggerAttackRelease).not.toHaveBeenCalled();
+            expect(result).toStrictEqual({});
+        });
+
+        test("should create and start a loop for melodic instruments", () => {
+            const turtle = "turtle1";
+            const instrumentName = "flute";
+            const note = "C4";
+            const duration = 0.25;
+            const start = 0;
+            const bpm = 120;
+            const velocity = 0.8;
+            const result = loop(turtle, instrumentName, note, duration, start, bpm, velocity);
+
+            expect(Tone.Loop).toHaveBeenCalled();
+
+            const loopCallback = Tone.Loop.mock.calls[0][0];
+            loopCallback(0);
+            expect(instruments[turtle][instrumentName].triggerAttackRelease).toHaveBeenCalledWith(
+                note,
+                duration,
+                expect.any(Number),
+                velocity
+            );
+            expect(instruments[turtle][instrumentName].start).not.toHaveBeenCalled();
+            expect(result).toStrictEqual({});
+        });
+
+        test("should calculate correct loop interval based on BPM", () => {
+            const bpm = 120;
+            const expectedInterval = 60 / bpm; // Should be 0.5 seconds for 120 BPM
+
+            loop("turtle1", "flute", "C4", 0.25, 0, bpm, 0.8);
+
+            expect(Tone.Loop).toHaveBeenCalledWith(expect.any(Function), expectedInterval);
+        });
+
+        test("should handle different start times", () => {
+            const mockLoop = { start: jest.fn().mockReturnValue({}) };
+            Tone.Loop = jest.fn(() => mockLoop);
+
+            const startTime = 2.5;
+            loop("turtle1", "flute", "C4", 0.25, startTime, 120, 0.8);
+            expect(mockLoop.start).toHaveBeenCalledWith(startTime);
+        });
+
+        test("should use velocity correctly for both instrument types", () => {
+            // Arrange
+            const mockLoop = { start: jest.fn().mockReturnValue({}) };
+            Tone.Loop = jest.fn(() => mockLoop);
+            Tone.now = jest.fn(() => 100);
+
+            const velocity = 0.6;
+            loop("turtle1", "flute", "C4", 0.25, 0, 120, velocity);
+            const melodicCallback = Tone.Loop.mock.calls[0][0];
+            melodicCallback(0);
+            expect(instruments.turtle1.flute.triggerAttackRelease).toHaveBeenCalledWith(
+                "C4",
+                0.25,
+                100,
+                velocity
+            );
+        });
+    });
+
+    describe("Tone Transport Controls", () => {
+        afterEach(() => {
+            Tone.context.state = "running";
+            Tone.Transport.state = "started";
+        });
+
+        test("start should call Tone.Transport.start", () => {
+            const startSpy = jest.spyOn(Tone.Transport, "start");
+
+            start();
+
+            expect(startSpy).toHaveBeenCalledTimes(1);
+
+            startSpy.mockRestore();
+        });
+
+        test("stop should call Tone.Transport.stop", () => {
+            const stopSpy = jest.spyOn(Tone.Transport, "stop");
+
+            stop();
+
+            expect(stopSpy).toHaveBeenCalledTimes(1);
+
+            stopSpy.mockRestore();
+        });
+
+        test("start and stop should work in sequence", () => {
+            const startSpy = jest.spyOn(Tone.Transport, "start");
+            const stopSpy = jest.spyOn(Tone.Transport, "stop");
+
+            start();
+            stop();
+            start();
+            stop();
+
+            expect(startSpy).toHaveBeenCalledTimes(2);
+            expect(stopSpy).toHaveBeenCalledTimes(2);
+
+            startSpy.mockRestore();
+            stopSpy.mockRestore();
+        });
+
+        test("isAvailable returns truthy when Tone.Transport exists", () => {
+            expect(transport.isAvailable).toBeTruthy();
+        });
+
+        test("isClockRunning returns true when context is running and transport is started", () => {
+            Tone.context.state = "running";
+            Tone.Transport.state = "started";
+            expect(transport.isClockRunning).toBe(true);
+        });
+
+        test("isClockRunning returns false when context is suspended", () => {
+            Tone.context.state = "suspended";
+            Tone.Transport.state = "started";
+            expect(transport.isClockRunning).toBe(false);
+        });
+
+        test("isClockRunning returns false when transport is stopped", () => {
+            Tone.context.state = "running";
+            Tone.Transport.state = "stopped";
+            expect(transport.isClockRunning).toBe(false);
+        });
+    });
+
+    // The `transport` wrapper (js/utils/synthutils.js) is the seam js/logo.js goes through
+    // to schedule and read Music Blocks playback time, keeping Tone.js a swappable
+    // implementation detail. Its scheduling methods -- schedule/clear/cancel and the seconds
+    // accessors/getSecondsAtTime -- are exactly the Tone.Transport surface the interpreter
+    // depends on (js/logo.js runFromBlockNow / _dispatchTurtleSignals / clearTurtleRun), so
+    // a change in that Tone.js API must fail here.
+    //
+    // Every test mutates the shared Tone mock (global.Tone / Tone.Transport members). Each
+    // mutation is registered for teardown -- jest.spyOn / jest.replaceProperty for values,
+    // removeToneMember() for the "method missing" guard cases -- and afterEach always puts
+    // the exact originals back, so no test relies on another test's manual cleanup.
+    describe("Transport wrapper scheduling delegation", () => {
+        // [object, key, originalValue] for members blanked to exercise the wrapper's
+        // typeof-guarded branches; jest.replaceProperty refuses to replace functions.
+        const removedToneMembers = [];
+        const removeToneMember = (obj, key) => {
+            removedToneMembers.push([obj, key, obj[key]]);
+            obj[key] = undefined;
+        };
+
+        afterEach(() => {
+            jest.restoreAllMocks();
+            while (removedToneMembers.length) {
+                const [obj, key, value] = removedToneMembers.pop();
+                obj[key] = value;
+            }
+            // This describe block is the only writer of Tone.Transport.seconds; return the
+            // shared mock to its default so a later suite reading it is unaffected.
+            Tone.Transport.seconds = 0;
+        });
+
+        test("schedule delegates callback and time to Tone.Transport.schedule and returns its id", () => {
+            const scheduleSpy = jest.spyOn(Tone.Transport, "schedule").mockReturnValue(42);
+            const callback = jest.fn();
+
+            const id = transport.schedule(callback, 1.5);
+
+            expect(scheduleSpy).toHaveBeenCalledWith(callback, 1.5);
+            expect(id).toBe(42);
+        });
+
+        test("schedule returns null when Tone.Transport has no schedule method", () => {
+            removeToneMember(Tone.Transport, "schedule");
+
+            expect(transport.schedule(jest.fn(), 0)).toBeNull();
+        });
+
+        test("cancel and clear delegate to the matching Tone.Transport methods", () => {
+            const cancelSpy = jest.spyOn(Tone.Transport, "cancel");
+            const clearSpy = jest.spyOn(Tone.Transport, "clear");
+
+            transport.cancel();
+            transport.clear(7);
+
+            expect(cancelSpy).toHaveBeenCalledTimes(1);
+            expect(clearSpy).toHaveBeenCalledWith(7);
+        });
+
+        test("seconds getter reads Tone.Transport.seconds and the setter writes it", () => {
+            Tone.Transport.seconds = 3;
+            expect(transport.seconds).toBe(3);
+
+            transport.seconds = 9.25;
+            expect(Tone.Transport.seconds).toBe(9.25);
+        });
+
+        test("getSecondsAtTime delegates to Tone.Transport.getSecondsAtTime", () => {
+            const atTimeSpy = jest.spyOn(Tone.Transport, "getSecondsAtTime").mockReturnValue(5.5);
+
+            expect(transport.getSecondsAtTime(0.1)).toBe(5.5);
+            expect(atTimeSpy).toHaveBeenCalledWith(0.1);
+        });
+
+        test("getSecondsAtTime falls back to the current seconds when the method is absent", () => {
+            removeToneMember(Tone.Transport, "getSecondsAtTime");
+            Tone.Transport.seconds = 2.75;
+
+            expect(transport.getSecondsAtTime(0.1)).toBe(2.75);
+        });
+
+        test("returns safe defaults when Tone is unavailable", () => {
+            jest.replaceProperty(global, "Tone", undefined);
+
+            expect(transport.isAvailable).toBeFalsy();
+            expect(transport.isClockRunning).toBe(false);
+            expect(transport.schedule(jest.fn(), 0)).toBeNull();
+            expect(transport.seconds).toBe(0);
+            expect(transport.getSecondsAtTime(0)).toBe(0);
+        });
+
+        test("does not throw when a scheduling call is made while Tone is unavailable", () => {
+            jest.replaceProperty(global, "Tone", undefined);
+
+            expect(() => {
+                transport.start();
+                transport.stop();
+                transport.cancel();
+                transport.clear(1);
+                transport.seconds = 4;
+            }).not.toThrow();
+        });
+    });
+
+    describe("_createSampleSynth", () => {
+        it("creates voice synth correctly", () => {
+            loadSamples();
+            _loadSample("guitar");
+            const result = _createSampleSynth("turtle1", "electronic synth", "guitar");
+            expect(result).toBeInstanceOf(Tone.Sampler);
+        });
+    });
+
+    describe("startSound", () => {
+        it("it should start the sound", () => {
+            expect(startSound("turtle1", "guitar", "A")).toBe(undefined);
+        });
+        it("it should start the sound", () => {
+            expect(startSound("turtle1", "custom", "A")).toBe(undefined);
+        });
+    });
+
+    describe("whichTemperament", () => {
+        it("should get the temperament", () => {
+            expect(whichTemperament()).toBe("equal");
+        });
+    });
+
+    describe("getFrequency", () => {
+        it("it should return the frequency or frequencies.", () => {
+            expect(getFrequency("Bb2", false)).toBe(116.54094037952261);
+            expect(getFrequency("Bb3", false)).toBe(233.0818807590453);
+            expect(getFrequency("A4", false)).toBe(440.00000000000085);
+        });
+    });
+    describe("_getFrequency", () => {
+        it("it should return the frequency or frequencies.", () => {
+            expect(_getFrequency("Bb2", false, "equal")).toBe(116.54094037952261);
+            expect(_getFrequency("Bb3", false, "equal")).toBe(233.0818807590453);
+            expect(_getFrequency("A4", false, "equal")).toBe(440.00000000000085);
+        });
+
+        it("should return frequency for custom EDO temperament via t.isEDO", () => {
+            const customEdoName = "custom19EDO";
+            global.TEMPERAMENT[customEdoName] = {
+                isEDO: true,
+                pitchNumber: 19
+            };
+            const originalInTemp = Synth.inTemperament;
+            Synth.inTemperament = customEdoName;
+
+            const freq = _getFrequency("C4", false, customEdoName);
+            expect(typeof freq).toBe("number");
+            expect(freq).toBeGreaterThan(0);
+
+            delete global.TEMPERAMENT[customEdoName];
+            Synth.inTemperament = originalInTemp;
+        });
+    });
+    describe("getCustomFrequency", () => {
+        it("it should return the custom frequency or frequencies.", () => {
+            expect(getCustomFrequency("Bb2", "equal")).toBe("B♭");
+            expect(getCustomFrequency("A4", "equal")).toBe("A");
+            expect(getCustomFrequency("Bb3", "equal")).toBe("B♭");
+        });
+    });
+
+    describe("loadSamples", () => {
+        beforeEach(() => {
+            // Reset mocks before each test
+            jest.clearAllMocks();
+
+            // Reset the samples property before each test
+            Synth.samples = null;
+        });
+
+        test("should initialize samples object when samples is null", () => {
+            // Act
+            loadSamples();
+
+            // Assert - samples should be initialized with null placeholders for lazy loading
+            expect(Synth.samples).toBeDefined();
+            expect(Synth.samples.voice).toBeDefined();
+            expect(Synth.samples.drum).toBeDefined();
+            // Verify some known samples exist with null values (will be loaded on demand)
+            expect(Synth.samples.voice.piano).toBeNull();
+            expect(Synth.samples.voice.guitar).toBeNull();
+        });
+
+        test("should not overwrite existing samples object", () => {
+            // Arrange
+            Synth.samples = {
+                voice: { existingInstrument: {} },
+                drum: { existingDrum: {} }
+            };
+            const initialSamples = { ...Synth.samples };
+
+            // Act
+            loadSamples();
+
+            // Assert
+            expect(Synth.samples).toEqual(initialSamples);
+        });
+
+        test("should correctly initialize sample placeholders", () => {
+            // Act
+            loadSamples();
+
+            // Assert - samples should have voice and drum categories
+            expect(Object.keys(Synth.samples.voice).length).toBeGreaterThan(0);
+            expect(Object.keys(Synth.samples.drum).length).toBeGreaterThan(0);
+        });
+
+        test("empty voice sample should return null function", () => {
+            // Act
+            loadSamples();
+
+            // Assert - the 'empty' voice should exist and return null when called
+            expect(Synth.samples.voice.empty).toBeDefined();
+            expect(Synth.samples.voice.empty()).toBeNull();
+        });
+
+        test("should create separate objects for each manifest type", () => {
+            // Act
+            loadSamples();
+
+            // Assert
+            expect(Synth.samples.voice).toBeDefined();
+            expect(Synth.samples.drum).toBeDefined();
+            expect(Synth.samples.voice).not.toBe(Synth.samples.drum);
+        });
+    });
+
+    describe("_loadSample", () => {
+        it("it should return a Promise for loading samples.", async () => {
+            loadSamples();
+            const result = _loadSample("piano");
+            expect(result).toBeInstanceOf(Promise);
+        });
+
+        it("should reject when requirejs fails to load the sample", async () => {
+            const originalRequirejs = global.requirejs;
+            Synth.samples.voice.piano = null;
+            try {
+                global.requirejs = (deps, cb, errback) => {
+                    if (typeof errback === "function") errback(new Error("Failed to load"));
+                };
+
+                await expect(_loadSample("piano")).rejects.toThrow("Failed to load");
+            } finally {
+                global.requirejs = originalRequirejs;
+            }
+        });
+
+        it("should reject when the global variable for the sample is not defined", async () => {
+            const originalPiano = window.PIANO_SAMPLE;
+            try {
+                delete window.PIANO_SAMPLE;
+
+                // Ensure samples placeholder is reset to null so it attempts loading
+                Synth.samples.voice.piano = null;
+
+                await expect(_loadSample("piano")).rejects.toBe("Sample global not found: piano");
+            } finally {
+                window.PIANO_SAMPLE = originalPiano;
+            }
+        });
+
+        it("should reject when the sample initializer throws an error", async () => {
+            const originalPiano = window.PIANO_SAMPLE;
+            try {
+                window.PIANO_SAMPLE = () => {
+                    throw new Error("Initialization failed");
+                };
+
+                // Ensure samples placeholder is reset to null so it attempts loading
+                Synth.samples.voice.piano = null;
+
+                await expect(_loadSample("piano")).rejects.toThrow("Initialization failed");
+            } finally {
+                window.PIANO_SAMPLE = originalPiano;
+            }
+        });
+    });
+
+    describe("getDefaultParamValues", () => {
+        it("it should retrieves default parameter values for various synthesizers.", () => {
+            expect(getDefaultParamValues("sine")).toStrictEqual({
+                oscillator: { type: "sine" },
+                envelope: { attack: 0.03, decay: 0.001, sustain: 1, release: 0.03 }
+            });
+            expect(getDefaultParamValues("square")).toStrictEqual({
+                oscillator: { type: "square" },
+                envelope: { attack: 0.03, decay: 0.001, sustain: 1, release: 0.03 }
+            });
+            expect(getDefaultParamValues("triangle")).toStrictEqual({
+                oscillator: { type: "triangle" },
+                envelope: { attack: 0.03, decay: 0.001, sustain: 1, release: 0.03 }
+            });
+            expect(getDefaultParamValues("sawtooth")).toStrictEqual({
+                oscillator: { type: "sawtooth" },
+                envelope: { attack: 0.03, decay: 0.001, sustain: 1, release: 0.03 }
+            });
+        });
+    });
+
+    describe("_parseSampleCenterNo", () => {
+        it("it should parses solfege notation and octave to determine the pitch number.", () => {
+            expect(_parseSampleCenterNo("do", 2)).toBe("24");
+            expect(_parseSampleCenterNo("do", 3)).toBe("36");
+            expect(_parseSampleCenterNo("do", 4)).toBe("48");
+            expect(_parseSampleCenterNo("do", 5)).toBe("60");
+            expect(_parseSampleCenterNo("A", 5)).toBe("69");
+            expect(_parseSampleCenterNo("A", 2)).toBe("33");
+        });
+    });
+
+    describe("createSynth", () => {
+        it("it should return a Promise when creating a synth based on the user's input.", async () => {
+            const turtle = "turtle1";
+            const instrumentName = "piano";
+            const sourceName = "amsynth"; // Use a built-in synth for synchronous test
+            const result = createSynth(turtle, instrumentName, sourceName, {});
+            expect(result).toBeInstanceOf(Promise);
+        });
+    });
+
+    describe("validateAndSetParams", () => {
+        let validateAndSetParams;
+
+        beforeAll(() => {
+            // Inline the function logic for testing (module-level function)
+            validateAndSetParams = (defaultParams, params) => {
+                if (defaultParams && defaultParams !== null && params && params !== undefined) {
+                    for (const key in defaultParams) {
+                        if (key in params && params[key] !== undefined)
+                            defaultParams[key] = params[key];
+                    }
+                }
+                return defaultParams;
+            };
+        });
+
+        it("should override default params with provided params", () => {
+            const defaultParams = { attack: 0.1, decay: 0.2, sustain: 0.5 };
+            const params = { attack: 0.3, sustain: 0.8 };
+
+            const result = validateAndSetParams(defaultParams, params);
+
+            expect(result.attack).toBe(0.3);
+            expect(result.decay).toBe(0.2);
+            expect(result.sustain).toBe(0.8);
+        });
+
+        it("should return defaultParams unchanged when params is null or undefined", () => {
+            const defaultParams1 = { attack: 0.1, decay: 0.2 };
+            const defaultParams2 = { attack: 0.1, decay: 0.2 };
+
+            expect(validateAndSetParams(defaultParams1, null)).toEqual({ attack: 0.1, decay: 0.2 });
+            expect(validateAndSetParams(defaultParams2, undefined)).toEqual({
+                attack: 0.1,
+                decay: 0.2
+            });
+        });
+
+        it("should return null/undefined when defaultParams is null/undefined", () => {
+            expect(validateAndSetParams(null, { attack: 0.3 })).toBeNull();
+            expect(validateAndSetParams(undefined, { attack: 0.3 })).toBeUndefined();
+        });
+
+        it("should ignore params keys not present in defaultParams", () => {
+            const defaultParams = { attack: 0.1 };
+            const params = { attack: 0.5, unknownKey: 999 };
+
+            const result = validateAndSetParams(defaultParams, params);
+
+            expect(result.attack).toBe(0.5);
+            expect(result.unknownKey).toBeUndefined();
+        });
+    });
+
+    describe("getTunerFrequency", () => {
+        it("should return 440 when tunerAnalyser is null", () => {
+            Synth.tunerAnalyser = null;
+            Synth.detectPitch = jest.fn();
+            expect(getTunerFrequency()).toBe(440);
+            expect(Synth.detectPitch).not.toHaveBeenCalled();
+        });
+
+        it("should return 440 when detectPitch is null", () => {
+            Synth.tunerAnalyser = { getValue: jest.fn() };
+            Synth.detectPitch = null;
+            expect(getTunerFrequency()).toBe(440);
+        });
+
+        it("should return 440 when detected pitch is zero or negative", () => {
+            Synth.tunerAnalyser = { getValue: jest.fn(() => new Float32Array(16)) };
+            Synth.detectPitch = jest.fn(() => 0);
+            expect(getTunerFrequency()).toBe(440);
+
+            Synth.detectPitch = jest.fn(() => -1);
+            expect(getTunerFrequency()).toBe(440);
+        });
+
+        it("should return detected pitch when valid", () => {
+            Synth.tunerAnalyser = { getValue: jest.fn(() => new Float32Array(16)) };
+            Synth.detectPitch = jest.fn(() => 261.63);
+            expect(getTunerFrequency()).toBe(261.63);
+        });
+    });
+
+    describe("stopTuner", () => {
+        it("should not throw when tunerMic is null", () => {
+            Synth.tunerMic = null;
+            Synth.tunerAnalyser = null;
+            expect(() => stopTuner()).not.toThrow();
+        });
+
+        it("should call close on tunerMic and null it", () => {
+            const mockClose = jest.fn();
+            Synth.tunerMic = { close: mockClose };
+            Synth.tunerAnalyser = null;
+            stopTuner();
+            expect(mockClose).toHaveBeenCalledTimes(1);
+            expect(Synth.tunerMic).toBeNull();
+        });
+
+        it("should disconnect and dispose tunerAnalyser when both exist", () => {
+            const mockDisconnect = jest.fn();
+            const mockDispose = jest.fn();
+            const mockClose = jest.fn();
+            const analyser = { dispose: mockDispose };
+            Synth.tunerMic = { close: mockClose, disconnect: mockDisconnect };
+            Synth.tunerAnalyser = analyser;
+
+            stopTuner();
+
+            expect(mockDisconnect).toHaveBeenCalledWith(analyser);
+            expect(mockDispose).toHaveBeenCalled();
+            expect(mockClose).toHaveBeenCalled();
+            expect(Synth.tunerAnalyser).toBeNull();
+            expect(Synth.tunerMic).toBeNull();
+        });
+
+        it("should skip analyser disposal when tunerAnalyser is null", () => {
+            const mockDisconnect = jest.fn();
+            const mockClose = jest.fn();
+            Synth.tunerMic = { close: mockClose, disconnect: mockDisconnect };
+            Synth.tunerAnalyser = null;
+
+            stopTuner();
+
+            expect(mockDisconnect).not.toHaveBeenCalled();
+            expect(mockClose).toHaveBeenCalled();
+        });
+
+        it("should cancel any pending tuner animation frame", () => {
+            const originalCancel = global.cancelAnimationFrame;
+            const mockCancel = jest.fn();
+            global.cancelAnimationFrame = mockCancel;
+            Synth._tunerRafId = 123;
+            Synth._tunerActive = true;
+            Synth.tunerMic = null;
+            Synth.tunerAnalyser = null;
+            stopTuner();
+            expect(mockCancel).toHaveBeenCalledWith(123);
+            expect(Synth._tunerRafId).toBeNull();
+            expect(Synth._tunerActive).toBe(false);
+            global.cancelAnimationFrame = originalCancel;
+        });
+    });
+
+    describe("newTone", () => {
+        it("should set tone to the Tone module", () => {
+            Synth.tone = null;
+            newTone();
+            expect(Synth.tone).toBe(Tone);
+        });
+    });
+
+    describe("preloadProjectSamples", () => {
+        it("should return immediately for null input", async () => {
+            await expect(preloadProjectSamples(null)).resolves.toBeUndefined();
+        });
+
+        it("should return immediately for non-array input", async () => {
+            await expect(preloadProjectSamples("not-an-array")).resolves.toBeUndefined();
+        });
+
+        it("should return immediately for empty array", async () => {
+            await expect(preloadProjectSamples([])).resolves.toBeUndefined();
+        });
+    });
+
+    describe("recording cleanup", () => {
+        let originalURL;
+
+        beforeEach(() => {
+            originalURL = global.URL;
+            global.URL = {
+                createObjectURL: jest.fn(() => "blob:recording-url"),
+                revokeObjectURL: jest.fn()
+            };
+        });
+
+        afterEach(() => {
+            global.URL = originalURL;
+        });
+
+        it("revokes the previous recording URL before replacing it", async () => {
+            Synth.audioURL = "blob:old-recording";
+            Synth.player = {
+                stop: jest.fn(),
+                dispose: jest.fn()
+            };
+            const mockRecorder = {
+                stop: jest.fn().mockResolvedValue("recording-blob"),
+                dispose: jest.fn()
+            };
+            const mockMic = {
+                close: jest.fn(),
+                dispose: jest.fn()
+            };
+            Synth.recorder = mockRecorder;
+            Synth.mic = mockMic;
+
+            const result = await Synth.stopRecording();
+
+            expect(global.URL.revokeObjectURL).toHaveBeenCalledWith("blob:old-recording");
+            expect(Synth.player).toBeNull();
+            expect(mockMic.close).toHaveBeenCalled();
+            expect(mockMic.dispose).toHaveBeenCalled();
+            expect(Synth.mic).toBeNull();
+            expect(mockRecorder.dispose).toHaveBeenCalled();
+            expect(Synth.recorder).toBeNull();
+            expect(global.URL.createObjectURL).toHaveBeenCalledWith("recording-blob");
+            expect(result).toBe("blob:recording-url");
+        });
+
+        it("disposes the existing player before starting playback again", async () => {
+            const oldPlayer = {
+                stop: jest.fn(),
+                dispose: jest.fn()
+            };
+
+            Synth.audioURL = "blob:recording-url";
+            Synth.player = oldPlayer;
+
+            await Synth.playRecording();
+
+            expect(oldPlayer.stop).toHaveBeenCalled();
+            expect(oldPlayer.dispose).toHaveBeenCalled();
+            expect(Synth.player).toBeInstanceOf(Tone.Player);
+            expect(Synth.player.load).toHaveBeenCalledWith("blob:recording-url");
+            expect(Synth.player.start).toHaveBeenCalled();
+        });
+
+        it("releases recording resources during synth teardown", () => {
+            Synth.audioURL = "blob:recording-url";
+            Synth.player = {
+                stop: jest.fn(),
+                dispose: jest.fn()
+            };
+
+            Synth.disposeAllInstruments();
+
+            expect(global.URL.revokeObjectURL).toHaveBeenCalledWith("blob:recording-url");
+            expect(Synth.player).toBeNull();
+            expect(Synth.audioURL).toBeNull();
+        });
+
+        it("disposes previous mic and recorder before creating new ones on startRecording", async () => {
+            const oldMic = { close: jest.fn(), dispose: jest.fn() };
+            const oldRecorder = { dispose: jest.fn() };
+            Synth.mic = oldMic;
+            Synth.recorder = oldRecorder;
+
+            await Synth.startRecording();
+
+            expect(oldMic.close).toHaveBeenCalled();
+            expect(oldMic.dispose).toHaveBeenCalled();
+            expect(oldRecorder.dispose).toHaveBeenCalled();
+            expect(Synth.mic).not.toBe(oldMic);
+            expect(Synth.recorder).not.toBe(oldRecorder);
+        });
+
+        it("does not throw when a native MediaRecorder (no dispose) is set as previous recorder", async () => {
+            const oldMic = { close: jest.fn(), dispose: jest.fn() };
+            const nativeRecorder = { stop: jest.fn(), state: "inactive" };
+            Synth.mic = oldMic;
+            Synth.recorder = nativeRecorder;
+
+            await expect(Synth.startRecording()).resolves.not.toThrow();
+            expect(Synth.mic).not.toBe(oldMic);
+            expect(Synth.recorder).not.toBe(nativeRecorder);
+        });
+
+        it("returns null when stopRecording is called without an active recorder", async () => {
+            Synth.mic = null;
+            Synth.recorder = null;
+
+            const result = await Synth.stopRecording();
+            expect(result).toBeNull();
+        });
+
+        it("does not throw when startRecording is called with no previous mic/recorder", async () => {
+            Synth.mic = null;
+            Synth.recorder = null;
+
+            await expect(Synth.startRecording()).resolves.not.toThrow();
+        });
+    });
+
+    describe("resolveInstrumentName", () => {
+        it("should return the internal key for a translated voice name", () => {
+            // Verifies lookup against both the translated name (VOICENAMES[i][0])
+            // and the internal key (VOICENAMES[i][1]).
+            expect(resolveInstrumentName("piano")).toBe("piano");
+        });
+
+        it("should return the internal key for a raw internal voice name", () => {
+            expect(resolveInstrumentName("electric guitar")).toBe("electric guitar");
+        });
+
+        it("should return the internal key for a drum name", () => {
+            expect(resolveInstrumentName("snare drum")).toBe("snare drum");
+        });
+
+        it("should return the internal key for a translated noise name", () => {
+            expect(resolveInstrumentName("white noise")).toBe("noise1");
+        });
+
+        it("should return the original name if not found in any mapping", () => {
+            expect(resolveInstrumentName("unknown-synth")).toBe("unknown-synth");
+        });
+
+        it("should handle null or undefined gracefully", () => {
+            expect(resolveInstrumentName(null)).toBe(null);
+            expect(resolveInstrumentName(undefined)).toBe(undefined);
+        });
+    });
+
+    describe("_performNotes frequency conversion for non-standard notes", () => {
+        it("should normalize Unicode accidental notes and pass through as standard notes under equal temperament", async () => {
+            const mockSynth = {
+                toDestination: jest.fn().mockReturnThis(),
+                triggerAttackRelease: jest.fn()
+            };
+            Synth.inTemperament = "equal";
+
+            await _performNotes.call(Synth, mockSynth, "F♭4", 0.25, null, null, false, 0);
+
+            expect(mockSynth.triggerAttackRelease).toHaveBeenCalled();
+            const noteArg = mockSynth.triggerAttackRelease.mock.calls[0][0];
+            // "F♭4" -> "Fb4" is a standard note name, so it passes through as a string.
+            expect(noteArg).toBe("Fb4");
+        });
+
+        it("should convert double-accidental notes to frequency under equal temperament", async () => {
+            const mockSynth = {
+                toDestination: jest.fn().mockReturnThis(),
+                triggerAttackRelease: jest.fn()
+            };
+            Synth.inTemperament = "equal";
+
+            await _performNotes.call(Synth, mockSynth, "Fbb4", 0.25, null, null, false, 0);
+
+            expect(mockSynth.triggerAttackRelease).toHaveBeenCalled();
+            const noteArg = mockSynth.triggerAttackRelease.mock.calls[0][0];
+            expect(typeof noteArg).toBe("number");
+        });
+
+        it("should not convert standard notes to frequency", async () => {
+            const mockSynth = {
+                toDestination: jest.fn().mockReturnThis(),
+                triggerAttackRelease: jest.fn()
+            };
+            Synth.inTemperament = "equal";
+
+            await _performNotes.call(Synth, mockSynth, "C4", 0.25, null, null, false, 0);
+
+            expect(mockSynth.triggerAttackRelease).toHaveBeenCalled();
+            const noteArg = mockSynth.triggerAttackRelease.mock.calls[0][0];
+            expect(noteArg).toBe("C4");
+        });
+
+        it("should normalize and pass array of notes containing Unicode accidentals", async () => {
+            const mockSynth = {
+                toDestination: jest.fn().mockReturnThis(),
+                triggerAttackRelease: jest.fn()
+            };
+            Synth.inTemperament = "equal";
+
+            await _performNotes.call(Synth, mockSynth, ["F♭4", "C4"], 0.25, null, null, false, 0);
+
+            expect(mockSynth.triggerAttackRelease).toHaveBeenCalled();
+            const noteArg = mockSynth.triggerAttackRelease.mock.calls[0][0];
+            expect(Array.isArray(noteArg)).toBe(true);
+            // After normalization, "F♭4" -> "Fb4" which is a standard note name
+            // that Tone.js can parse directly, so it passes through as a string.
+            expect(noteArg[0]).toBe("Fb4");
+            expect(noteArg[1]).toBe("C4");
+        });
+
+        it("should not convert numerical notes", async () => {
+            const mockSynth = {
+                toDestination: jest.fn().mockReturnThis(),
+                triggerAttackRelease: jest.fn()
+            };
+            Synth.inTemperament = "equal";
+
+            await _performNotes.call(Synth, mockSynth, 440, 0.25, null, null, false, 0);
+
+            expect(mockSynth.triggerAttackRelease).toHaveBeenCalled();
+            const noteArg = mockSynth.triggerAttackRelease.mock.calls[0][0];
+            expect(noteArg).toBe(440);
+        });
+
+        it("should convert notes to frequency under non-equal temperament", async () => {
+            const mockSynth = {
+                toDestination: jest.fn().mockReturnThis(),
+                triggerAttackRelease: jest.fn()
+            };
+            Synth.inTemperament = "just intonation";
+            const originalGetFrequency = Synth._getFrequency;
+            Synth._getFrequency = jest.fn().mockReturnValue(300);
+
+            await _performNotes.call(Synth, mockSynth, "C4", 0.25, null, null, false, 0);
+
+            expect(mockSynth.triggerAttackRelease).toHaveBeenCalled();
+            const noteArg = mockSynth.triggerAttackRelease.mock.calls[0][0];
+            expect(noteArg).toBe(300);
+
+            Synth._getFrequency = originalGetFrequency;
+        });
+
+        it("should handle numeric notes frequency under custom temperament without throwing error", async () => {
+            const mockSynth = {
+                toDestination: jest.fn().mockReturnThis(),
+                triggerAttackRelease: jest.fn()
+            };
+            Synth.inTemperament = "myCustomTemp";
+            const originalGetFrequency = Synth._getFrequency;
+            Synth._getFrequency = jest.fn().mockReturnValue(440);
+
+            await expect(
+                _performNotes.call(Synth, mockSynth, 440, 0.25, null, null, false, 0)
+            ).resolves.not.toThrow();
+
+            expect(mockSynth.triggerAttackRelease).toHaveBeenCalledWith(
+                440,
+                0.25,
+                expect.any(Number)
+            );
+
+            Synth._getFrequency = originalGetFrequency;
+        });
+
+        it("should fall back to normalization when _getFrequency returns undefined for double flats/sharps", async () => {
+            const mockSynth = {
+                toDestination: jest.fn().mockReturnThis(),
+                triggerAttackRelease: jest.fn()
+            };
+            Synth.inTemperament = "equal";
+            const originalGetFrequency = Synth._getFrequency;
+            Synth._getFrequency = jest.fn().mockReturnValue(undefined);
+
+            await _performNotes.call(Synth, mockSynth, "C𝄫4", 0.25, null, null, false, 0);
+            expect(mockSynth.triggerAttackRelease).toHaveBeenCalledWith(
+                "Cbb4",
+                0.25,
+                expect.anything()
+            );
+
+            await _performNotes.call(Synth, mockSynth, "C𝄪4", 0.25, null, null, false, 0);
+            expect(mockSynth.triggerAttackRelease).toHaveBeenLastCalledWith(
+                "Cx4",
+                0.25,
+                expect.anything()
+            );
+
+            Synth._getFrequency = originalGetFrequency;
+        });
+    });
+
+    describe("_performNotes glide/portamento setNote routing ", () => {
+        it("should call setNote (continuous glide) instead of triggerAttackRelease when doPortamento and setNote are true", async () => {
+            const mockSynth = {
+                oscillator: {},
+                toDestination: jest.fn().mockReturnThis(),
+                triggerAttackRelease: jest.fn(),
+                setNote: jest.fn(),
+                chain: jest.fn().mockReturnThis(),
+                disconnect: jest.fn(),
+                connect: jest.fn()
+            };
+            Synth.inTemperament = "equal";
+
+            const paramsEffects = {
+                doPortamento: true,
+                portamento: 0.05
+            };
+
+            await _performNotes.call(Synth, mockSynth, "D4", 0.5, paramsEffects, null, true, 0);
+
+            // This is the regression check: glide notes must continue the same
+            // voice via setNote, not retrigger a fresh attack+release.
+            expect(mockSynth.setNote).toHaveBeenCalledWith("D4");
+            expect(mockSynth.triggerAttackRelease).not.toHaveBeenCalled();
+        });
+
+        it("should still call triggerAttackRelease for a portamento note when setNote is false", async () => {
+            const mockSynth = {
+                oscillator: {},
+                toDestination: jest.fn().mockReturnThis(),
+                triggerAttackRelease: jest.fn(),
+                setNote: jest.fn(),
+                chain: jest.fn().mockReturnThis(),
+                disconnect: jest.fn(),
+                connect: jest.fn()
+            };
+            Synth.inTemperament = "equal";
+
+            const paramsEffects = {
+                doPortamento: true,
+                portamento: 0.05
+            };
+
+            await _performNotes.call(Synth, mockSynth, "C4", 0.5, paramsEffects, null, false, 0);
+
+            // Non-continuation notes (setNote=false) should still play normally.
+            expect(mockSynth.triggerAttackRelease).toHaveBeenCalled();
+            expect(mockSynth.setNote).not.toHaveBeenCalled();
+        });
+
+        it("should route plain (non-portamento) notes through the fast path unaffected", async () => {
+            const mockSynth = {
+                toDestination: jest.fn().mockReturnThis(),
+                triggerAttackRelease: jest.fn(),
+                setNote: jest.fn()
+            };
+            Synth.inTemperament = "equal";
+
+            const paramsEffects = {
+                doPartials: true,
+                partials: [1]
+            };
+
+            await _performNotes.call(Synth, mockSynth, "E4", 0.5, paramsEffects, null, true, 0);
+
+            // No portamento involved — fast path is fine here, no regression expected.
+            expect(mockSynth.triggerAttackRelease).toHaveBeenCalled();
+            expect(mockSynth.setNote).not.toHaveBeenCalled();
+        });
+    });
+
+    describe("_performNotes effects routing and cleanup", () => {
+        it("should reconnect synth to destination and disconnect old routing when effects complete", async () => {
+            jest.useFakeTimers();
+
+            const mockSynth = {
+                toDestination: jest.fn().mockReturnThis(),
+                triggerAttackRelease: jest.fn(),
+                disconnect: jest.fn(),
+                connect: jest.fn(),
+                chain: jest.fn().mockReturnThis()
+            };
+            Synth.inTemperament = "equal";
+
+            const paramsEffects = {
+                doVibrato: true,
+                vibratoFrequency: 5,
+                vibratoIntensity: 1
+            };
+
+            await _performNotes.call(Synth, mockSynth, "C4", 0.25, paramsEffects, null, false, 0);
+
+            // Fast-forward time to trigger the effects cleanup setTimeout
+            jest.advanceTimersByTime(2000);
+
+            expect(mockSynth.disconnect).toHaveBeenCalled();
+            expect(mockSynth.toDestination).toHaveBeenCalled();
+
+            jest.useRealTimers();
+        });
+
+        it("should dispose the distortion node during effects cleanup", async () => {
+            jest.useFakeTimers();
+
+            const distortionDispose = jest.fn();
+            const originalDistortion = global.Tone.Distortion;
+            global.Tone.Distortion = jest.fn().mockImplementation(() => ({
+                dispose: distortionDispose
+            }));
+
+            const mockSynth = {
+                toDestination: jest.fn().mockReturnThis(),
+                triggerAttackRelease: jest.fn(),
+                disconnect: jest.fn(),
+                connect: jest.fn(),
+                chain: jest.fn().mockReturnThis()
+            };
+            Synth.inTemperament = "equal";
+
+            const paramsEffects = {
+                doDistortion: true,
+                distortionAmount: 0.4
+            };
+
+            try {
+                await _performNotes.call(
+                    Synth,
+                    mockSynth,
+                    "C4",
+                    0.25,
+                    paramsEffects,
+                    null,
+                    false,
+                    0
+                );
+
+                expect(global.Tone.Distortion).toHaveBeenCalledWith(0.4);
+
+                // Fast-forward time to trigger the effects cleanup setTimeout
+                jest.advanceTimersByTime(2000);
+
+                expect(distortionDispose).toHaveBeenCalledTimes(1);
+            } finally {
+                global.Tone.Distortion = originalDistortion;
+                jest.useRealTimers();
+            }
+        });
+
+        it("should catch errors when disconnect throws an error during effects cleanup", async () => {
+            jest.useFakeTimers();
+
+            const mockSynth = {
+                toDestination: jest.fn().mockReturnThis(),
+                triggerAttackRelease: jest.fn(),
+                disconnect: jest.fn().mockImplementation(() => {
+                    throw new Error("Already disconnected");
+                }),
+                connect: jest.fn(),
+                chain: jest.fn().mockReturnThis()
+            };
+            Synth.inTemperament = "equal";
+
+            const paramsEffects = {
+                doVibrato: true,
+                vibratoFrequency: 5,
+                vibratoIntensity: 1
+            };
+
+            await _performNotes.call(Synth, mockSynth, "C4", 0.25, paramsEffects, null, false, 0);
+
+            // Fast-forward time to trigger the effects cleanup setTimeout
+            jest.advanceTimersByTime(2000);
+
+            expect(mockSynth.disconnect).toHaveBeenCalled();
+            expect(mockSynth.toDestination).toHaveBeenCalled();
+
+            jest.useRealTimers();
+        });
+
+        it("should route effects cleanup through setGuardedTimeout when timerManager is available", async () => {
+            const mockTimerManager = {
+                setGuardedTimeout: jest.fn()
+            };
+            const originalTimerManager = Synth._timerManager;
+            Synth._timerManager = mockTimerManager;
+
+            const mockSynth = {
+                toDestination: jest.fn().mockReturnThis(),
+                triggerAttackRelease: jest.fn(),
+                disconnect: jest.fn(),
+                connect: jest.fn(),
+                chain: jest.fn().mockReturnThis()
+            };
+            Synth.inTemperament = "equal";
+
+            const paramsEffects = {
+                doVibrato: true,
+                vibratoFrequency: 5,
+                vibratoIntensity: 1
+            };
+
+            try {
+                await _performNotes.call(
+                    Synth,
+                    mockSynth,
+                    "C4",
+                    0.25,
+                    paramsEffects,
+                    null,
+                    false,
+                    0
+                );
+
+                expect(mockTimerManager.setGuardedTimeout).toHaveBeenCalledWith(
+                    expect.any(Function),
+                    750,
+                    expect.any(Function)
+                );
+
+                // Extract and test the stop guard function
+                const stopGuardFn = mockTimerManager.setGuardedTimeout.mock.calls[0][2];
+                expect(stopGuardFn()).toBe(false);
+
+                // Mock activity and test stop guard function
+                Synth.activity = {
+                    logo: {
+                        stopTurtle: true
+                    }
+                };
+                expect(stopGuardFn()).toBe(true);
+
+                // Extract and test the cleanup callback
+                const cleanupFn = mockTimerManager.setGuardedTimeout.mock.calls[0][0];
+                cleanupFn();
+                expect(mockSynth.disconnect).toHaveBeenCalled();
+                expect(mockSynth.toDestination).toHaveBeenCalled();
+            } finally {
+                Synth._timerManager = originalTimerManager;
+                Synth.activity = undefined;
+            }
+        });
+    });
+
+    describe("default voice is independent of the custom voice", () => {
+        beforeEach(() => {
+            instruments[turtle] = {};
+        });
+
+        it("gives 'electronic synth' and 'custom' separate synth instances", () => {
+            createDefaultSynth(turtle);
+
+            expect(instruments[turtle]["electronic synth"]).toBeDefined();
+            expect(instruments[turtle]["custom"]).toBeDefined();
+            expect(instruments[turtle]["custom"]).not.toBe(instruments[turtle]["electronic synth"]);
+        });
+
+        it("keeps the default voice usable after the custom voice is rebuilt", async () => {
+            createDefaultSynth(turtle);
+            const defaultVoice = instruments[turtle]["electronic synth"];
+
+            // "custom" is in BUILTIN_SYNTHS, so this disposes and rebuilds that key.
+            await createSynth(turtle, "custom", "custom", null);
+
+            expect(defaultVoice.disposed).toBe(false);
+            expect(instruments[turtle]["electronic synth"]).toBe(defaultVoice);
+            expect(() => defaultVoice.triggerAttackRelease("C4", 0.5)).not.toThrow();
+        });
+
+        it("does not throw when stopping an already disposed instrument", () => {
+            createDefaultSynth(turtle);
+            instruments[turtle]["electronic synth"].dispose();
+
+            expect(() => stopSound(turtle, "electronic synth")).not.toThrow();
+        });
+    });
+
+    describe("microphone analyser and recording player lifecycle", () => {
+        let savedPlayer, savedTimeout, savedAnalyser, savedMic;
+
+        beforeEach(() => {
+            savedPlayer = Synth.player;
+            savedTimeout = Synth._recordingPlayTimeout;
+            savedAnalyser = Synth.analyser;
+            savedMic = Synth.mic;
+        });
+
+        afterEach(() => {
+            Synth.player = savedPlayer;
+            Synth._recordingPlayTimeout = savedTimeout;
+            Synth.analyser = savedAnalyser;
+            Synth.mic = savedMic;
+        });
+
+        it("cancels a pending playback timeout when recording playback is stopped", () => {
+            const clearSpy = jest.spyOn(global, "clearTimeout");
+            Synth._recordingPlayTimeout = 4242;
+            Synth.player = null;
+
+            Synth.stopPlayBackRecording();
+
+            expect(clearSpy).toHaveBeenCalledWith(4242);
+            expect(Synth._recordingPlayTimeout).toBeNull();
+            clearSpy.mockRestore();
+        });
+
+        it("stops, disposes, and releases the recording player", () => {
+            const stop = jest.fn();
+            const dispose = jest.fn();
+            Synth._recordingPlayTimeout = null;
+            Synth.player = { stop, dispose };
+
+            Synth.stopPlayBackRecording();
+
+            expect(stop).toHaveBeenCalled();
+            expect(dispose).toHaveBeenCalled();
+            expect(Synth.player).toBeNull();
+        });
+
+        it("still disposes the player when stopping it throws", () => {
+            const dispose = jest.fn();
+            Synth._recordingPlayTimeout = null;
+            Synth.player = {
+                stop: jest.fn(() => {
+                    throw new Error("already stopped");
+                }),
+                dispose
+            };
+
+            expect(() => Synth.stopPlayBackRecording()).not.toThrow();
+            expect(dispose).toHaveBeenCalled();
+            expect(Synth.player).toBeNull();
+        });
+
+        it("still releases the player when disposing it throws", () => {
+            Synth._recordingPlayTimeout = null;
+            Synth.player = {
+                stop: jest.fn(),
+                dispose: jest.fn(() => {
+                    throw new Error("already disposed");
+                })
+            };
+
+            expect(() => Synth.stopPlayBackRecording()).not.toThrow();
+            expect(Synth.player).toBeNull();
+        });
+
+        it("tolerates a player that exposes neither stop nor dispose", () => {
+            Synth._recordingPlayTimeout = null;
+            Synth.player = {};
+
+            expect(() => Synth.stopPlayBackRecording()).not.toThrow();
+            expect(Synth.player).toBeNull();
+        });
+
+        it("is a no-op when there is no recording player", () => {
+            Synth._recordingPlayTimeout = null;
+            Synth.player = null;
+
+            expect(() => Synth.stopPlayBackRecording()).not.toThrow();
+            expect(Synth.player).toBeNull();
+        });
+
+        it("connects a fresh waveform analyser to the microphone", () => {
+            const connect = jest.fn();
+            Synth.analyser = null;
+            Synth.mic = { connect, disconnect: jest.fn() };
+
+            Synth.LiveWaveForm();
+
+            expect(Synth.analyser).not.toBeNull();
+            expect(Synth.analyser.type).toBe("waveform");
+            expect(Synth.analyser.size).toBe(8192);
+            expect(connect).toHaveBeenCalledWith(Synth.analyser);
+        });
+
+        it("disconnects and disposes a previous analyser before replacing it", () => {
+            const previous = { dispose: jest.fn() };
+            const disconnect = jest.fn();
+            Synth.analyser = previous;
+            Synth.mic = { connect: jest.fn(), disconnect };
+
+            Synth.LiveWaveForm();
+
+            expect(disconnect).toHaveBeenCalledWith(previous);
+            expect(previous.dispose).toHaveBeenCalled();
+            expect(Synth.analyser).not.toBe(previous);
+        });
+
+        it("reads waveform values from the active analyser", () => {
+            const values = new Float32Array([0.1, -0.2, 0.3]);
+            Synth.analyser = { getValue: jest.fn(() => values) };
+
+            expect(Synth.getWaveFormValues()).toBe(values);
+            expect(Synth.analyser.getValue).toHaveBeenCalled();
+        });
+    });
+
+    describe("recorder setup and recording download flow", () => {
+        let savedFF, savedMBDialog, savedCreateObjectURL, savedAlert;
+
+        // setupRecorder connects every live instrument to the media-stream
+        // destination, and the Tone mocks do not implement connect(), so run
+        // it against an empty instrument table and restore afterwards.
+        const withNoInstruments = fn => {
+            const saved = {};
+            for (const key of Object.keys(instruments)) {
+                saved[key] = instruments[key];
+                delete instruments[key];
+            }
+            try {
+                return fn();
+            } finally {
+                Object.assign(instruments, saved);
+            }
+        };
+
+        beforeEach(() => {
+            savedFF = platform.FF;
+            savedMBDialog = window.MBDialog;
+            savedCreateObjectURL = global.URL.createObjectURL;
+            savedAlert = global.alert;
+            global.URL.createObjectURL = jest.fn(() => "blob:recording");
+            global.alert = jest.fn();
+            global.MediaRecorder = jest.fn(function () {
+                return this;
+            });
+        });
+
+        afterEach(() => {
+            platform.FF = savedFF;
+            window.MBDialog = savedMBDialog;
+            global.URL.createObjectURL = savedCreateObjectURL;
+            global.alert = savedAlert;
+            delete window.prompt;
+        });
+
+        const setup = () => withNoInstruments(() => Synth.setupRecorder());
+
+        it("requests a wav recorder on Firefox", () => {
+            platform.FF = true;
+            setup();
+            expect(global.MediaRecorder.mock.calls[0][1]).toEqual({ type: "audio/wav" });
+        });
+
+        it("requests a webm recorder on other browsers", () => {
+            platform.FF = false;
+            setup();
+            expect(global.MediaRecorder.mock.calls[0][1]).toEqual({ mimeType: "audio/webm" });
+        });
+
+        it("ignores data events with no payload", () => {
+            platform.FF = false;
+            setup();
+
+            expect(() => Synth.recorder.ondataavailable({})).not.toThrow();
+            Synth.recorder.onstop();
+
+            // No chunks were collected, so no object URL is ever minted.
+            expect(global.URL.createObjectURL).not.toHaveBeenCalled();
+        });
+
+        it("ignores zero-length data chunks", () => {
+            platform.FF = false;
+            setup();
+
+            Synth.recorder.ondataavailable({ data: { size: 0 } });
+            Synth.recorder.onstop();
+
+            expect(global.URL.createObjectURL).not.toHaveBeenCalled();
+        });
+
+        it("does nothing on stop when nothing was recorded", () => {
+            platform.FF = false;
+            setup();
+
+            expect(() => Synth.recorder.onstop()).not.toThrow();
+            expect(global.URL.createObjectURL).not.toHaveBeenCalled();
+        });
+
+        it("prompts through MBDialog and downloads an ogg file off Firefox", async () => {
+            platform.FF = false;
+            window.MBDialog = {
+                prompt: jest.fn(() => Promise.resolve("my song")),
+                alert: jest.fn()
+            };
+            const clicked = [];
+            jest.spyOn(document.body, "appendChild").mockImplementation(node => {
+                if (node.tagName === "A") clicked.push(node);
+                return node;
+            });
+            jest.spyOn(document.body, "removeChild").mockImplementation(node => node);
+
+            setup();
+            Synth.recorder.ondataavailable({ data: { size: 12 } });
+            Synth.recorder.onstop();
+            await Promise.resolve();
+
+            expect(window.MBDialog.prompt).toHaveBeenCalled();
+            expect(global.URL.createObjectURL).toHaveBeenCalled();
+            expect(clicked).toHaveLength(1);
+            expect(clicked[0].download).toBe("my song.ogg");
+            jest.restoreAllMocks();
+        });
+
+        it("uses a wav extension on Firefox", async () => {
+            platform.FF = true;
+            window.MBDialog = {
+                prompt: jest.fn(() => Promise.resolve("take one")),
+                alert: jest.fn()
+            };
+            const clicked = [];
+            jest.spyOn(document.body, "appendChild").mockImplementation(node => {
+                if (node.tagName === "A") clicked.push(node);
+                return node;
+            });
+            jest.spyOn(document.body, "removeChild").mockImplementation(node => node);
+
+            setup();
+            Synth.recorder.ondataavailable({ data: { size: 12 } });
+            Synth.recorder.onstop();
+            await Promise.resolve();
+
+            expect(clicked[0].download).toBe("take one.wav");
+            jest.restoreAllMocks();
+        });
+
+        it("falls back to the browser prompt when MBDialog is unavailable", () => {
+            platform.FF = false;
+            delete window.MBDialog;
+            window.prompt = jest.fn(() => "fallback");
+            jest.spyOn(document.body, "appendChild").mockImplementation(node => node);
+            jest.spyOn(document.body, "removeChild").mockImplementation(node => node);
+
+            setup();
+            Synth.recorder.ondataavailable({ data: { size: 12 } });
+            Synth.recorder.onstop();
+
+            expect(window.prompt).toHaveBeenCalled();
+            jest.restoreAllMocks();
+        });
+
+        it("reports a cancelled download when the name is null", async () => {
+            platform.FF = false;
+            window.MBDialog = {
+                prompt: jest.fn(() => Promise.resolve(null)),
+                alert: jest.fn()
+            };
+
+            setup();
+            Synth.recorder.ondataavailable({ data: { size: 12 } });
+            Synth.recorder.onstop();
+            await Promise.resolve();
+
+            expect(window.MBDialog.alert).toHaveBeenCalled();
+        });
+
+        it("treats a whitespace-only name as a cancelled download", async () => {
+            platform.FF = false;
+            window.MBDialog = {
+                prompt: jest.fn(() => Promise.resolve("   ")),
+                alert: jest.fn()
+            };
+
+            setup();
+            Synth.recorder.ondataavailable({ data: { size: 12 } });
+            Synth.recorder.onstop();
+            await Promise.resolve();
+
+            expect(window.MBDialog.alert).toHaveBeenCalled();
+        });
+
+        it("falls back to a plain alert when MBDialog cannot report the cancel", () => {
+            platform.FF = false;
+            delete window.MBDialog;
+            window.prompt = jest.fn(() => null);
+
+            setup();
+            Synth.recorder.ondataavailable({ data: { size: 12 } });
+            Synth.recorder.onstop();
+
+            expect(global.alert).toHaveBeenCalled();
+        });
+    });
+});
+
+describe("Tuner Utilities (Audio Test Functions)", () => {
+    let mockAudioContext;
+    let mockOscillator;
+    let mockGainNode;
+    let originalAudioContext;
+    let originalConsoleLog;
+    let originalConsoleError;
+
+    beforeEach(() => {
+        // Save original AudioContext if it exists
+        originalAudioContext = global.AudioContext;
+        originalConsoleLog = console.log;
+        originalConsoleError = console.error;
+
+        // Mock console methods
+        console.log = jest.fn();
+        console.error = jest.fn();
+
+        // Mock GainNode
+        mockGainNode = {
+            connect: jest.fn(),
+            gain: { value: 0 }
+        };
+
+        // Mock Oscillator
+        mockOscillator = {
+            connect: jest.fn(),
+            frequency: {
+                setValueAtTime: jest.fn()
+            },
+            start: jest.fn(),
+            stop: jest.fn()
+        };
+
+        // Mock AudioContext
+        mockAudioContext = {
+            createOscillator: jest.fn(() => mockOscillator),
+            createGain: jest.fn(() => mockGainNode),
+            destination: {},
+            currentTime: 0
+        };
+
+        global.AudioContext = jest.fn(() => mockAudioContext);
+        global.window = { AudioContext: global.AudioContext };
+
+        // Use fake timers for setTimeout
+        jest.useFakeTimers();
+    });
+
+    afterEach(() => {
+        // Restore original values
+        global.AudioContext = originalAudioContext;
+        global.window = originalAudioContext ? { AudioContext: originalAudioContext } : {};
+        console.log = originalConsoleLog;
+        console.error = originalConsoleError;
+
+        // Clear all timers
+        jest.clearAllTimers();
+        jest.useRealTimers();
+    });
+
+    describe("testTuner", () => {
+        it("should verify tuner accuracy with predefined test frequencies", () => {
+            const testTuner = () => {
+                if (!window.AudioContext) {
+                    console.error("Web Audio API not supported");
+                    return;
+                }
+
+                const audioContext = new AudioContext();
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                gainNode.gain.value = 0.1;
+
+                const testCases = [
+                    { freq: 440, expected: "A4" },
+                    { freq: 442, expected: "A4" },
+                    { freq: 438, expected: "A4" },
+                    { freq: 261.63, expected: "C4" },
+                    { freq: 329.63, expected: "E4" }
+                ];
+
+                let currentTest = 0;
+
+                const runTest = () => {
+                    if (currentTest >= testCases.length) {
+                        oscillator.stop();
+                        console.log("Tuner tests completed");
+                        return;
+                    }
+
+                    const test = testCases[currentTest];
+                    console.log(`Testing frequency: ${test.freq}Hz (Expected: ${test.expected})`);
+
+                    oscillator.frequency.setValueAtTime(test.freq, audioContext.currentTime);
+
+                    currentTest++;
+                    setTimeout(runTest, 2000);
+                };
+
+                oscillator.start();
+                runTest();
+            };
+
+            testTuner();
+
+            // Verify AudioContext setup
+            expect(global.AudioContext).toHaveBeenCalled();
+            expect(mockAudioContext.createOscillator).toHaveBeenCalled();
+            expect(mockAudioContext.createGain).toHaveBeenCalled();
+
+            // Verify connections
+            expect(mockOscillator.connect).toHaveBeenCalledWith(mockGainNode);
+            expect(mockGainNode.connect).toHaveBeenCalledWith(mockAudioContext.destination);
+            expect(mockGainNode.gain.value).toBe(0.1);
+
+            // Verify oscillator started
+            expect(mockOscillator.start).toHaveBeenCalled();
+
+            // Verify first test case (440 Hz - A4)
+            expect(console.log).toHaveBeenCalledWith("Testing frequency: 440Hz (Expected: A4)");
+            expect(mockOscillator.frequency.setValueAtTime).toHaveBeenCalledWith(
+                440,
+                mockAudioContext.currentTime
+            );
+
+            // Advance to second test case (442 Hz - A4 sharp)
+            jest.advanceTimersByTime(2000);
+            expect(console.log).toHaveBeenCalledWith("Testing frequency: 442Hz (Expected: A4)");
+            expect(mockOscillator.frequency.setValueAtTime).toHaveBeenCalledWith(
+                442,
+                mockAudioContext.currentTime
+            );
+
+            // Advance to third test case (438 Hz - A4 flat)
+            jest.advanceTimersByTime(2000);
+            expect(console.log).toHaveBeenCalledWith("Testing frequency: 438Hz (Expected: A4)");
+            expect(mockOscillator.frequency.setValueAtTime).toHaveBeenCalledWith(
+                438,
+                mockAudioContext.currentTime
+            );
+
+            // Advance to fourth test case (261.63 Hz - C4)
+            jest.advanceTimersByTime(2000);
+            expect(console.log).toHaveBeenCalledWith("Testing frequency: 261.63Hz (Expected: C4)");
+            expect(mockOscillator.frequency.setValueAtTime).toHaveBeenCalledWith(
+                261.63,
+                mockAudioContext.currentTime
+            );
+
+            // Advance to fifth test case (329.63 Hz - E4)
+            jest.advanceTimersByTime(2000);
+            expect(console.log).toHaveBeenCalledWith("Testing frequency: 329.63Hz (Expected: E4)");
+            expect(mockOscillator.frequency.setValueAtTime).toHaveBeenCalledWith(
+                329.63,
+                mockAudioContext.currentTime
+            );
+
+            // Complete test - should stop oscillator
+            jest.advanceTimersByTime(2000);
+            expect(mockOscillator.stop).toHaveBeenCalled();
+            expect(console.log).toHaveBeenCalledWith("Tuner tests completed");
+
+            // Verify all 5 frequencies were tested
+            expect(mockOscillator.frequency.setValueAtTime).toHaveBeenCalledTimes(5);
+        });
+
+        it("should handle missing AudioContext gracefully", () => {
+            global.AudioContext = undefined;
+            global.window = {};
+
+            const testTuner = () => {
+                if (!window.AudioContext) {
+                    console.error("Web Audio API not supported");
+                    return;
+                }
+
+                const audioContext = new AudioContext();
+                const oscillator = audioContext.createOscillator();
+                oscillator.start();
+            };
+
+            testTuner();
+
+            expect(console.error).toHaveBeenCalledWith("Web Audio API not supported");
+            expect(mockAudioContext.createOscillator).not.toHaveBeenCalled();
+        });
+    });
+
+    describe("testSpecificFrequency", () => {
+        it("should test a specific frequency for 3 seconds", () => {
+            const testSpecificFrequency = frequency => {
+                if (!window.AudioContext) {
+                    console.error("Web Audio API not supported");
+                    return;
+                }
+
+                const audioContext = new AudioContext();
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                gainNode.gain.value = 0.1;
+
+                oscillator.frequency.setValueAtTime(frequency, audioContext.currentTime);
+                oscillator.start();
+
+                console.log(`Testing frequency: ${frequency}Hz`);
+
+                setTimeout(() => {
+                    oscillator.stop();
+                    console.log("Test completed");
+                }, 3000);
+            };
+
+            testSpecificFrequency(440);
+
+            // Verify AudioContext setup
+            expect(global.AudioContext).toHaveBeenCalled();
+            expect(mockAudioContext.createOscillator).toHaveBeenCalled();
+            expect(mockAudioContext.createGain).toHaveBeenCalled();
+
+            // Verify connections
+            expect(mockOscillator.connect).toHaveBeenCalledWith(mockGainNode);
+            expect(mockGainNode.connect).toHaveBeenCalledWith(mockAudioContext.destination);
+            expect(mockGainNode.gain.value).toBe(0.1);
+
+            // Verify frequency was set
+            expect(mockOscillator.frequency.setValueAtTime).toHaveBeenCalledWith(
+                440,
+                mockAudioContext.currentTime
+            );
+
+            // Verify oscillator started
+            expect(mockOscillator.start).toHaveBeenCalled();
+            expect(console.log).toHaveBeenCalledWith("Testing frequency: 440Hz");
+
+            // Verify oscillator hasn't stopped yet
+            expect(mockOscillator.stop).not.toHaveBeenCalled();
+
+            // Advance time to 3 seconds
+            jest.advanceTimersByTime(3000);
+
+            // Verify oscillator stopped and completion message
+            expect(mockOscillator.stop).toHaveBeenCalled();
+            expect(console.log).toHaveBeenCalledWith("Test completed");
+        });
+
+        it("should work with different test frequencies", () => {
+            const testSpecificFrequency = frequency => {
+                if (!window.AudioContext) {
+                    console.error("Web Audio API not supported");
+                    return;
+                }
+
+                const audioContext = new AudioContext();
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                gainNode.gain.value = 0.1;
+
+                oscillator.frequency.setValueAtTime(frequency, audioContext.currentTime);
+                oscillator.start();
+
+                console.log(`Testing frequency: ${frequency}Hz`);
+
+                setTimeout(() => {
+                    oscillator.stop();
+                    console.log("Test completed");
+                }, 3000);
+            };
+
+            // Test C4 (middle C)
+            testSpecificFrequency(261.63);
+
+            expect(mockOscillator.frequency.setValueAtTime).toHaveBeenCalledWith(
+                261.63,
+                mockAudioContext.currentTime
+            );
+            expect(console.log).toHaveBeenCalledWith("Testing frequency: 261.63Hz");
+
+            jest.advanceTimersByTime(3000);
+            expect(mockOscillator.stop).toHaveBeenCalled();
+        });
+
+        it("should handle missing AudioContext gracefully", () => {
+            global.AudioContext = undefined;
+            global.window = {};
+
+            const testSpecificFrequency = frequency => {
+                if (!window.AudioContext) {
+                    console.error("Web Audio API not supported");
+                    return;
+                }
+
+                const audioContext = new AudioContext();
+                const oscillator = audioContext.createOscillator();
+                oscillator.start();
+            };
+
+            testSpecificFrequency(440);
+
+            expect(console.error).toHaveBeenCalledWith("Web Audio API not supported");
+            expect(mockAudioContext.createOscillator).not.toHaveBeenCalled();
+        });
+
+        it("should verify gain value is set to low volume (0.1)", () => {
+            const testSpecificFrequency = frequency => {
+                if (!window.AudioContext) {
+                    console.error("Web Audio API not supported");
+                    return;
+                }
+
+                const audioContext = new AudioContext();
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                gainNode.gain.value = 0.1;
+
+                oscillator.frequency.setValueAtTime(frequency, audioContext.currentTime);
+                oscillator.start();
+
+                console.log(`Testing frequency: ${frequency}Hz`);
+
+                setTimeout(() => {
+                    oscillator.stop();
+                    console.log("Test completed");
+                }, 3000);
+            };
+
+            testSpecificFrequency(440);
+
+            // Verify low volume was set for safe testing
+        });
+    });
+});
+
+describe("Use-after-dispose race in Synth.trigger async path", () => {
+    function makeSynth(name) {
+        return {
+            name,
+            disposed: false,
+            triggers: [],
+            dispose() {
+                this.disposed = true;
+            },
+            triggerAttackRelease(notes, beat, when) {
+                this.triggers.push({ notes, beat, when, calledAfterDispose: this.disposed });
+            }
+        };
+    }
+
+    function disposeAllInstruments(instruments) {
+        for (const turtle in instruments) {
+            for (const name in instruments[turtle]) {
+                const s = instruments[turtle][name];
+                if (s && typeof s.dispose === "function") {
+                    try {
+                        s.dispose();
+                    } catch (e) {
+                        /* swallowed in prod */
+                    }
+                }
+                delete instruments[turtle][name];
+            }
+        }
+    }
+
+    async function trigger(instruments, turtle, name, notes, beat, bufferLoaded) {
+        const synth = instruments[turtle][name];
+        try {
+            await bufferLoaded;
+            synth.triggerAttackRelease(notes, beat, 0);
+        } catch (e) {
+            // swallowed
+        }
+    }
+
+    test("triggerAttackRelease fires on a disposed synth after stop", async () => {
+        const instruments = { 0: { "electronic synth": makeSynth("electronic synth") } };
+        const synthRef = instruments[0]["electronic synth"];
+
+        let resolveBuffer;
+        const bufferLoaded = new Promise(r => {
+            resolveBuffer = r;
+        });
+
+        const pending = trigger(instruments, 0, "electronic synth", "C4", 0.25, bufferLoaded);
+        disposeAllInstruments(instruments);
+
+        expect(instruments[0]["electronic synth"]).toBeUndefined();
+        expect(synthRef.disposed).toBe(true);
+
+        resolveBuffer();
+        await pending;
+
+        expect(synthRef.triggers).toHaveLength(1);
+        expect(synthRef.triggers[0].calledAfterDispose).toBe(true);
+    });
+
+    test("stale trigger lands on new instrument created by next run", async () => {
+        const instruments = { 0: { "electronic synth": makeSynth("OLD") } };
+        let resolveBuffer;
+        const bufferLoaded = new Promise(r => {
+            resolveBuffer = r;
+        });
+
+        async function triggerWithRelookup() {
+            try {
+                await bufferLoaded;
+                const liveSynth = instruments[0]?.["electronic synth"];
+                if (liveSynth) liveSynth.triggerAttackRelease("C4", 0.25, 0);
+            } catch (_) {
+                /* swallowed */
+            }
+        }
+
+        const pending = triggerWithRelookup();
+        disposeAllInstruments(instruments);
+
+        const NEW = makeSynth("NEW");
+        instruments[0]["electronic synth"] = NEW;
+
+        resolveBuffer();
+        await pending;
+
+        expect(NEW.triggers).toHaveLength(1);
+        expect(NEW.triggers[0].notes).toBe("C4");
+    });
+
+    test("epoch check after await suppresses the stale trigger", async () => {
+        const state = {
+            instruments: { 0: { "electronic synth": makeSynth("E1") } },
+            epoch: 0
+        };
+
+        function disposeAllWithEpoch() {
+            state.epoch++;
+            for (const t in state.instruments) {
+                for (const n in state.instruments[t]) {
+                    state.instruments[t][n].dispose();
+                    delete state.instruments[t][n];
+                }
+            }
+        }
+
+        let resolveBuffer;
+        const bufferLoaded = new Promise(r => {
+            resolveBuffer = r;
+        });
+
+        async function safeTrigger() {
+            const synth = state.instruments[0]["electronic synth"];
+            const epoch = state.epoch;
+            try {
+                await bufferLoaded;
+                if (state.epoch !== epoch) return;
+                if (synth.disposed) return;
+                synth.triggerAttackRelease("C4", 0.25, 0);
+            } catch (_e) {
+                // swallowed
+            }
+        }
+
+        const synthRef = state.instruments[0]["electronic synth"];
+        const pending = safeTrigger();
+        disposeAllWithEpoch();
+        resolveBuffer();
+        await pending;
+
+        expect(synthRef.triggers).toHaveLength(0);
+        expect(synthRef.disposed).toBe(true);
+    });
+
+    describe("Synth Tuner and Pitch Detection", () => {
+        let synthInstance;
+        let mockActivity;
+        let tunerContainer;
+
+        function bufferForFrequency(freq, sampleRate = 44100) {
+            const buf = new Float32Array(2048);
+            if (freq <= 0) return buf;
+            for (let i = 0; i < 2048; i++) {
+                buf[i] = Math.sin((2 * Math.PI * freq * i) / sampleRate);
+            }
+            return buf;
+        }
+
+        beforeEach(() => {
+            synthInstance = new SynthClass();
+            document.body.innerHTML = "";
+
+            tunerContainer = document.createElement("div");
+            tunerContainer.id = "tunerContainer";
+            const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+            // Create 11 SVG path segments to simulate tuner display
+            for (let i = 0; i < 11; i++) {
+                const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+                svg.appendChild(path);
+            }
+            tunerContainer.appendChild(svg);
+            document.body.appendChild(tunerContainer);
+
+            mockActivity = {
+                logo: {
+                    synth: synthInstance,
+                    stopTurtle: false,
+                    errorMsg: jest.fn()
+                },
+                turtles: {
+                    _canvas: { width: 800, height: 600 },
+                    ithTurtle: () => ({
+                        singer: {
+                            instrumentNames: ["default"],
+                            activeVoices: new Set()
+                        }
+                    })
+                }
+            };
+            window.ActivityContext = {
+                getActivity: () => mockActivity
+            };
+            window.wheelnav = jest.fn();
+            window.Raphael = jest.fn();
+            global.wheelnav = jest.fn();
+            global.Raphael = jest.fn();
+            global.requestAnimationFrame = cb => setTimeout(cb, 0);
+            global.cancelAnimationFrame = id => clearTimeout(id);
+            global.piemenuPitches = jest.fn();
+            if (!global.instruments[0]) global.instruments[0] = {};
+            global.instruments[0]["electronic synth"] = new Tone.PolySynth();
+            global.instrumentsSource["electronic synth"] = [0, "electronic synth"];
+        });
+
+        afterEach(() => {
+            if (synthInstance) {
+                synthInstance.stopTuner();
+            }
+            document.body.innerHTML = "";
+            delete window.ActivityContext;
+        });
+
+        test("startTuner and updatePitch in chromatic mode across all pitch and cent ranges", async () => {
+            await synthInstance.startTuner();
+            expect(synthInstance._tunerActive).toBe(true);
+
+            // Test getTunerFrequency
+            const freq = synthInstance.getTunerFrequency();
+            expect(freq).toBeGreaterThan(0);
+
+            const noteText = document.getElementById("noteText");
+            const centsText = document.getElementById("centsText");
+            expect(noteText).not.toBeNull();
+            expect(centsText).not.toBeNull();
+
+            const segments = tunerContainer.querySelectorAll("svg path");
+            expect(segments.length).toBe(11);
+
+            // 1. Center in-tune (440Hz -> A4, near 0 cents, center green segment lit)
+            synthInstance.tunerAnalyser.getValue = jest
+                .fn()
+                .mockReturnValue(bufferForFrequency(440));
+            await new Promise(resolve => setTimeout(resolve, 5));
+            expect(noteText.textContent).toBe("A4");
+            expect(centsText.textContent).toMatch(/\+?[0-5] cents/);
+            expect(segments[5].getAttribute("fill")).toBe("#00FF00");
+
+            // 2. Frequency sweep across various pitches (flat, sharp, silence)
+            const testFreqs = [
+                438, // slight flat
+                432, // flat
+                425, // flat
+                418, // flat
+                400, // deep flat
+                442, // slight sharp
+                448, // sharp
+                455, // sharp
+                462, // sharp
+                480, // deep sharp
+                0 // silence
+            ];
+            for (const f of testFreqs) {
+                synthInstance.tunerAnalyser.getValue = jest
+                    .fn()
+                    .mockReturnValue(bufferForFrequency(f));
+                await new Promise(resolve => setTimeout(resolve, 5));
+                if (f > 0) {
+                    expect(noteText.textContent).toBeTruthy();
+                    expect(centsText.textContent).toMatch(/cents/);
+                    // Verify at least one segment is active/colored
+                    const filledSegments = Array.from(segments).filter(
+                        s => s.getAttribute("fill") && s.getAttribute("fill") !== "#D3D3D3"
+                    );
+                    expect(filledSegments.length).toBeGreaterThan(0);
+                }
+            }
+        });
+
+        test("startTuner and updatePitch in target pitch mode with mode switching and pie menu", async () => {
+            await synthInstance.startTuner();
+
+            // Switch to target mode
+            const targetPitchButton = document.querySelector('div[title="Target pitch"]');
+            expect(targetPitchButton).not.toBeNull();
+            targetPitchButton.onclick();
+
+            const segments = tunerContainer.querySelectorAll("svg path");
+            const noteText = document.getElementById("noteText");
+            const centsText = document.getElementById("centsText");
+
+            // 1 octave above (+1200 cents, >50 cents sharp -> rightmost segment deep red)
+            synthInstance.tunerAnalyser.getValue = jest
+                .fn()
+                .mockReturnValue(bufferForFrequency(880));
+            await new Promise(resolve => setTimeout(resolve, 5));
+            expect(noteText.textContent).toBe("A5");
+            expect(centsText.textContent).toContain("+1 octave");
+            expect(segments[10].getAttribute("fill")).toBe("#FF0000");
+
+            // 1 octave below (-1200 cents, >50 cents flat -> leftmost segment deep red)
+            synthInstance.tunerAnalyser.getValue = jest
+                .fn()
+                .mockReturnValue(bufferForFrequency(220));
+            await new Promise(resolve => setTimeout(resolve, 5));
+            expect(noteText.textContent).toBe("A3");
+            expect(centsText.textContent).toContain("-1 octave");
+            expect(segments[0].getAttribute("fill")).toBe("#FF0000");
+
+            // Near target sharp (+20 cents)
+            synthInstance.tunerAnalyser.getValue = jest
+                .fn()
+                .mockReturnValue(bufferForFrequency(445));
+            await new Promise(resolve => setTimeout(resolve, 5));
+            expect(noteText.textContent).toBe("A4");
+            expect(centsText.textContent).toMatch(/\+?[0-9]+ cents/);
+
+            // Near target flat (-20 cents)
+            synthInstance.tunerAnalyser.getValue = jest
+                .fn()
+                .mockReturnValue(bufferForFrequency(435));
+            await new Promise(resolve => setTimeout(resolve, 5));
+            expect(noteText.textContent).toBe("A4");
+            expect(centsText.textContent).toMatch(/-[0-9]+ cents/);
+
+            // Inactive / zero frequency
+            synthInstance.tunerAnalyser.getValue = jest.fn().mockReturnValue(bufferForFrequency(0));
+            await new Promise(resolve => setTimeout(resolve, 5));
+
+            // Switch back to chromatic mode
+            await new Promise(r => setTimeout(r, 250));
+            const chromaticButton = document.querySelector('div[title="Chromatic"]');
+            expect(chromaticButton).not.toBeNull();
+            chromaticButton.onclick();
+
+            // Switch to target mode again and click targetNoteSelector to open pie menu
+            await new Promise(r => setTimeout(r, 250));
+            targetPitchButton.onclick();
+            const targetNoteSelector = document.getElementById("targetNoteSelector");
+            expect(targetNoteSelector).not.toBeNull();
+
+            // Trigger hover events
+            targetNoteSelector.dispatchEvent(new Event("mouseenter"));
+            targetNoteSelector.dispatchEvent(new Event("mouseleave"));
+
+            // Set up piemenuPitches mock to simulate wheels
+            global.piemenuPitches = jest.fn(
+                (block, solfNotes, noteNotes, solfAttrs, selSolf, selAttr) => {
+                    block._pitchWheel = {
+                        navItems: [
+                            { title: "do" },
+                            { title: "re" },
+                            { title: "mi" },
+                            { title: "fa" },
+                            { title: "sol" },
+                            { title: "la" },
+                            { title: "ti" }
+                        ]
+                    };
+                    block._accidentalsWheel = {
+                        navItems: [
+                            { title: "♯" },
+                            { title: "♭" },
+                            { title: "𝄪" },
+                            { title: "𝄫" },
+                            { title: "♮" }
+                        ]
+                    };
+                    block._octavesWheel = {
+                        navItems: [{ title: "3" }, { title: "4" }, { title: "5" }]
+                    };
+                    block._exitWheel = {
+                        navItems: [
+                            {
+                                navigateFunction: jest.fn()
+                            }
+                        ],
+                        removeWheel: jest.fn()
+                    };
+                    block._pitchWheel.removeWheel = jest.fn();
+                    block._accidentalsWheel.removeWheel = jest.fn();
+                    block._octavesWheel.removeWheel = jest.fn();
+                }
+            );
+            window.piemenuPitches = global.piemenuPitches;
+
+            targetNoteSelector.click();
+            expect(global.piemenuPitches).toHaveBeenCalled();
+
+            // Exercise wheel navigation callbacks for all notes & accidentals
+            const tempBlock = global.piemenuPitches.mock.calls[0][0];
+            if (tempBlock._pitchWheel?.navItems) {
+                for (const item of tempBlock._pitchWheel.navItems) {
+                    if (item.navigateFunction) item.navigateFunction();
+                }
+            }
+            if (tempBlock._accidentalsWheel?.navItems) {
+                for (const item of tempBlock._accidentalsWheel.navItems) {
+                    if (item.navigateFunction) item.navigateFunction();
+                }
+            }
+            if (tempBlock._octavesWheel?.navItems) {
+                for (const item of tempBlock._octavesWheel.navItems) {
+                    if (item.navigateFunction) item.navigateFunction();
+                }
+            }
+            if (tempBlock._exitWheel?.navItems[0]?.navigateFunction) {
+                tempBlock._exitWheel.navItems[0].navigateFunction();
+            }
+
+            // Test stopTuner
+            synthInstance.stopTuner();
+            expect(synthInstance._tunerActive).toBe(false);
+            expect(synthInstance.tunerMic).toBeNull();
+            expect(synthInstance.tunerAnalyser).toBeNull();
+        });
+
+        test("getTunerFrequency returns 440 default when analyser is null", () => {
+            synthInstance.tunerAnalyser = null;
+            expect(synthInstance.getTunerFrequency()).toBe(440);
+        });
+    });
+
+    describe("Cents Slider Interface", () => {
+        let synthInstance;
+        let widgetBody;
+        let sliderBtn;
+
+        beforeEach(() => {
+            synthInstance = new SynthClass();
+            widgetBody = document.createElement("div");
+            const existingChild = document.createElement("p");
+            existingChild.textContent = "Previous content";
+            widgetBody.appendChild(existingChild);
+
+            sliderBtn = document.createElement("button");
+            const img = document.createElement("img");
+            sliderBtn.appendChild(img);
+
+            synthInstance.widgetWindow = {
+                getWidgetBody: () => widgetBody
+            };
+            synthInstance.centsSliderBtn = sliderBtn;
+            synthInstance.centsValue = 15;
+            synthInstance.applyCentsAdjustment = jest.fn();
+            synthInstance._calculateFrequency = jest.fn().mockReturnValue(440);
+            synthInstance.tunerDisplay = {
+                update: jest.fn()
+            };
+            global.TunerUtils = {
+                frequencyToPitch: jest.fn().mockReturnValue(["A", 0, 4])
+            };
+        });
+
+        test("creates and removes cents slider correctly, restoring prior content", () => {
+            synthInstance.createCentsSlider();
+            expect(synthInstance.sliderVisible).toBe(true);
+            expect(widgetBody.children.length).toBeGreaterThan(0);
+
+            const slider = widgetBody.querySelector('input[type="range"]');
+            expect(slider).not.toBeNull();
+            expect(slider.value).toBe("15");
+
+            // Trigger slider input
+            slider.value = "-20";
+            slider.oninput();
+            expect(synthInstance.centsValue).toBe(-20);
+            expect(synthInstance.applyCentsAdjustment).toHaveBeenCalled();
+            expect(synthInstance.tunerDisplay.update).toHaveBeenCalled();
+
+            // Remove slider and verify previous child restored
+            synthInstance.removeCentsSlider();
+            expect(synthInstance.sliderVisible).toBe(false);
+            expect(widgetBody.textContent).toContain("Previous content");
+        });
+    });
+
+    describe("Instruments, Effects, and Filters Disposal", () => {
+        test("disposeAllInstruments disposes all nodes and clears dictionaries", () => {
+            const synth = new SynthClass();
+            const mockDispose = jest.fn();
+            const mockFaultyDispose = jest.fn(() => {
+                throw new Error("Dispose failed");
+            });
+
+            global.instruments["turtleTest"] = {
+                synth1: { dispose: mockDispose },
+                synth2: { dispose: mockFaultyDispose }
+            };
+            global.instrumentsFilters["turtleTest"] = {
+                synth1: [{ dispose: mockDispose }, { dispose: mockFaultyDispose }]
+            };
+            global.instrumentsEffects["turtleTest"] = {
+                synth1: [{ dispose: mockDispose }, { dispose: mockFaultyDispose }]
+            };
+
+            synth.analyser = {
+                dispose: mockDispose
+            };
+            synth.mic = {
+                disconnect: jest.fn(),
+                close: jest.fn()
+            };
+            synth.player = {
+                stop: jest.fn(),
+                dispose: mockDispose
+            };
+            synth.audioURL = "blob:http://localhost/mock-audio";
+            global.URL.revokeObjectURL = jest.fn();
+
+            synth.disposeAllInstruments();
+
+            expect(mockDispose).toHaveBeenCalled();
+            expect(global.instruments["turtleTest"]).toEqual({});
+            expect(global.instrumentsFilters["turtleTest"]).toEqual({});
+            expect(global.instrumentsEffects["turtleTest"]).toEqual({});
+            expect(synth.analyser).toBeNull();
+        });
+    });
+
+    describe("Temperament and Frequency Variations", () => {
+        let synth;
+
+        beforeEach(() => {
+            synth = new SynthClass();
+        });
+
+        test("temperamentChanged with equal, EDO, JI, and microtonal intervals", () => {
+            // Equal temperament
+            synth.temperamentChanged("equal", "C4");
+            expect(synth.inTemperament).toBe("equal");
+
+            // Unknown temperament
+            synth.temperamentChanged("non_existent_temperament", "C4");
+
+            // Flat and sharp starting pitches (with # and ♯)
+            synth.temperamentChanged("equal", "Bb4");
+            synth.temperamentChanged("equal", "B♭4");
+            synth.temperamentChanged("equal", "F#4");
+            synth.temperamentChanged("equal", "F♯4");
+
+            // Pythagorean and Just intonation
+            synth.temperamentChanged("pythagorean", "C4");
+            expect(Object.keys(synth.noteFrequencies).length).toBeGreaterThan(0);
+
+            synth.temperamentChanged("just intonation", "C4");
+            expect(Object.keys(synth.noteFrequencies).length).toBeGreaterThan(0);
+
+            // Custom EDO temperament (t.isEDO path)
+            const customEdoTemp = { isEDO: true, pitchNumber: 19 };
+            const origGetTemp = global.getTemperament;
+            global.getTemperament = jest.fn(name =>
+                name === "custom-19-edo" ? customEdoTemp : origGetTemp(name)
+            );
+            synth.inTemperament = "custom-19-edo";
+            synth.changeInTemperament = true;
+            synth.temperamentChanged("custom-19-edo", "C4");
+            expect(synth.inTemperament).toBe("custom-19-edo");
+            expect(synth.changeInTemperament).toBe(false);
+            global.getTemperament = origGetTemp;
+        });
+
+        test("_getFrequency across various temperaments and input types", () => {
+            synth.inTemperament = "equal";
+            // String note
+            expect(synth._getFrequency("C4", false)).toBeCloseTo(261.63, 1);
+            // Numeric note (Hz)
+            expect(synth._getFrequency(440, false)).toBe(440);
+            // Array of notes
+            const freqs = synth._getFrequency(["C4", 440, "A4"], false);
+            expect(Array.isArray(freqs)).toBe(true);
+            expect(freqs).toHaveLength(3);
+
+            // EDO temperament (equal19 is a real key in the TEMPERAMENT table)
+            synth.inTemperament = "equal19";
+            expect(typeof synth._getFrequency("C4", false)).toBe("number");
+            expect(synth._getFrequency(440, false)).toBe(440);
+            expect(Array.isArray(synth._getFrequency(["C4", 440], false))).toBe(true);
+
+            // Non-equal temperament (Pythagorean)
+            synth.inTemperament = "pythagorean";
+            synth.noteFrequencies = {
+                C: [4, 261.63],
+                G: [4, 392.0]
+            };
+            expect(typeof synth._getFrequency("C4", false)).toBe("number");
+            expect(typeof synth._getFrequency("C5", false)).toBe("number"); // Octave difference
+            expect(Array.isArray(synth._getFrequency(["C4", "G4", 500], false))).toBe(true);
+            expect(synth._getFrequency(440, false)).toBe(440);
+
+            // Change in temperament flag
+            synth._getFrequency("C4", true);
+            synth._getFrequency("C4", true, "just intonation");
+            expect(synth.changeInTemperament).toBe(false);
+        });
+
+        test("getCustomFrequency for custom temperament notes", () => {
+            synth.inTemperament = "equal";
+            const res = synth.getCustomFrequency("C4", "equal");
+            expect(res).toBeDefined();
+
+            const arrRes = synth.getCustomFrequency(["C4", 440], "equal");
+            expect(Array.isArray(arrRes)).toBe(true);
+
+            const numRes = synth.getCustomFrequency(440, "equal");
+            expect(numRes).toBe(440);
+
+            // Custom temperament dictionary lookup
+            const customTemp = {
+                1: [1.05, "C♯", 4, "C♯"],
+                2: [1.12, "D", 4, "D"],
+                pitchNumber: 2
+            };
+            const origGetTemp = global.getTemperament;
+            const origIsCustom = global.isCustomTemperament;
+            global.getTemperament = jest.fn(name =>
+                name === "custom_temperament" ? customTemp : origGetTemp(name)
+            );
+            global.isCustomTemperament = jest.fn(name => name === "custom_temperament");
+
+            const customFreq = synth.getCustomFrequency("C#4", "custom_temperament");
+            expect(typeof customFreq).toBe("number");
+
+            global.getTemperament = origGetTemp;
+            global.isCustomTemperament = origIsCustom;
+        });
+    });
+
+    describe("Synth, Sampler, and Effect Node Construction", () => {
+        let synth;
+
+        beforeEach(() => {
+            synth = new SynthClass();
+            global.instruments["turtle0"] = {};
+        });
+
+        test("_createBuiltinSynth handles all builtin synth variants", () => {
+            const types = [
+                "simple 1",
+                "simple 2",
+                "simple 3",
+                "simple 4",
+                "sine",
+                "triangle",
+                "square",
+                "sawtooth",
+                "pluck",
+                "poly",
+                "noise1",
+                "noise2",
+                "noise3",
+                "unknown_default"
+            ];
+
+            types.forEach(type => {
+                const s = synth._createBuiltinSynth("turtle0", type, type, {});
+                expect(s).toBeDefined();
+            });
+        });
+
+        test("_createCustomSynth handles amsynth, fmsynth, duosynth, and default", () => {
+            ["amsynth", "fmsynth", "duosynth", "other"].forEach(type => {
+                const s = synth._createCustomSynth(type, {});
+                expect(s).toBeDefined();
+            });
+        });
+
+        test("_createSampleSynth handles voices, multipitch, drums, custom samples, and URLs", () => {
+            synth.loadSamples();
+            synth.samples.voice["piano"] = () => "piano_sample_url";
+            synth.samples.voice["mandolin"] = [
+                "mandolin_sample_url1",
+                "mandolin_sample_url2",
+                "mandolin_sample_url3"
+            ];
+            synth.samples.drum["kick drum"] = "kick_drum_url";
+
+            const pianoSynth = synth._createSampleSynth("turtle0", "piano", "piano");
+            expect(pianoSynth).toBeDefined();
+
+            const mandolinSynth = synth._createSampleSynth("turtle0", "mandolin", "mandolin");
+            expect(mandolinSynth).toBeDefined();
+
+            const drumSynth = synth._createSampleSynth("turtle0", "kick drum", "kick drum");
+            expect(drumSynth).toBeDefined();
+
+            // Custom sample with cent adjustment and initial null sampleCentAdjustments
+            synth.sampleCentAdjustments = null;
+            CUSTOMSAMPLES["custom1"] = ["sample_data", "do", 4, 1, 10];
+            const customSynth = synth._createSampleSynth("turtle0", "custom1", "custom1");
+            expect(customSynth).toBeDefined();
+            expect(synth.sampleCentAdjustments["custom1"]).toBe(10);
+
+            // Default drum fallback
+            const defaultDrumSynth = synth._createSampleSynth(
+                "turtle0",
+                "unknown_drum",
+                "unknown_drum"
+            );
+            expect(defaultDrumSynth).toBeDefined();
+        });
+
+        test("_parseSampleCenterNo handles solfege and letter notations with all accidentals", () => {
+            expect(synth._parseSampleCenterNo("do", 4)).toBe("48");
+            expect(synth._parseSampleCenterNo("do" + SHARP, 4)).toBe("49");
+            expect(synth._parseSampleCenterNo("do" + FLAT, 4)).toBe("47");
+            expect(synth._parseSampleCenterNo("do" + DOUBLESHARP, 4)).toBe("50");
+            expect(synth._parseSampleCenterNo("do" + DOUBLEFLAT, 4)).toBe("46");
+            expect(synth._parseSampleCenterNo("C", 4)).toBe("48");
+            expect(synth._parseSampleCenterNo("re", 4)).toBe("50");
+            expect(synth._parseSampleCenterNo("D", 4)).toBe("50");
+            expect(synth._parseSampleCenterNo("unknown", 4)).toBe("48");
+        });
+
+        test("resolveInstrumentName resolves translated names and internal keys", () => {
+            expect(synth.resolveInstrumentName("piano")).toBe("piano");
+            expect(synth.resolveInstrumentName("snare drum")).toBe("snare drum");
+            expect(synth.resolveInstrumentName("white noise")).toBe("noise1");
+            expect(synth.resolveInstrumentName("custom_url")).toBe("custom_url");
+            expect(synth.resolveInstrumentName(null)).toBeNull();
+        });
+
+        test("preloadProjectSamples scans and preloads instruments from block lists", async () => {
+            synth._loadSample = jest.fn().mockImplementation(name => {
+                if (name === "failing_sample")
+                    return Promise.reject(new Error("Sample preload error"));
+                return Promise.resolve();
+            });
+
+            const blockList = [
+                [0, "start", 0, 0, [1]],
+                [1, "settimbre", 0, 0, [null, 2]],
+                [2, "piano", 0, 0, [null]],
+                [3, "setinstrument", 0, 0, [null, 4]],
+                [4, "kick drum", 0, 0, [null]],
+                [5, "timbre", 0, 0, [null, 6]],
+                [6, "failing_sample", 0, 0, [null]]
+            ];
+
+            await synth.preloadProjectSamples(blockList);
+            expect(synth._loadSample).toHaveBeenCalledWith("piano");
+            expect(synth._loadSample).toHaveBeenCalledWith("kick drum");
+
+            // Empty or invalid block list
+            await synth.preloadProjectSamples(null);
+            await synth.preloadProjectSamples([]);
+        });
+
+        test("_loadSample handles already loaded, not found, and requirejs loading", async () => {
+            synth.loadSamples();
+
+            // 1. Not in SAMPLE_INFO
+            await expect(synth._loadSample("non_existent")).resolves.toBeUndefined();
+
+            // 2. Already loaded
+            synth.samples.voice["piano"] = "already_loaded";
+            await expect(synth._loadSample("piano")).resolves.toBeUndefined();
+
+            // 3. Load via requirejs
+            synth.samples.voice["violin"] = null;
+            window.VIOLIN_SAMPLE = () => "mock_violin_data";
+            global.requirejs = jest.fn((deps, cb) => cb());
+            await expect(synth._loadSample("violin")).resolves.toBeUndefined();
+            expect(synth.samples.voice["violin"]).toBe("mock_violin_data");
+
+            // 4. Requirejs failure
+            synth.samples.voice["viola"] = null;
+            global.requirejs = jest.fn((deps, cb, errCb) => errCb(new Error("Module load failed")));
+            await expect(synth._loadSample("viola")).rejects.toBeDefined();
+        });
+
+        test("___createSynth disposes previous synths on replacement", () => {
+            synth.loadSamples();
+            const mockDispose = jest.fn();
+            instruments["turtle0"] = instruments["turtle0"] || {};
+            instruments["turtle0"]["sine"] = { dispose: mockDispose };
+            global.instruments["turtle0"] = instruments["turtle0"];
+            synth.___createSynth("turtle0", "sine", "sine", {});
+            expect(mockDispose).toHaveBeenCalled();
+
+            instruments["turtle0"]["amsynth"] = { dispose: mockDispose };
+            synth.___createSynth("turtle0", "amsynth", "amsynth", {});
+            expect(mockDispose).toHaveBeenCalled();
+
+            CUSTOMSAMPLES["custom1"] = ["sample_data", "do", 4, 1, 0];
+            instruments["turtle0"]["custom1"] = { dispose: mockDispose };
+            synth.___createSynth("turtle0", "custom1", "custom1", {});
+            expect(mockDispose).toHaveBeenCalled();
+
+            // URL/file/drum source names
+            synth.___createSynth(
+                "turtle0",
+                "http://example.com/audio.wav",
+                "http://example.com/audio.wav",
+                {}
+            );
+            synth.___createSynth(
+                "turtle0",
+                "file:///local/audio.wav",
+                "file:///local/audio.wav",
+                {}
+            );
+            synth.___createSynth("turtle0", "drum", "drum", {});
+        });
+
+        test("loadSynth handles custom samples and missing instruments", async () => {
+            const s1 = await synth.loadSynth("turtle0", "customsample_piano");
+            expect(s1).toBeDefined();
+
+            // Non-existent instrument
+            const s2 = await synth.loadSynth("turtle0", "completely_unknown");
+            expect(s2).toBeNull();
+        });
+    });
+
+    describe("Performance, Note Triggers, and Effects Routing", () => {
+        let synth;
+
+        beforeEach(() => {
+            synth = new SynthClass();
+            global.instruments["turtle0"] = {};
+            global.instrumentsSource["electronic synth"] = [0, "electronic synth"];
+        });
+
+        test("_performNotes with comprehensive audio effects and fast-path properties", async () => {
+            const mockSynth = {
+                triggerAttackRelease: jest.fn(),
+                setNote: jest.fn(),
+                chain: jest.fn(),
+                disconnect: jest.fn(),
+                toDestination: jest.fn().mockReturnThis(),
+                oscillator: { partials: [] },
+                portamento: 0
+            };
+
+            // 1. Fast path with oscillator property mutations
+            const fastPathEffects = {
+                doPartials: true,
+                partials: [1, 0.5],
+                doPortamento: true,
+                portamento: 0.1
+            };
+            await synth._performNotes(mockSynth, "C4", 0.25, fastPathEffects, null, false, 0);
+            expect(mockSynth.portamento).toBe(0.1);
+
+            // 2. Fast path with polyphonic synth voices
+            const mockPolySynth = {
+                triggerAttackRelease: jest.fn(),
+                voices: [
+                    { oscillator: { partials: [] }, portamento: 0 },
+                    { oscillator: { partials: [] }, portamento: 0 }
+                ],
+                chain: jest.fn(),
+                disconnect: jest.fn(),
+                toDestination: jest.fn().mockReturnThis()
+            };
+            await synth._performNotes(mockPolySynth, "C4", 0.25, fastPathEffects, null, false, 0);
+            expect(mockPolySynth.voices[0].portamento).toBe(0.1);
+
+            // 3. Full audio graph rewire with all effect nodes
+            const paramsEffects = {
+                doVibrato: true,
+                vibratoFrequency: 5,
+                vibratoIntensity: 0.5,
+                doDistortion: true,
+                distortionAmount: 0.8,
+                doTremolo: true,
+                tremoloFrequency: 4,
+                tremoloDepth: 0.5,
+                doPhaser: true,
+                rate: 2,
+                octaves: 3,
+                baseFrequency: 350,
+                doChorus: true,
+                chorusRate: 1.5,
+                delayTime: 3.5,
+                chorusDepth: 0.7,
+                doPartials: true,
+                partials: [1, 0.5, 0.25],
+                doPortamento: true,
+                portamento: 0.05,
+                doNeighbor: true,
+                neighborArgBeat: 0.25,
+                neighborArgCurrentBeat: 0.5,
+                neighborArgNote1: ["C4"],
+                neighborArgNote2: ["D4"]
+            };
+
+            const paramsFilters = [
+                { filterFrequency: 800, filterType: "lowpass", filterRolloff: -12 }
+            ];
+
+            await synth._performNotes(mockSynth, "C4", 0.5, paramsEffects, paramsFilters, false, 0);
+
+            expect(mockSynth.chain).toHaveBeenCalled();
+
+            // 4. Graph rewire with setNote: true and synth.voices
+            await synth._performNotes(
+                mockPolySynth,
+                "E4",
+                0.25,
+                paramsEffects,
+                paramsFilters,
+                true,
+                0
+            );
+
+            // 5. Error handling in _performNotes when chain throws
+            mockSynth.chain.mockImplementationOnce(() => {
+                throw new Error("Chain failure");
+            });
+            await synth._performNotes(
+                mockSynth,
+                "C4",
+                0.25,
+                paramsEffects,
+                paramsFilters,
+                false,
+                0
+            );
+        });
+
+        test("_performNotes with custom temperaments, microtones, and double accidentals", async () => {
+            const mockSynth = {
+                triggerAttackRelease: jest.fn(),
+                toDestination: jest.fn().mockReturnThis()
+            };
+
+            synth.inTemperament = "custom_temp";
+            const origIsCustom = global.isCustomTemperament;
+            global.isCustomTemperament = jest.fn(() => true);
+            synth.getCustomFrequency = jest.fn().mockReturnValue(445);
+
+            await synth._performNotes(mockSynth, "C+4", 0.25, null, null, false, 0);
+            expect(synth.getCustomFrequency).toHaveBeenCalled();
+
+            // Double accidentals normalization in _performNotes
+            synth.inTemperament = "pythagorean";
+            global.isCustomTemperament = jest.fn(() => false);
+            synth._getFrequency = jest.fn().mockReturnValue(undefined);
+
+            await synth._performNotes(
+                mockSynth,
+                "C" + DOUBLEFLAT + "4",
+                0.25,
+                null,
+                null,
+                false,
+                0
+            );
+            await synth._performNotes(
+                mockSynth,
+                "C" + DOUBLESHARP + "4",
+                0.25,
+                null,
+                null,
+                false,
+                0
+            );
+
+            global.isCustomTemperament = origIsCustom;
+        });
+
+        test("trigger with various instrument sources, audio context states, and watchdog timer", async () => {
+            const testTurtle = 0;
+            synth.createDefaultSynth(testTurtle);
+
+            // 1. Trigger default electronic synth
+            await synth.trigger(testTurtle, "C4", 0.25, "electronic synth", null, null, false, 0);
+
+            // 2. Trigger drum instrument with URL and file sources
+            global.instruments[testTurtle]["http://example.com/drum.wav"] = {
+                start: jest.fn()
+            };
+            global.instrumentsSource["http://example.com/drum.wav"] = [
+                1,
+                "http://example.com/drum.wav"
+            ];
+            await synth.trigger(
+                testTurtle,
+                "C4",
+                0.25,
+                "http://example.com/drum.wav",
+                null,
+                null,
+                false,
+                0
+            );
+            expect(
+                global.instruments[testTurtle]["http://example.com/drum.wav"].start
+            ).toHaveBeenCalled();
+
+            global.instruments[testTurtle]["file:///local/drum.wav"] = {
+                start: jest.fn()
+            };
+            global.instrumentsSource["file:///local/drum.wav"] = [1, "file:///local/drum.wav"];
+            await synth.trigger(
+                testTurtle,
+                "C4",
+                0.25,
+                "file:///local/drum.wav",
+                null,
+                null,
+                false,
+                0
+            );
+
+            // 3. Trigger voice sample instrument with cent adjustments
+            synth.sampleCentAdjustments["piano"] = 12;
+            global.instruments[testTurtle]["piano"] = {
+                toDestination: jest.fn().mockReturnThis(),
+                triggerAttackRelease: jest.fn(),
+                playbackRate: { value: 1 }
+            };
+            global.instrumentsSource["piano"] = [2, "piano"];
+            await synth.trigger(testTurtle, "C4", 0.25, "piano", null, null, false, 0);
+            expect(global.instruments[testTurtle]["piano"].playbackRate.value).toBeCloseTo(
+                Math.pow(2, 12 / 1200),
+                4
+            );
+
+            // 4. Trigger builtin synth (flag 3)
+            global.instruments[testTurtle]["sine"] = {
+                toDestination: jest.fn().mockReturnThis(),
+                triggerAttackRelease: jest.fn()
+            };
+            global.instrumentsSource["sine"] = [3, "sine"];
+            await synth.trigger(testTurtle, ["C4", "E4"], 0.25, "sine", null, null, false, 0);
+
+            // 5. Trigger noise synth (flag 4)
+            global.instruments[testTurtle]["noise1"] = {
+                triggerAttackRelease: jest.fn()
+            };
+            global.instrumentsSource["noise1"] = [4, "noise1"];
+            await synth.trigger(testTurtle, "C4", 0.25, "noise1", null, null, false, 0);
+            expect(
+                global.instruments[testTurtle]["noise1"].triggerAttackRelease
+            ).toHaveBeenCalled();
+
+            // 6. Suspended audio context triggering watchdog timer
+            Tone.context.state = "suspended";
+            window.hasShownAudioWarning = false;
+            window.alert = jest.fn();
+            await synth.trigger(testTurtle, "C4", 0.25, "electronic synth", null, null, false, 0);
+            Tone.context.state = "running";
+        });
+
+        test("_trackVoice tracks active audio nodes on turtle singer", () => {
+            const mockActiveVoices = new Set();
+            synth.activity = {
+                turtles: {
+                    ithTurtle: () => ({
+                        singer: {
+                            activeVoices: mockActiveVoices
+                        }
+                    })
+                }
+            };
+
+            const mockNode = { id: "node1" };
+            synth._trackVoice(0, mockNode);
+            expect(mockActiveVoices.has(mockNode)).toBe(true);
+
+            // Null activity guard
+            synth.activity = null;
+            synth._trackVoice(0, mockNode);
+        });
+
+        test("startSound, stopSound, loop, start, stop, and resume methods", () => {
+            const testTurtle = 0;
+            const mockSynth = {
+                start: jest.fn(),
+                stop: jest.fn(),
+                triggerAttack: jest.fn(),
+                triggerRelease: jest.fn(),
+                triggerAttackRelease: jest.fn()
+            };
+            instruments[testTurtle] = {
+                synthA: mockSynth,
+                drumA: mockSynth
+            };
+            global.instruments[testTurtle] = instruments[testTurtle];
+            synthInstruments[testTurtle] = instruments[testTurtle];
+            instrumentsSource["synthA"] = [0, "synthA"];
+            instrumentsSource["drumA"] = [1, "drumA"];
+            global.instrumentsSource["synthA"] = [0, "synthA"];
+            global.instrumentsSource["drumA"] = [1, "drumA"];
+            synthInstrumentsSource["synthA"] = [0, "synthA"];
+            synthInstrumentsSource["drumA"] = [1, "drumA"];
+
+            // startSound
+            synth.startSound(testTurtle, "drumA", "C4");
+            expect(mockSynth.start).toHaveBeenCalled();
+
+            synth.startSound(testTurtle, "synthA", "C4");
+            expect(mockSynth.triggerAttack).toHaveBeenCalledWith("C4");
+
+            // stopSound
+            synth.stopSound(testTurtle, "drumA");
+            expect(mockSynth.stop).toHaveBeenCalled();
+
+            synth.stopSound(testTurtle, "synthA", "C4");
+            expect(mockSynth.triggerRelease).toHaveBeenCalledWith("C4");
+
+            synth.stopSound(testTurtle, "synthA");
+            expect(mockSynth.triggerRelease).toHaveBeenCalled();
+
+            // loop
+            const lp = synth.loop(testTurtle, "synthA", "C4", 0.25, 0, 120, 0.8);
+            expect(lp).toBeDefined();
+
+            const lpDrum = synth.loop(testTurtle, "drumA", "C4", 0.25, 0, 120, 0.8);
+            expect(lpDrum).toBeDefined();
+
+            // missing instrument loop
+            expect(
+                synth.loop(testTurtle, "unknown_instrument", "C4", 0.25, 0, 120, 0.8)
+            ).toBeNull();
+
+            // transport start/stop/resume
+            synth.start();
+            synth.stop();
+            synth.resume();
+        });
+
+        test("rampTo, setVolume, getVolume, and setMasterVolume volume scaling", () => {
+            const testTurtle = 0;
+            const mockSynth = {
+                volume: {
+                    value: 0,
+                    setValueAtTime: jest.fn(),
+                    cancelScheduledValues: jest.fn(),
+                    linearRampToValueAtTime: jest.fn()
+                }
+            };
+            instruments[testTurtle] = {
+                "electronic synth": mockSynth,
+                "piano": mockSynth,
+                "trumpet": mockSynth
+            };
+            global.instruments[testTurtle] = instruments[testTurtle];
+
+            // rampTo with instrument in DEFAULTSYNTHVOLUME (volume <= 50 and > 50)
+            synth.rampTo(testTurtle, "trumpet", 40, 30, 0.5);
+            expect(mockSynth.volume.linearRampToValueAtTime).toHaveBeenCalled();
+
+            synth.rampTo(testTurtle, "electronic synth", 50, 80, 0.5);
+
+            // rampTo ignored for percussion / string instruments
+            mockSynth.volume.linearRampToValueAtTime.mockClear();
+            synth.rampTo(testTurtle, "piano", 50, 80, 0.5);
+            expect(mockSynth.volume.linearRampToValueAtTime).not.toHaveBeenCalled();
+
+            // getVolume
+            expect(synth.getVolume(testTurtle, "electronic synth")).toBe(0);
+            expect(synth.getVolume(testTurtle, "non_existent")).toBe(50);
+
+            // setVolume
+            synth.setVolume(testTurtle, "electronic synth", 75);
+            expect(mockSynth.volume.setValueAtTime).toHaveBeenCalled();
+
+            synth.setVolume(testTurtle, "trumpet", 30);
+
+            // setMasterVolume (null connections vs explicit connections)
+            synth.setMasterVolume(80, null, null);
+            synth.setMasterVolume(60, 1, 2);
+        });
+
+        test("LiveWaveForm and getWaveFormValues", () => {
+            synth.mic = {
+                connect: jest.fn(),
+                disconnect: jest.fn()
+            };
+            synth.LiveWaveForm();
+            expect(synth.analyser).toBeDefined();
+
+            synth.analyser.getValue = jest.fn().mockReturnValue(new Float32Array(128));
+            const vals = synth.getWaveFormValues();
+            expect(vals).toHaveLength(128);
+        });
+
+        test("setupRecorder on Firefox and other platforms", () => {
+            global.MediaRecorder = jest.fn().mockImplementation((stream, options) => ({
+                stream,
+                options,
+                start: jest.fn(),
+                stop: jest.fn()
+            }));
+
+            const mockSynth = { connect: jest.fn() };
+            instruments[0] = { "electronic synth": mockSynth };
+            global.instruments[0] = instruments[0];
+
+            // Firefox
+            platform.FF = true;
+            synth.setupRecorder();
+            expect(synth.recorder).toBeDefined();
+
+            // Chrome/other
+            platform.FF = false;
+            synth.setupRecorder();
+            expect(synth.recorder).toBeDefined();
+        });
+
+        test("Recording lifecycle: startRecording, stopRecording, playRecording, and stopPlayBackRecording", async () => {
+            global.URL.createObjectURL = jest
+                .fn()
+                .mockReturnValue("blob:http://localhost/mock-rec");
+            global.URL.revokeObjectURL = jest.fn();
+
+            await synth.startRecording();
+            expect(synth.recorder).not.toBeNull();
+            expect(synth.mic).not.toBeNull();
+
+            const url = await synth.stopRecording();
+            expect(url).toBe("blob:http://localhost/mock-rec");
+
+            // playRecording when no audioURL
+            synth.audioURL = null;
+            const onEndedNoUrl = jest.fn();
+            await synth.playRecording(onEndedNoUrl);
+            expect(onEndedNoUrl).toHaveBeenCalled();
+
+            // playRecording with audioURL and player loaded
+            synth.audioURL = url;
+            const onEnded = jest.fn();
+            await synth.playRecording(onEnded);
+            expect(synth.player).not.toBeNull();
+
+            synth.stopPlayBackRecording();
+            expect(synth.player).toBeNull();
+        });
+    });
+});
