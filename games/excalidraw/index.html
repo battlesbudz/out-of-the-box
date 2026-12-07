@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Whiteboard — Out of the Box</title>
+<link rel="stylesheet" href="../../assets/shell.css">
+<link rel="stylesheet" href="app.css">
+<style> html, body, #root { height: 100%; margin: 0; } </style>
+<script>
+  // Excalidraw normally loads its handwriting fonts from a CDN.
+  // On this box they are served locally: the fonts/ folder next to
+  // this page. This must be set before app.js runs.
+  window.EXCALIDRAW_ASSET_PATH = "./";
+</script>
+</head>
+<body>
+<div id="root"></div>
+<script src="../../assets/homebar.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
