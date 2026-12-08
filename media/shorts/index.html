@@ -672,9 +672,25 @@
     stopStage();
     var sep = entry.stream.indexOf("?") === -1 ? "?" : "&";
     var f = document.createElement("iframe");
-    f.src = entry.stream + sep + "autoplay=1&rel=0&playsinline=1";
-    f.setAttribute("allow", "autoplay; encrypted-media; picture-in-picture; fullscreen");
+    // Locked-down embed: the talk plays right here and nowhere else.
+    // modestbranding shrinks the source's logo, rel=0 keeps any end
+    // screen on the same channel, iv_load_policy=3 hides annotations.
+    f.src = entry.stream + sep +
+      "autoplay=1&rel=0&playsinline=1&modestbranding=1&iv_load_policy=3";
+    // The sandbox is the real lock. With no allow-top-navigation the
+    // player cannot take over this page, and with no allow-popups its
+    // title and "watch on the source site" clicks go nowhere — no new
+    // tab, no trip to youtube.com. allow-scripts and allow-same-origin
+    // are what the player itself needs to run. Picture-in-picture is
+    // left out of "allow" on purpose: the video may not pop out of
+    // this page either. Fullscreen stays — it opens inside this page
+    // and closes straight back to the shelf.
+    f.setAttribute("sandbox", "allow-scripts allow-same-origin allow-presentation");
+    f.setAttribute("allow", "autoplay; encrypted-media; fullscreen");
     f.setAttribute("allowfullscreen", "");
+    // Deliberately no referrerpolicy="no-referrer" here: YouTube
+    // refuses to play an embed whose request carries no Referer
+    // (it answers with "Video player configuration error" 153).
     f.setAttribute("title", entry.title || "Video");
     playerStage.appendChild(f);
   }
