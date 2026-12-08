@@ -2,147 +2,675 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Dumplings — Out of the Box</title>
 <link rel="stylesheet" href="../../assets/shell.css">
 <style>
-  main {
-    max-width: 880px;
-    margin: 0 auto;
-    padding: 24px 16px 48px;
+  #stage {
+    position: fixed;
+    top: 56px; left: 0; right: 0; bottom: 0;
+    background: radial-gradient(circle at 50% 30%, #fff8ea 0%, #fdf0d5 55%, #f3dcae 100%);
+    overflow: hidden;
+  }
+  #stage canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none; /* finger drags squish the dumpling, never scroll the page */
+  }
+  #words {
+    position: absolute;
+    top: 10px; left: 0; right: 0;
     text-align: center;
+    pointer-events: none;
+    padding: 0 16px;
   }
-  h1 { font-size: 38px; color: #8a5a2b; margin: 8px 0 2px; }
-  p.hint { font-size: 20px; color: #5b4632; margin: 4px 0 22px; }
-
-  /* The steamer tray: a big round bamboo-look plate. */
-  .tray {
-    background: radial-gradient(circle at 50% 42%, #f3d9ae 0%, #e2b877 62%, #c99a54 100%);
-    border: 10px solid #a97a3f;
-    border-radius: 50%;
-    padding: 46px 30px;
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 10px;
-    box-shadow: 0 10px 28px rgba(90, 60, 20, .28);
+  #words h1 {
+    font-size: 34px;
+    color: #8a5a2b;
+    margin: 0 0 2px;
   }
-  @media (max-width: 560px) {
-    .tray { grid-template-columns: repeat(3, 1fr); border-radius: 36px; }
+  #words p {
+    font-size: 19px;
+    color: #5b4632;
+    margin: 0;
   }
-
-  .dumpling {
-    background: none;
+  #backBtn {
+    position: absolute;
+    left: 50%;
+    bottom: 22px;
+    transform: translateX(-50%);
+    font-size: 22px;
+    font-weight: 700;
+    color: #fff;
+    background: #8a5a2b;
     border: none;
-    padding: 4px;
+    border-radius: 999px;
+    padding: 14px 30px;
+    box-shadow: 0 4px 14px rgba(90, 60, 20, .35);
     cursor: pointer;
+    display: none;
     -webkit-tap-highlight-color: transparent;
   }
-  .dumpling svg {
-    width: 100%;
-    height: auto;
-    display: block;
-    filter: drop-shadow(0 4px 4px rgba(90, 60, 20, .25));
-    transform-origin: 50% 85%;
+  #backBtn.show { display: block; }
+  #backBtn:active { background: #6f4520; }
+  #nogl {
+    position: absolute;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    font-size: 20px;
+    color: #5b4632;
+    padding: 24px;
   }
-  /* The squish: squash down and wide, wobble, settle back. */
-  .dumpling.squishing svg { animation: squish .45s ease-out; }
-  @keyframes squish {
-    0%   { transform: scale(1, 1); }
-    30%  { transform: scale(1.22, .62) rotate(-2deg); }
-    55%  { transform: scale(.92, 1.12) rotate(1.5deg); }
-    75%  { transform: scale(1.05, .95); }
-    100% { transform: scale(1, 1); }
-  }
-  .dumpling:focus-visible { outline: 4px solid #8a5a2b; border-radius: 20px; }
 </style>
 </head>
 <body>
 
-<main>
-  <h1>🥟 Dumplings</h1>
-  <p class="hint">Tap a dumpling. It squishes, and it squeaks.<br>That's the whole game, and it never runs out.</p>
-
-  <div class="tray" id="tray" role="group" aria-label="A tray of dumplings"></div>
-</main>
+<div id="stage">
+  <div id="words">
+    <h1>🥟 Dumplings</h1>
+    <p id="hint">Tap a dumpling. It opens up, and then it is yours to squish.</p>
+  </div>
+  <button id="backBtn" type="button">All done — back to the tray</button>
+  <div id="nogl"><p>Oh no, the dumplings could not wake up on this screen.<br>Try opening the page again.</p></div>
+</div>
 
 <script src="../../assets/homebar.js"></script>
+<script src="three.min.js"></script>
 <script>
-  // Every dumpling is on the tray from the first moment the page opens.
-  // There is nothing to unlock, collect, win, or finish: tap, squish, squeak.
-  // Nothing is counted and nothing is saved.
+  // Dumplings, in 3D. A steamer tray of dumplings, every one of them on
+  // the tray from the first moment the page opens. They are all just
+  // dumplings: no rares, no unlocks, no collecting, no scores, no timers,
+  // and nothing is saved between visits. Tap one and it comes forward and
+  // opens up; then squish it, stretch it, poke it — it is clay, and it
+  // always wobbles back. That is the whole game, and it never runs out.
 
-  var COLORS = [
-    "#fff3d6", "#ffe3ec", "#e2f4d8", "#dcecff",
-    "#fff3d6", "#fdeeda", "#e9e2ff", "#ffe9c9",
-    "#e2f4d8", "#ffe3ec", "#dcecff", "#fff3d6"
-  ];
+  (function () {
+    "use strict";
 
-  // One dumpling shape, drawn as SVG: a plump half-moon body with pleats.
-  function dumplingSVG(color, face) {
-    return '' +
-    '<svg viewBox="0 0 120 90" aria-hidden="true">' +
-      '<path d="M10 72 Q6 40 34 30 Q44 12 60 14 Q76 12 86 30 Q114 40 110 72 Q111 80 60 80 Q9 80 10 72 Z" fill="' + color + '" stroke="#d9b98a" stroke-width="3"/>' +
-      '<path d="M38 28 Q46 20 54 27" fill="none" stroke="#d9b98a" stroke-width="3" stroke-linecap="round"/>' +
-      '<path d="M56 24 Q62 16 68 24" fill="none" stroke="#d9b98a" stroke-width="3" stroke-linecap="round"/>' +
-      '<path d="M72 28 Q80 21 86 30" fill="none" stroke="#d9b98a" stroke-width="3" stroke-linecap="round"/>' +
-      (face ?
-        '<circle cx="46" cy="54" r="3.4" fill="#5b4632"/>' +
-        '<circle cx="74" cy="54" r="3.4" fill="#5b4632"/>' +
-        '<path d="M53 63 Q60 68 67 63" fill="none" stroke="#5b4632" stroke-width="3" stroke-linecap="round"/>' +
-        '<circle cx="36" cy="62" r="5" fill="#f6b8c1" opacity=".8"/>' +
-        '<circle cx="84" cy="62" r="5" fill="#f6b8c1" opacity=".8"/>' : '') +
-    '</svg>';
-  }
+    var stage = document.getElementById("stage");
+    var hint = document.getElementById("hint");
+    var backBtn = document.getElementById("backBtn");
 
-  var tray = document.getElementById("tray");
-  var audio = null;
+    if (!window.THREE) {
+      document.getElementById("nogl").style.display = "flex";
+      return;
+    }
 
-  function squeak(pitch) {
-    // A tiny squeak made with WebAudio — no audio files needed.
-    // A short sine chirp that bends up, with a soft wobble, like a
-    // squeeze toy. Each dumpling gets its own pitch.
+    // ---------- tiny deterministic random (same tray every visit) ----------
+    function mulberry32(seed) {
+      var a = seed >>> 0;
+      return function () {
+        a |= 0; a = (a + 0x6D2B79F5) | 0;
+        var t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    // ---------- sound: a WebAudio squeak, no audio files ----------
+    var audio = null;
+    function squeak(pitch, vol) {
+      try {
+        if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+        if (audio.state === "suspended") audio.resume();
+        var t = audio.currentTime;
+        var osc = audio.createOscillator();
+        var gain = audio.createGain();
+        var wobble = audio.createOscillator();
+        var wobbleGain = audio.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(pitch * 0.82, t);
+        osc.frequency.exponentialRampToValueAtTime(pitch * 1.25, t + 0.09);
+        osc.frequency.exponentialRampToValueAtTime(pitch * 0.95, t + 0.22);
+        wobble.type = "sine";
+        wobble.frequency.value = 28;
+        wobbleGain.gain.value = pitch * 0.06;
+        wobble.connect(wobbleGain);
+        wobbleGain.connect(osc.frequency);
+        gain.gain.setValueAtTime(0.0001, t);
+        gain.gain.exponentialRampToValueAtTime(vol || 0.22, t + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.26);
+        osc.connect(gain);
+        gain.connect(audio.destination);
+        osc.start(t); wobble.start(t);
+        osc.stop(t + 0.3); wobble.stop(t + 0.3);
+      } catch (e) { /* no sound is fine too */ }
+    }
+
+    // ---------- renderer / scene / camera ----------
+    var renderer;
     try {
-      if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
-      if (audio.state === "suspended") audio.resume();
-      var t = audio.currentTime;
-      var osc = audio.createOscillator();
-      var gain = audio.createGain();
-      var wobble = audio.createOscillator();
-      var wobbleGain = audio.createGain();
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(pitch * 0.82, t);
-      osc.frequency.exponentialRampToValueAtTime(pitch * 1.25, t + 0.09);
-      osc.frequency.exponentialRampToValueAtTime(pitch * 0.95, t + 0.22);
-      wobble.type = "sine";
-      wobble.frequency.value = 28;
-      wobbleGain.gain.value = pitch * 0.06;
-      wobble.connect(wobbleGain);
-      wobbleGain.connect(osc.frequency);
-      gain.gain.setValueAtTime(0.0001, t);
-      gain.gain.exponentialRampToValueAtTime(0.22, t + 0.03);
-      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.26);
-      osc.connect(gain);
-      gain.connect(audio.destination);
-      osc.start(t); wobble.start(t);
-      osc.stop(t + 0.3); wobble.stop(t + 0.3);
-    } catch (e) { /* no sound is fine too */ }
-  }
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    } catch (e) {
+      document.getElementById("nogl").style.display = "flex";
+      return;
+    }
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+    stage.insertBefore(renderer.domElement, stage.firstChild);
 
-  COLORS.forEach(function (color, i) {
-    var b = document.createElement("button");
-    b.className = "dumpling";
-    b.type = "button";
-    b.setAttribute("aria-label", "Squish dumpling " + (i + 1));
-    b.innerHTML = dumplingSVG(color, i % 3 === 0);
-    var pitch = 520 + (i * 47) % 380; // each dumpling squeaks a little differently
-    b.addEventListener("click", function () {
-      b.classList.remove("squishing");
-      void b.offsetWidth; // restart the animation even on fast repeat taps
-      b.classList.add("squishing");
-      squeak(pitch);
+    var scene = new THREE.Scene();
+    var camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
+    var CAM_TRAY = { pos: new THREE.Vector3(0, 3.6, 5.4), look: new THREE.Vector3(0, 0.1, 0) };
+    var CAM_PLAY = { pos: new THREE.Vector3(0, 1.8, 4.4), look: new THREE.Vector3(0, 1.0, 0.4) };
+    camera.position.copy(CAM_TRAY.pos);
+    var camLook = CAM_TRAY.look.clone();
+    camera.lookAt(camLook);
+
+    scene.add(new THREE.HemisphereLight(0xfff4e0, 0x8a6a45, 0.95));
+    var sun = new THREE.DirectionalLight(0xffffff, 1.5);
+    sun.position.set(4, 7, 5);
+    scene.add(sun);
+    var fill = new THREE.DirectionalLight(0xffe8c8, 0.45);
+    fill.position.set(-5, 3, -2);
+    scene.add(fill);
+
+    function resize() {
+      var w = stage.clientWidth, h = stage.clientHeight;
+      if (!w || !h) return;
+      renderer.setSize(w, h);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    }
+    window.addEventListener("resize", resize);
+
+    // ---------- the table shadow and the steamer plate ----------
+    var shadow = new THREE.Mesh(
+      new THREE.CircleGeometry(3.1, 36),
+      new THREE.MeshBasicMaterial({ color: 0x6b4a1f, transparent: true, opacity: 0.14 })
+    );
+    shadow.rotation.x = -Math.PI / 2;
+    shadow.position.y = -0.10;
+    scene.add(shadow);
+
+    var plate = new THREE.Group();
+    var plateBase = new THREE.Mesh(
+      new THREE.CylinderGeometry(2.55, 2.2, 0.18, 40),
+      new THREE.MeshStandardMaterial({ color: 0xc99a54, roughness: 0.85 })
+    );
+    plateBase.position.y = -0.02;
+    plate.add(plateBase);
+    var plateTop = new THREE.Mesh(
+      new THREE.CylinderGeometry(2.38, 2.38, 0.06, 40),
+      new THREE.MeshStandardMaterial({ color: 0xe8c07a, roughness: 0.9 })
+    );
+    plateTop.position.y = 0.09;
+    plate.add(plateTop);
+    scene.add(plate);
+    var PLATE_TOP = 0.12;
+
+    // ---------- dumpling building ----------
+    // One unit dumpling body: a sphere plumped into a dumpling shape —
+    // squashed flat-ish underneath, pinched in toward the crest on top.
+    function shapeBody(geo, squashY, pinch) {
+      var pos = geo.attributes.position;
+      var v = new THREE.Vector3();
+      for (var i = 0; i < pos.count; i++) {
+        v.fromBufferAttribute(pos, i);
+        var y0 = v.y;
+        v.y = y0 * squashY;
+        if (y0 > 0) {
+          var f = 1 - pinch * y0 * y0;
+          v.x *= f;
+          v.z *= f * 0.92;
+        }
+        if (v.y < -0.60) v.y = -0.60 + (v.y + 0.60) * 0.3; // soft flat bottom
+        pos.setXYZ(i, v.x, v.y, v.z);
+      }
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    var trayBodyGeo = shapeBody(new THREE.SphereGeometry(1, 18, 12), 0.78, 0.38);
+    var foldGeo = new THREE.SphereGeometry(0.17, 10, 8);
+
+    var TINTS = [
+      "#fff3d6", "#ffe3ec", "#e2f4d8", "#dcecff",
+      "#fff3d6", "#fdeeda", "#e9e2ff", "#ffe9c9",
+      "#e2f4d8", "#ffe3ec", "#dcecff"
+    ];
+
+    function buildDumpling(i, rng) {
+      var tint = new THREE.Color(TINTS[i % TINTS.length]);
+      var bodyMat = new THREE.MeshStandardMaterial({ color: tint, roughness: 0.55 });
+      var foldMat = new THREE.MeshStandardMaterial({
+        color: tint.clone().offsetHSL(0, 0.03, -0.06), roughness: 0.6
+      });
+
+      var group = new THREE.Group();          // sits on the plate, moves as one
+      var squashGroup = new THREE.Group();    // clay squash/stretch lives here
+      group.add(squashGroup);
+
+      var body = new THREE.Mesh(trayBodyGeo, bodyMat);
+      body.position.y = 0.64;
+      body.userData.dumplingIndex = i;
+      squashGroup.add(body);
+
+      // The pleated crest: a ring of little dough folds standing on top,
+      // leaning in together while the dumpling is closed.
+      var foldsGroup = new THREE.Group();
+      foldsGroup.position.y = 0.64;
+      squashGroup.add(foldsGroup);
+      var pleats = 5 + Math.floor(rng() * 4); // 5..8
+      var tilts = [];
+      for (var k = 0; k < pleats; k++) {
+        var a = (k / pleats) * Math.PI * 2 + rng() * 0.3;
+        var anchor = new THREE.Group();
+        anchor.position.set(Math.cos(a) * 0.34, 0.58, Math.sin(a) * 0.34);
+        // aim the anchor's +Z at the dumpling's axis, so the tilt group's
+        // rotation.x leans the fold in toward the middle (closed) or out
+        // away from it (open)
+        anchor.rotation.y = Math.atan2(-Math.cos(a), -Math.sin(a));
+        var tilt = new THREE.Group();
+        var fold = new THREE.Mesh(foldGeo, foldMat);
+        fold.scale.set(1, 1.55, 0.55);
+        fold.position.y = 0.24;
+        fold.userData.dumplingIndex = i;
+        tilt.add(fold);
+        tilt.rotation.y = (k % 2 === 0 ? 1 : -1) * 0.16; // pleats overlap a little
+        anchor.add(tilt);
+        foldsGroup.add(anchor);
+        tilts.push({ tilt: tilt, variance: (rng() - 0.5) * 0.14 });
+      }
+
+      var d = {
+        index: i,
+        group: group,
+        squashGroup: squashGroup,
+        body: body,
+        foldsGroup: foldsGroup,
+        tilts: tilts,
+        pleats: pleats,
+        pitch: 520 + (i * 47) % 380,
+        home: {
+          pos: group.position.clone(),
+          scale: 1,
+          quat: group.quaternion.clone()
+        },
+        openAmount: 0,
+        deform: null
+      };
+      return d;
+    }
+
+    // Tray layout: one in the middle, a ring of ten around it.
+    var dumplings = [];
+    var spots = [{ x: 0, z: 0.15 }];
+    for (var s = 0; s < 10; s++) {
+      var ang = (s / 10) * Math.PI * 2 + 0.31;
+      spots.push({ x: Math.cos(ang) * 1.52, z: Math.sin(ang) * 1.52 });
+    }
+    spots.forEach(function (spot, i) {
+      var rng = mulberry32(1234 + i * 777);
+      var d = buildDumpling(i, rng);
+      var sc = 0.47 * (0.9 + rng() * 0.22);
+      d.group.position.set(spot.x, PLATE_TOP, spot.z);
+      d.group.scale.setScalar(sc);
+      d.group.rotation.y = rng() * Math.PI * 2;
+      d.group.rotation.z = (rng() - 0.5) * 0.1;
+      d.home.pos.copy(d.group.position);
+      d.home.scale = sc;
+      d.home.quat.copy(d.group.quaternion);
+      scene.add(d.group);
+      dumplings.push(d);
     });
-    tray.appendChild(b);
-  });
+
+    function applyOpen(d) {
+      // ease the crest: closed folds lean in, open folds flop outward
+      var o = d.openAmount;
+      var e = 1 - Math.pow(1 - o, 3);
+      for (var k = 0; k < d.tilts.length; k++) {
+        var t = d.tilts[k];
+        var closed = 0.92 + t.variance;
+        var open = -0.58 + t.variance * 0.5;
+        t.tilt.rotation.x = closed + (open - closed) * e;
+      }
+    }
+    dumplings.forEach(applyOpen);
+
+    // ---------- clay deformation (active dumpling only) ----------
+    // Per-vertex offsets from the body's resting shape, each with its own
+    // spring, so a poke dents the dough right there and the whole dumpling
+    // jiggles and overshoots on its way back — like clay, not like a balloon.
+    function makeDeform(body) {
+      var geo = body.geometry;
+      var count = geo.attributes.position.count;
+      return {
+        orig: new Float32Array(geo.attributes.position.array),
+        normals: new Float32Array(geo.attributes.normal.array),
+        disp: new Float32Array(count * 3),
+        vel: new Float32Array(count * 3),
+        count: count
+      };
+    }
+
+    // Global squash springs: vertical squash, sideways bulge, lean.
+    var squash = {
+      sy: { v: 1, vel: 0, target: 1 },
+      sxz: { v: 1, vel: 0, target: 1 },
+      shear: { v: 0, vel: 0, target: 0 }
+    };
+    function springStep(p, dt, stiff, damp) {
+      var f = (p.target - p.v) * stiff - p.vel * damp;
+      p.vel += f * dt;
+      p.v += p.vel * dt;
+    }
+
+    var press = {
+      down: false,
+      depth: 0,               // 0..1, ramps while the finger holds
+      point: new THREE.Vector3(),
+      normal: new THREE.Vector3(0, 1, 0),
+      startX: 0, startY: 0,
+      lastSqueakAt: 0,
+      dragDist: 0
+    };
+
+    function exciteJiggle(d, center, dir, strength, radius) {
+      var def = d.deform;
+      if (!def) return;
+      for (var i = 0; i < def.count; i++) {
+        var ox = def.orig[i * 3], oy = def.orig[i * 3 + 1], oz = def.orig[i * 3 + 2];
+        var dx = ox - center.x, dy = oy - center.y, dz = oz - center.z;
+        var dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        var w = Math.max(0, 1 - dist / radius);
+        w = w * w * (3 - 2 * w);
+        if (w <= 0) continue;
+        def.vel[i * 3] += dir.x * strength * w;
+        def.vel[i * 3 + 1] += dir.y * strength * w;
+        def.vel[i * 3 + 2] += dir.z * strength * w;
+      }
+    }
+
+    function updateDeform(d, dt) {
+      var def = d.deform;
+      if (!def) return;
+      var pos = d.body.geometry.attributes.position;
+      var arr = pos.array;
+      var K = 120, C = 9; // per-vertex spring stiffness / damping
+      var i, ix;
+      for (i = 0; i < def.count * 3; i++) {
+        var f = -K * def.disp[i] - C * def.vel[i];
+        def.vel[i] += f * dt;
+        def.disp[i] += def.vel[i] * dt;
+      }
+      // the dent: dough pushed in where the finger presses
+      var dentDepth = 0.30 * press.depth;
+      var dentR = 0.62;
+      for (i = 0; i < def.count; i++) {
+        ix = i * 3;
+        var ox = def.orig[ix], oy = def.orig[ix + 1], oz = def.orig[ix + 2];
+        var dx = ox - press.point.x, dy = oy - press.point.y, dz = oz - press.point.z;
+        var dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        var w = 0;
+        if (press.down && dist < dentR) {
+          var u = Math.max(0, 1 - dist / dentR);
+          w = u * u * (3 - 2 * u);
+        }
+        arr[ix]     = ox + def.disp[ix]     - def.normals[ix]     * w * dentDepth;
+        arr[ix + 1] = oy + def.disp[ix + 1] - def.normals[ix + 1] * w * dentDepth;
+        arr[ix + 2] = oz + def.disp[ix + 2] - def.normals[ix + 2] * w * dentDepth;
+      }
+      pos.needsUpdate = true;
+      d.body.geometry.computeVertexNormals();
+    }
+
+    // ---------- picking, opening, going back ----------
+    var mode = "tray"; // tray | toPlay | play | toTray
+    var active = null;
+    var tweens = [];
+
+    function tween(dur, update, done) {
+      tweens.push({ t: 0, dur: dur, update: update, done: done });
+    }
+    function stepTweens(dt) {
+      for (var i = tweens.length - 1; i >= 0; i--) {
+        var tw = tweens[i];
+        tw.t += dt;
+        var k = Math.min(1, tw.t / tw.dur);
+        tw.update(k);
+        if (k >= 1) {
+          tweens.splice(i, 1);
+          if (tw.done) tw.done();
+        }
+      }
+    }
+    function easeInOut(k) { return k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; }
+    function easeOut(k) { return 1 - Math.pow(1 - k, 3); }
+
+    var camFrom = { pos: new THREE.Vector3(), look: new THREE.Vector3() };
+    var camTo = { pos: new THREE.Vector3(), look: new THREE.Vector3() };
+    function flyCamera(to, dur) {
+      camFrom.pos.copy(camera.position);
+      camFrom.look.copy(camLook);
+      camTo.pos.copy(to.pos);
+      camTo.look.copy(to.look);
+      tween(dur, function (k) {
+        var e = easeInOut(k);
+        camera.position.lerpVectors(camFrom.pos, camTo.pos, e);
+        camLook.lerpVectors(camFrom.look, camTo.look, e);
+        camera.lookAt(camLook);
+      });
+    }
+
+    var PLAY_POS = new THREE.Vector3(0, PLATE_TOP, 0.55);
+    var PLAY_SCALE = 1.32;
+
+    function pickDumpling(d) {
+      if (mode !== "tray") return;
+      mode = "toPlay";
+      active = d;
+      squeak(d.pitch, 0.15);
+
+      // swap the shared low-poly tray body for this dumpling's own
+      // higher-detail body, the one the clay deformation pushes around
+      var hiGeo = shapeBody(new THREE.SphereGeometry(1, 44, 30), 0.78, 0.38);
+      d.body.geometry = hiGeo;
+      d.body.material.side = THREE.DoubleSide;
+      hiGeo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0), 3);
+      d.deform = makeDeform(d.body);
+
+      var fromPos = d.group.position.clone();
+      var fromScale = d.group.scale.x;
+      var fromQuat = d.group.quaternion.clone();
+      var toQuat = new THREE.Quaternion(); // upright, facing front
+      flyCamera(CAM_PLAY, 0.7);
+      tween(0.7, function (k) {
+        var e = easeInOut(k);
+        d.group.position.lerpVectors(fromPos, PLAY_POS, e);
+        var sc = fromScale + (PLAY_SCALE - fromScale) * e;
+        d.group.scale.setScalar(sc);
+        d.group.quaternion.slerpQuaternions(fromQuat, toQuat, e);
+      }, function () { mode = "play"; });
+      // the crest opens a breath after it starts coming forward
+      tween(0.9, function (k) {
+        d.openAmount = easeOut(Math.max(0, (k - 0.18) / 0.82));
+        applyOpen(d);
+      });
+      hint.textContent = "Squish it! Stretch it! Poke it! It loves that.";
+      backBtn.classList.add("show");
+    }
+
+    function backToTray() {
+      if (mode !== "play" || !active) return;
+      mode = "toTray";
+      var d = active;
+      endPress(true);
+      var fromPos = d.group.position.clone();
+      var fromScale = d.group.scale.x;
+      var fromQuat = d.group.quaternion.clone();
+      flyCamera(CAM_TRAY, 0.7);
+      tween(0.55, function (k) {
+        d.openAmount = 1 - easeInOut(k);
+        applyOpen(d);
+      });
+      tween(0.7, function (k) {
+        var e = easeInOut(k);
+        d.group.position.lerpVectors(fromPos, d.home.pos, e);
+        var sc = fromScale + (d.home.scale - fromScale) * e;
+        d.group.scale.setScalar(sc);
+        d.group.quaternion.slerpQuaternions(fromQuat, d.home.quat, e);
+      }, function () {
+        // hand the shared tray body back and forget the clay
+        d.body.geometry.dispose();
+        d.body.geometry = trayBodyGeo;
+        d.body.material.side = THREE.FrontSide;
+        d.deform = null;
+        d.squashGroup.scale.set(1, 1, 1);
+        d.squashGroup.rotation.set(0, 0, 0);
+        active = null;
+        mode = "tray";
+      });
+      hint.textContent = "Tap a dumpling. It opens up, and then it is yours to squish.";
+      backBtn.classList.remove("show");
+    }
+    backBtn.addEventListener("click", backToTray);
+
+    // ---------- touch / pointer play ----------
+    var raycaster = new THREE.Raycaster();
+    var ndc = new THREE.Vector2();
+    var hitPoint = new THREE.Vector3();
+
+    function setNDC(ev) {
+      var r = renderer.domElement.getBoundingClientRect();
+      ndc.x = ((ev.clientX - r.left) / r.width) * 2 - 1;
+      ndc.y = -((ev.clientY - r.top) / r.height) * 2 + 1;
+    }
+
+    function localPressFromRay(d) {
+      // Where does the finger's ray touch the active dumpling, in the
+      // body's own coordinates? Reuse the last raycast when we have one;
+      // otherwise aim at the point of the body nearest the ray.
+      raycaster.setFromCamera(ndc, camera);
+      var hits = raycaster.intersectObject(d.body, false);
+      if (hits.length) {
+        hitPoint.copy(hits[0].point);
+      } else {
+        var center = new THREE.Vector3();
+        d.body.getWorldPosition(center);
+        var toCenter = center.clone().sub(raycaster.ray.origin);
+        var along = toCenter.dot(raycaster.ray.direction);
+        hitPoint.copy(raycaster.ray.origin).addScaledVector(raycaster.ray.direction, Math.max(along, 0));
+      }
+      var local = d.body.worldToLocal(hitPoint.clone());
+      press.point.copy(local); // geometry space: where the resting dough sits
+      // press direction: from the body centre out to the touch point —
+      // close enough to the surface normal for a dent
+      press.normal.copy(press.point).normalize();
+      if (press.normal.lengthSq() < 0.01) press.normal.set(0, 1, 0);
+    }
+
+    var cvs = renderer.domElement;
+    cvs.addEventListener("pointerdown", function (ev) {
+      ev.preventDefault();
+      setNDC(ev);
+      raycaster.setFromCamera(ndc, camera);
+      if (mode === "tray") {
+        var meshes = [];
+        dumplings.forEach(function (d) { meshes.push(d.body); d.foldsGroup.children.forEach(function (a) { a.children.forEach(function (t) { t.children.forEach(function (f) { meshes.push(f); }); }); }); });
+        var hits = raycaster.intersectObjects(meshes, false);
+        if (hits.length) {
+          pickDumpling(dumplings[hits[0].object.userData.dumplingIndex]);
+        }
+        return;
+      }
+      if (mode === "play" && active) {
+        var hits2 = raycaster.intersectObject(active.body, false);
+        if (hits2.length) {
+          press.down = true;
+          press.depth = 0;
+          press.startX = ev.clientX;
+          press.startY = ev.clientY;
+          press.dragDist = 0;
+          try { cvs.setPointerCapture(ev.pointerId); } catch (e) {}
+          localPressFromRay(active);
+          exciteJiggle(active, press.point, press.normal.clone().multiplyScalar(-1), 1.4, 0.9);
+          squeak(active.pitch, 0.2);
+          press.lastSqueakAt = performance.now();
+        }
+      }
+    });
+
+    cvs.addEventListener("pointermove", function (ev) {
+      if (!press.down || mode !== "play" || !active) return;
+      ev.preventDefault();
+      setNDC(ev);
+      var dx = ev.clientX - press.startX;
+      var dy = ev.clientY - press.startY;
+      press.dragDist += Math.abs(ev.movementX || 0) + Math.abs(ev.movementY || 0);
+      // drag down (or hold in) squashes; pull up stretches; sideways leans
+      squash.sy.target = clamp(1 - dy * 0.0016 - press.depth * 0.22, 0.45, 1.45);
+      squash.sxz.target = clamp(1 + dy * 0.0009 + press.depth * 0.16, 0.8, 1.35);
+      squash.shear.target = clamp(dx * 0.0011, -0.35, 0.35);
+      localPressFromRay(active);
+      if (press.dragDist > 110 && performance.now() - press.lastSqueakAt > 180) {
+        press.dragDist = 0;
+        press.lastSqueakAt = performance.now();
+        squeak(active.pitch * (0.9 + Math.random() * 0.25), 0.13);
+      }
+    });
+
+    function endPress(silent) {
+      if (!press.down) { press.depth = 0; return; }
+      press.down = false;
+      press.depth = 0;
+      squash.sy.target = 1;
+      squash.sxz.target = 1;
+      squash.shear.target = 0;
+      if (active && active.deform && !silent) {
+        // let go: the dough boings back out
+        exciteJiggle(active, press.point, press.normal.clone(), 2.2, 1.1);
+        squeak(active.pitch * 0.62, 0.16);
+      }
+    }
+    cvs.addEventListener("pointerup", function () { endPress(false); });
+    cvs.addEventListener("pointercancel", function () { endPress(false); });
+
+    function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+
+    // ---------- the loop ----------
+    var clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      var dt = Math.min(clock.getDelta(), 0.033);
+      if (dt <= 0) dt = 0.016;
+      stepTweens(dt);
+
+      if (press.down) press.depth = Math.min(1, press.depth + dt * 4);
+      springStep(squash.sy, dt, 120, 10.5);
+      springStep(squash.sxz, dt, 120, 10.5);
+      springStep(squash.shear, dt, 120, 10.5);
+
+      if (active) {
+        active.squashGroup.scale.set(squash.sxz.v, squash.sy.v, squash.sxz.v);
+        active.squashGroup.rotation.z = -squash.shear.v * 0.45;
+        active.squashGroup.rotation.x = squash.shear.v * 0.1;
+        if (active.deform) updateDeform(active, dt);
+      }
+      renderer.render(scene, camera);
+    }
+    resize();
+    animate();
+
+    // A small handle so the page can be checked from outside: did the
+    // scene build, how many dumplings are on the tray, what mode are we in.
+    window.DumplingScene = {
+      version: "3d-1",
+      THREE: THREE,
+      scene: scene,
+      camera: camera,
+      dumplings: dumplings,
+      pick: pickDumpling,
+      back: backToTray,
+      press: press,
+      squash: squash,
+      getMode: function () { return mode; },
+      getActive: function () { return active; }
+    };
+  })();
 </script>
 
 </body>
