@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Playing — Retro Games</title>
+<style>
+  html, body {
+    margin: 0; padding: 0; height: 100%;
+    background: #000; overflow: hidden;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  #game { width: 100%; height: 100%; }
+  #game ruffle-player, #game canvas { width: 100%; height: 100%; }
+  #msg {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    color: #ffe1a8; font-size: 20px; text-align: center; padding: 20px;
+  }
+</style>
+</head>
+<body>
+<div id="msg">Loading your game…</div>
+<div id="game"></div>
+
+<script>
+  // Player frame for the Retro Games shelf. Two modes, chosen by the
+  // address: ?mode=emu&core=nes&url=... runs EmulatorJS;
+  // ?mode=flash&url=... runs Ruffle. Everything loads from files in
+  // this folder — no network requests leave the box.
+  (function () {
+    var q = new URLSearchParams(location.search);
+    var mode = q.get("mode");
+    var url = q.get("url");
+    var name = q.get("name") || "game";
+    var msg = document.getElementById("msg");
+
+    function fail(text) { msg.textContent = text; msg.style.display = "flex"; }
+    window.addEventListener("error", function (e) {
+      if (msg.style.display !== "none") {
+        msg.textContent = "Hmm, that game couldn't start. Pick another one!";
+      }
+    });
+
+    if (!url) { fail("No game was picked. Pick another one!"); return; }
+
+    if (mode === "flash") {
+      window.RufflePlayer = window.RufflePlayer || {};
+      window.RufflePlayer.config = {
+        autoplay: "on",
+        unmuteOverlay: "hidden",
+        backgroundColor: "#000000",
+        letterbox: "on"
+      };
+      var s = document.createElement("script");
+      s.src = "ruffle/ruffle.js";
+      s.onload = function () {
+        try {
+          var player = window.RufflePlayer.newest().createPlayer();
+          document.getElementById("game").appendChild(player);
+          player.load({ url: url }).then(function () {
+            msg.style.display = "none";
+          }, function () {
+            fail("That Flash game couldn't start. Pick another one!");
+          });
+        } catch (err) {
+          fail("That Flash game couldn't start. Pick another one!");
+        }
+      };
+      s.onerror = function () { fail("The Flash player couldn't load."); };
+      document.body.appendChild(s);
+    } else {
+      var core = q.get("core") || "nes";
+      window.EJS_player = "#game";
+      window.EJS_core = core;
+      window.EJS_gameUrl = url;
+      window.EJS_gameName = name;
+      window.EJS_startOnLoaded = true;
+      window.EJS_color = "#8a5a2b";
+      window.EJS_ready = function () { msg.style.display = "none"; };
+      var l = document.createElement("script");
+      l.src = "data/loader.js";
+      l.onerror = function () { fail("The game player couldn't load."); };
+      document.body.appendChild(l);
+      // If the emulator UI appears, the loading note can go away even
+      // before the game itself starts.
+      var watch = setInterval(function () {
+        if (document.querySelector("#game .ejs--parent, #game canvas")) {
+          msg.style.display = "none";
+          clearInterval(watch);
+        }
+      }, 500);
+      setTimeout(function () { clearInterval(watch); }, 30000);
+    }
+  })();
+</script>
+
+</body>
+</html>

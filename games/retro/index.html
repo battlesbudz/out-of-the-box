@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Retro Games — Out of the Box</title>
+<link rel="stylesheet" href="../../assets/shell.css">
+<style>
+  main {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 18px 16px 48px;
+  }
+  h1 {
+    text-align: center;
+    font-size: 40px;
+    color: #8a5a2b;
+    margin: 10px 0 4px;
+  }
+  .intro {
+    text-align: center;
+    font-size: 19px;
+    color: #5b4632;
+    margin: 0 0 8px;
+  }
+  /* Player */
+  #player-box {
+    margin: 18px 0 6px;
+    background: #2b2118;
+    border-radius: 22px;
+    padding: 12px;
+    box-shadow: 0 4px 14px rgba(90, 60, 20, .35);
+  }
+  #player-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 2px 4px 10px;
+  }
+  #player-title {
+    color: #ffe1a8;
+    font-size: 22px;
+    font-weight: 700;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  #player-stop {
+    flex: none;
+    font-size: 18px;
+    font-weight: 700;
+    border: none;
+    border-radius: 999px;
+    padding: 10px 18px;
+    background: #ffe1a8;
+    color: #2b2118;
+    cursor: pointer;
+  }
+  #player-frame-wrap {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    background: #000;
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  #player-frame {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+  }
+  /* Shelves */
+  section h2 {
+    font-size: 30px;
+    margin: 30px 0 12px;
+    color: #5b4632;
+  }
+  .games {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 14px;
+  }
+  .game {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 120px;
+    padding: 16px 10px;
+    border: none;
+    border-radius: 22px;
+    background: #ffe1a8;
+    color: #2b2118;
+    font-family: inherit;
+    text-align: center;
+    cursor: pointer;
+    box-shadow: 0 3px 8px rgba(90, 60, 20, .18);
+  }
+  .game:active { transform: scale(.97); }
+  .game .icon { font-size: 42px; line-height: 1.1; }
+  .game .name { font-size: 21px; font-weight: 700; }
+  .game .sub  { font-size: 14px; color: rgba(43,33,24,.72); }
+  .shelf-note {
+    font-size: 17px;
+    color: #5b4632;
+    background: #fff;
+    border: 3px dashed #c89b62;
+    border-radius: 18px;
+    padding: 16px 18px;
+    margin: 0;
+  }
+  /* Add your own */
+  #own-card {
+    margin-top: 30px;
+    background: #bfe3ff;
+    border-radius: 22px;
+    padding: 22px 18px;
+    text-align: center;
+    box-shadow: 0 3px 8px rgba(90, 60, 20, .18);
+  }
+  #own-card h2 { margin: 0 0 6px; font-size: 30px; color: #2b2118; }
+  #own-card p { font-size: 17px; color: #33506b; margin: 4px 0 14px; }
+  #own-pick {
+    display: inline-block;
+    font-size: 23px;
+    font-weight: 700;
+    background: #8a5a2b;
+    color: #fff;
+    border-radius: 999px;
+    padding: 16px 30px;
+    cursor: pointer;
+  }
+  #own-pick:active { background: #6f4520; }
+  #own-file { display: none; }
+  #own-zip-systems { margin-top: 16px; }
+  #own-zip-systems p { font-weight: 700; color: #2b2118; }
+  #own-zip-systems .games { max-width: 640px; margin: 0 auto; }
+  footer {
+    text-align: center;
+    color: #8b765e;
+    font-size: 15px;
+    padding: 26px 16px 0;
+  }
+</style>
+</head>
+<body>
+
+<main>
+  <h1>🕹️ Retro Games</h1>
+  <p class="intro">Old games from a long time ago. Pick one and play!</p>
+
+  <div id="player-box" hidden>
+    <div id="player-bar">
+      <span id="player-title">Game</span>
+      <button id="player-stop" type="button">✖ Pick another game</button>
+    </div>
+    <div id="player-frame-wrap">
+      <iframe id="player-frame" title="Game player" allow="autoplay; gamepad; fullscreen" allowfullscreen></iframe>
+    </div>
+  </div>
+
+  <section aria-labelledby="h-flash">
+    <h2 id="h-flash">⚡ Flash Games</h2>
+    <p class="shelf-note">No Flash games in the box yet. If you have a Flash game file
+    (it ends in <b>.swf</b>), add it with “Add your own game” below and it plays right here.</p>
+  </section>
+
+  <section aria-labelledby="h-nes">
+    <h2 id="h-nes">🎮 Nintendo (NES)</h2>
+    <div class="games">
+      <button class="game" type="button" data-sys="nes" data-url="roms/nes/2048.nes" data-name="2048">
+        <span class="icon">🔠</span><span class="name">2048</span>
+        <span class="sub">Slide the number tiles together</span>
+      </button>
+      <button class="game" type="button" data-sys="nes" data-url="roms/nes/alter-ego.nes" data-name="Alter Ego">
+        <span class="icon">👥</span><span class="name">Alter Ego</span>
+        <span class="sub">Two of you, one puzzle</span>
+      </button>
+      <button class="game" type="button" data-sys="nes" data-url="roms/nes/nova-the-squirrel.nes" data-name="Nova the Squirrel">
+        <span class="icon">🐿️</span><span class="name">Nova the Squirrel</span>
+        <span class="sub">A big adventure with copying powers</span>
+      </button>
+      <button class="game" type="button" data-sys="nes" data-url="roms/nes/spacegulls.nes" data-name="Spacegulls">
+        <span class="icon">🕊️</span><span class="name">Spacegulls</span>
+        <span class="sub">Tiny birds, tiny race</span>
+      </button>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-snes">
+    <h2 id="h-snes">🕹️ Super Nintendo (SNES)</h2>
+    <div class="games">
+      <button class="game" type="button" data-sys="snes" data-url="roms/snes/super-boss-gaiden.sfc" data-name="Super Boss Gaiden">
+        <span class="icon">👔</span><span class="name">Super Boss Gaiden</span>
+        <span class="sub">A silly boss-fight adventure</span>
+      </button>
+      <button class="game" type="button" data-sys="snes" data-url="roms/snes/n-warp-daisakusen.sfc" data-name="N-Warp Daisakusen">
+        <span class="icon">🥋</span><span class="name">N-Warp Daisakusen</span>
+        <span class="sub">Everyone battles in the arena</span>
+      </button>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-gb">
+    <h2 id="h-gb">🐢 Game Boy &amp; Color</h2>
+    <div class="games">
+      <button class="game" type="button" data-sys="gb" data-url="roms/gb/tobu-tobu-girl.gb" data-name="Tobu Tobu Girl">
+        <span class="icon">🐱</span><span class="name">Tobu Tobu Girl</span>
+        <span class="sub">Bounce up, up, up to rescue your cat</span>
+      </button>
+      <button class="game" type="button" data-sys="gb" data-url="roms/gb/ucity.gbc" data-name="µCity">
+        <span class="icon">🏙️</span><span class="name">µCity</span>
+        <span class="sub">Build your own little city</span>
+      </button>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-genesis">
+    <h2 id="h-genesis">🦔 Sega Genesis</h2>
+    <div class="games">
+      <button class="game" type="button" data-sys="genesis" data-url="roms/genesis/cave-story.md" data-name="Cave Story">
+        <span class="icon">🐰</span><span class="name">Cave Story</span>
+        <span class="sub">Explore the cave and help the Mimiga</span>
+      </button>
+      <button class="game" type="button" data-sys="genesis" data-url="roms/genesis/ultimate-tetris.md" data-name="Ultimate Tetris">
+        <span class="icon">🧱</span><span class="name">Ultimate Tetris</span>
+        <span class="sub">The falling-blocks classic</span>
+      </button>
+      <button class="game" type="button" data-sys="genesis" data-url="roms/genesis/break-an-egg.md" data-name="Break An Egg">
+        <span class="icon">🥚</span><span class="name">Break An Egg</span>
+        <span class="sub">Catch and match the falling eggs</span>
+      </button>
+    </div>
+  </section>
+
+  <div id="own-card">
+    <h2>➕ Add your own game</h2>
+    <p>Pick a game file from this device and play it right here.<br>
+    Works with <b>.nes</b>, <b>.smc</b>, <b>.sfc</b>, <b>.gb</b>, <b>.gbc</b>, <b>.md</b>,
+    <b>.gen</b>, <b>.bin</b> (Genesis), <b>.swf</b> (Flash), and <b>.zip</b> files.<br>
+    Your file stays on this device. Nothing is uploaded, nothing leaves the box.</p>
+    <label id="own-pick" for="own-file">📂 Pick a game file</label>
+    <input id="own-file" type="file"
+      accept=".nes,.smc,.sfc,.gb,.gbc,.md,.gen,.bin,.swf,.zip">
+    <div id="own-zip-systems" hidden>
+      <p>That was a .zip — what kind of game is inside?</p>
+      <div class="games">
+        <button class="game" type="button" data-zipsys="nes"><span class="name">Nintendo (NES)</span></button>
+        <button class="game" type="button" data-zipsys="snes"><span class="name">Super Nintendo</span></button>
+        <button class="game" type="button" data-zipsys="gb"><span class="name">Game Boy</span></button>
+        <button class="game" type="button" data-zipsys="genesis"><span class="name">Sega Genesis</span></button>
+      </div>
+    </div>
+  </div>
+
+  <footer>Every game here was made by someone who gave it away free. Thank you, game makers! See CREDITS.txt in this folder.</footer>
+</main>
+
+<script src="../../assets/homebar.js" defer></script>
+<script>
+  // Retro Games shelf: everything runs on this device, in this page.
+  // Bundled games load the matching emulator in the player frame;
+  // "add your own" files become blob: URLs owned by THIS page, so they
+  // stay valid for as long as the player frame is showing them.
+  (function () {
+    var CORES = { nes: "nes", snes: "snes", gb: "gb", genesis: "segaMD" };
+    var EXT2SYS = {
+      nes: "nes", smc: "snes", sfc: "snes", gb: "gb", gbc: "gb",
+      md: "genesis", gen: "genesis", bin: "genesis"
+    };
+    var box = document.getElementById("player-box");
+    var frame = document.getElementById("player-frame");
+    var title = document.getElementById("player-title");
+    var blobUrl = null;
+    var pendingZip = null;
+
+    function launch(src, name) {
+      frame.src = src;
+      title.textContent = name;
+      box.hidden = false;
+      box.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+    function launchEmu(sys, url, name) {
+      launch("play.html?mode=emu&core=" + encodeURIComponent(CORES[sys]) +
+             "&url=" + encodeURIComponent(url) +
+             "&name=" + encodeURIComponent(name), name);
+    }
+    function launchFlash(url, name) {
+      launch("play.html?mode=flash&url=" + encodeURIComponent(url) +
+             "&name=" + encodeURIComponent(name), name);
+    }
+    function stop() {
+      frame.src = "about:blank";
+      box.hidden = true;
+      if (blobUrl) { URL.revokeObjectURL(blobUrl); blobUrl = null; }
+      pendingZip = null;
+      document.getElementById("own-zip-systems").hidden = true;
+    }
+    document.getElementById("player-stop").addEventListener("click", stop);
+
+    var buttons = document.querySelectorAll(".game[data-sys]");
+    for (var i = 0; i < buttons.length; i++) {
+      buttons[i].addEventListener("click", function () {
+        stop();
+        launchEmu(this.getAttribute("data-sys"),
+                  this.getAttribute("data-url"),
+                  this.getAttribute("data-name"));
+      });
+    }
+
+    var zipBtns = document.querySelectorAll("[data-zipsys]");
+    for (var j = 0; j < zipBtns.length; j++) {
+      zipBtns[j].addEventListener("click", function () {
+        if (!pendingZip) return;
+        var sys = this.getAttribute("data-zipsys");
+        var f = pendingZip;
+        pendingZip = null;
+        document.getElementById("own-zip-systems").hidden = true;
+        blobUrl = URL.createObjectURL(f);
+        launchEmu(sys, blobUrl, f.name.replace(/\.zip$/i, ""));
+      });
+    }
+
+    document.getElementById("own-file").addEventListener("change", function () {
+      var f = this.files && this.files[0];
+      this.value = "";
+      if (!f) return;
+      stop();
+      var m = /\.([a-z0-9]+)$/i.exec(f.name);
+      var ext = m ? m[1].toLowerCase() : "";
+      if (ext === "zip") {
+        pendingZip = f;
+        document.getElementById("own-zip-systems").hidden = false;
+        document.getElementById("own-zip-systems")
+          .scrollIntoView({ behavior: "smooth", block: "center" });
+        return;
+      }
+      blobUrl = URL.createObjectURL(f);
+      if (ext === "swf") {
+        launchFlash(blobUrl, f.name.replace(/\.swf$/i, ""));
+      } else if (EXT2SYS[ext]) {
+        launchEmu(EXT2SYS[ext], blobUrl, f.name.replace(/\.[^.]+$/, ""));
+      } else {
+        alert("Sorry, that kind of file can't play here. " +
+              "Try a .nes, .smc, .sfc, .gb, .gbc, .md, .gen, .bin, .swf or .zip file.");
+        stop();
+      }
+    });
+  })();
+</script>
+
+</body>
+</html>
