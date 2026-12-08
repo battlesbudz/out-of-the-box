@@ -192,6 +192,10 @@ class EmulatorJS {
         })
     }
     checkForUpdates() {
+        // Out-of-the-Box: the box is offline by design, so skip the update
+        // check — it would otherwise phone home to cdn.emulatorjs.org on
+        // every boot. Zero external requests is a hard rule for this build.
+        return;
         if (this.ejs_version.endsWith("-beta")) {
             console.warn("Using EmulatorJS beta. Not checking for updates. This instance may be out of date. Using stable is highly recommended unless you build and ship your own cores.");
             return;
