@@ -1,0 +1,12 @@
+Singing Monsters — music credits
+
+The song the monsters play is "Roller Fever" by Loyalty Freak Music,
+licensed under CC0 1.0 Universal (public domain dedication) — no credit
+is legally required; this line is a courtesy.
+Via Free Music Archive:
+https://freemusicarchive.org/music/Loyalty_Freak_Music/ROLLER_DISCO_DANCE_DANCE/Loyalty_Freak_Music_-_ROLLER_DISCO_DANCE_DANCE_-_01_Roller_Fever/
+
+The recording was split into instrument parts with Demucs
+(htdemucs_6s, open source) and trimmed to one 8-bar loop; each monster
+plays one part. The monsters, island artwork and page code are original
+to Out of the Box.
