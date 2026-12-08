@@ -144,6 +144,8 @@
   #controls {
     position: absolute;
     left: 0; right: 0; bottom: 0;
+    max-width: 760px;
+    margin: 0 auto;
     padding: 26px 16px 14px;
     background: linear-gradient(transparent, rgba(0,0,0,.75));
     display: flex;
@@ -165,6 +167,7 @@
   .time.end { text-align: right; }
   #seek {
     flex: 1;
+    min-width: 0;
     height: 44px;
     accent-color: #ffb340;
     cursor: pointer;
@@ -174,6 +177,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
+    flex-wrap: wrap;
     gap: 16px;
   }
   .ctl-btn {
@@ -184,6 +188,29 @@
     line-height: 1.05;
   }
   .ctl-btn .cap { font-size: 13px; font-weight: 800; }
+
+  /* Phones: the transport row is sized for the screen it is on. The
+     desktop row (4 x 68px + 96px play + 4 x 16px gaps = 432px) is wider
+     than a phone, and a centred no-wrap flex row pushes the outer
+     buttons off both edges. Below 600px the buttons step down; below
+     420px they step down again, so the whole row fits a 360px screen
+     with margin. flex-wrap above is the safety net: if anything ever
+     outgrows a row again it wraps instead of clipping. */
+  @media (max-width: 600px) {
+    #controls { padding: 22px 12px 12px; gap: 4px; }
+    .btn-row { gap: 10px; }
+    .ctl-btn { width: 58px; height: 58px; font-size: 24px; }
+    #big-play { width: 82px; height: 82px; font-size: 40px; }
+    #back-btn { width: 58px; height: 58px; font-size: 27px; }
+    .seek-row { gap: 10px; }
+    .time { font-size: 17px; min-width: 50px; }
+  }
+  @media (max-width: 420px) {
+    #controls { padding: 20px 10px 12px; }
+    .btn-row { gap: 8px; }
+    .ctl-btn { width: 54px; height: 54px; font-size: 23px; }
+    #big-play { width: 76px; height: 76px; font-size: 37px; }
+  }
 </style>
 </head>
 <body>
