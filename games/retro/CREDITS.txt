@@ -22,8 +22,6 @@ NES
   Source: https://github.com/xram64/falling-nes
 - Snake (openNES Snake) — by Sebastian Dine. Zlib License.
   Source: https://github.com/sebastiandine/openNES-Snake
-- RoboRun — by heaven-hm. GPL-3.0.
-  Source: https://github.com/heaven-hm/roborun-nes
 
 SNES
 - Super Boss Gaiden — by Dieter von Laser and ChronoMoogle (2016).
