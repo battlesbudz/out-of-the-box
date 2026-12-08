@@ -69,3 +69,29 @@ PLAYERS (the software that runs the games)
   FCEUmm (NES), Snes9x (SNES), Gambatte (Game Boy), Genesis Plus GX (Genesis).
 - Ruffle (Flash player) — MIT / Apache-2.0 dual license. https://ruffle.rs
   License texts are in the ruffle/ folder.
+
+WHERE THE FILES LIVE (pull-on-demand)
+-------------------------------------
+The box itself carries every file locally and never uses the network.
+The online preview does not host the files marked "on demand" below:
+when one is tapped, the shelf first tries the copy bundled with the
+box (on the box, that is always there) and otherwise fetches the
+identical file — verified byte for byte — from its upstream home.
+The EmulatorJS engine in the preview likewise loads from the
+EmulatorJS CDN (https://cdn.emulatorjs.org/4.2.3/data/); on the box
+the same engine sits in this folder. Ruffle stays bundled in both.
+
+On demand:
+- Falling (NES) —
+  https://cdn.jsdelivr.net/gh/xram64/falling-nes@52dcb8a951200562e696dfc2aba5d4d14edd0078/falling.nes
+- 2048, Alter Ego, Nova the Squirrel, Spacegulls (NES);
+  Super Boss Gaiden, N-Warp Daisakusen (SNES); Tobu Tobu Girl (GB);
+  Cave Story MD, Ultimate Tetris, Break An Egg (Genesis) —
+  the free-games bundle in the Recalbox web demo repository,
+  https://github.com/Mylittlestories/recalbox-os-web pinned at
+  commit 35252504279bdc946156b1a002ce0de9f8b9d01b (folder www/roms/),
+  served through the jsDelivr GitHub mirror.
+
+All other games had no upstream copy that a browser is allowed to
+fetch directly (their downloads sit behind release pages a web page
+cannot read), so the preview keeps hosting those few files itself.

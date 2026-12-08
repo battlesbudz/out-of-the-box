@@ -26,8 +26,12 @@
 <script>
   // Player frame for the Retro Games shelf. Two modes, chosen by the
   // address: ?mode=emu&core=nes&url=... runs EmulatorJS;
-  // ?mode=flash&url=... runs Ruffle. Everything loads from files in
-  // this folder — no network requests leave the box.
+  // ?mode=flash&url=... runs Ruffle. (Online preview only: the
+  // EmulatorJS engine itself is pulled from the EmulatorJS CDN —
+  // the box's own copy of this page loads everything from files in
+  // this folder and never touches the network. Ruffle stays bundled
+  // here because the CDN build of Ruffle 0.8.0 would not render in
+  // testing; the bundled build is proven.)
   (function () {
     var q = new URLSearchParams(location.search);
     var mode = q.get("mode");
@@ -77,9 +81,10 @@
       window.EJS_gameName = name;
       window.EJS_startOnLoaded = true;
       window.EJS_color = "#8a5a2b";
+      window.EJS_pathtodata = "https://cdn.emulatorjs.org/4.2.3/data/";
       window.EJS_ready = function () { msg.style.display = "none"; };
       var l = document.createElement("script");
-      l.src = "data/loader.js";
+      l.src = "https://cdn.emulatorjs.org/4.2.3/data/loader.js";
       l.onerror = function () { fail("The game player couldn't load."); };
       document.body.appendChild(l);
       // If the emulator UI appears, the loading note can go away even
