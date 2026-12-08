@@ -63,6 +63,312 @@
       "poster": null,
       "src": "media/library/Shorts/volcano-experiment.mp4",
       "title": "Volcano Experiment"
+    },
+    {
+      "duration": 298,
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/sI8NsYIyQ2A/hqdefault.jpg",
+      "service": "TED-Ed",
+      "src": "media/library/Talks/why-do-cats-act-so-weird.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/sI8NsYIyQ2A",
+      "title": "Why Do Cats Act So Weird?"
+    },
+    {
+      "duration": 274,
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/Jsj-hDW9bS8/hqdefault.jpg",
+      "service": "TED-Ed",
+      "src": "media/library/Talks/the-history-of-the-world-according-to-cats.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/Jsj-hDW9bS8",
+      "title": "The History of the World According to Cats"
+    },
+    {
+      "duration": 256,
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/VLkKiVIBxXU/hqdefault.jpg",
+      "service": "TED-Ed",
+      "src": "media/library/Talks/why-the-octopus-brain-is-so-extraordinary.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/VLkKiVIBxXU",
+      "title": "Why the Octopus Brain Is So Extraordinary"
+    },
+    {
+      "duration": 315,
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/-64U7WoBrqM/hqdefault.jpg",
+      "service": "TED-Ed",
+      "src": "media/library/Talks/why-are-sloths-so-slow.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/-64U7WoBrqM",
+      "title": "Why Are Sloths So Slow?"
+    },
+    {
+      "duration": 249,
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/IxndOd3kmSs/hqdefault.jpg",
+      "service": "TED-Ed",
+      "src": "media/library/Talks/meet-the-tardigrade-the-toughest-animal-on-earth.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/IxndOd3kmSs",
+      "title": "Meet the Tardigrade, the Toughest Animal on Earth"
+    },
+    {
+      "duration": 284,
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/0NGei3H8yRk/hqdefault.jpg",
+      "service": "TED-Ed",
+      "src": "media/library/Talks/why-do-we-itch.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/0NGei3H8yRk",
+      "title": "Why Do We Itch?"
+    },
+    {
+      "duration": 323,
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/lSXNqsOoURg/hqdefault.jpg",
+      "service": "TED-Ed",
+      "src": "media/library/Talks/why-elephants-never-forget.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/lSXNqsOoURg",
+      "title": "Why Elephants Never Forget"
+    },
+    {
+      "duration": 296,
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/Cd-artSbpXc/hqdefault.jpg",
+      "service": "TED-Ed",
+      "src": "media/library/Talks/why-are-fish-fish-shaped.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/Cd-artSbpXc",
+      "title": "Why Are Fish Fish-Shaped?"
+    },
+    {
+      "duration": 309,
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/-sEpBGF106k/hqdefault.jpg",
+      "service": "TED-Ed",
+      "src": "media/library/Talks/why-dont-poisonous-animals-poison-themselves.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/-sEpBGF106k",
+      "title": "Why Don't Poisonous Animals Poison Themselves?"
+    },
+    {
+      "duration": 338,
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/2W85Dwxx218/hqdefault.jpg",
+      "service": "TED-Ed",
+      "src": "media/library/Talks/why-do-we-dream.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/2W85Dwxx218",
+      "title": "Why Do We Dream?"
+    },
+    {
+      "duration": 275,
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/rb7TVW77ZCs/hqdefault.jpg",
+      "service": "TED-Ed",
+      "src": "media/library/Talks/how-do-vaccines-work.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/rb7TVW77ZCs",
+      "title": "How Do Vaccines Work?"
+    },
+    {
+      "duration": 325,
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/QUW_Zv_jJb8/hqdefault.jpg",
+      "service": "TED-Ed",
+      "src": "media/library/Talks/how-big-is-the-ocean.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/QUW_Zv_jJb8",
+      "title": "How Big Is the Ocean?"
+    },
+    {
+      "duration": 332,
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/m8bDCaPhOek/hqdefault.jpg",
+      "service": "TED-Ed",
+      "src": "media/library/Talks/how-did-polynesian-wayfinders-navigate-the-pacific-ocean.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/m8bDCaPhOek",
+      "title": "How Did Polynesian Wayfinders Navigate the Pacific Ocean?"
+    },
+    {
+      "duration": 230,
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/7yDmGnA8Hw0/hqdefault.jpg",
+      "service": "TED-Ed",
+      "src": "media/library/Talks/can-you-solve-the-bridge-riddle.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/7yDmGnA8Hw0",
+      "title": "Can You Solve the Bridge Riddle?"
+    },
+    {
+      "duration": 325,
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/PUptWlp-hoI/hqdefault.jpg",
+      "service": "TED-Ed",
+      "src": "media/library/Talks/the-asteroid-that-almost-wiped-out-life-on-earth.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/PUptWlp-hoI",
+      "title": "The Asteroid That Almost Wiped Out Life on Earth"
+    },
+    {
+      "duration": 361,
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/YVvn8dpSAt0/hqdefault.jpg",
+      "service": "TED Talks",
+      "src": "media/library/Talks/underwater-astonishments-david-gallo.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/YVvn8dpSAt0",
+      "title": "Underwater Astonishments \u2014 David Gallo"
+    },
+    {
+      "duration": 441,
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/RAoo--SeUIk/hqdefault.jpg",
+      "service": "TED Talks",
+      "src": "media/library/Talks/my-invention-that-made-peace-with-lions-richard-turere.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/RAoo--SeUIk",
+      "title": "My Invention That Made Peace With Lions \u2014 Richard Turere"
+    },
+    {
+      "duration": 385,
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/SjSHVDfXHQ4/hqdefault.jpg",
+      "service": "TED Talks",
+      "src": "media/library/Talks/the-magic-of-fibonacci-numbers-arthur-benjamin.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/SjSHVDfXHQ4",
+      "title": "The Magic of Fibonacci Numbers \u2014 Arthur Benjamin"
+    },
+    {
+      "duration": 55,
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/y2-uaPiyoxc/hqdefault.jpg",
+      "service": "Khan Academy",
+      "src": "media/library/Talks/counting-with-small-numbers.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/y2-uaPiyoxc",
+      "title": "Counting With Small Numbers"
+    },
+    {
+      "duration": 134,
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/kpEJwpemL2Q/hqdefault.jpg",
+      "service": "Khan Academy",
+      "src": "media/library/Talks/addition-and-subtraction-within-10.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/kpEJwpemL2Q",
+      "title": "Addition and Subtraction Within 10"
+    },
+    {
+      "duration": 155,
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/rfZokAnD7QM/hqdefault.jpg",
+      "service": "Khan Academy",
+      "src": "media/library/Talks/counting-by-tens.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/rfZokAnD7QM",
+      "title": "Counting by Tens"
+    },
+    {
+      "duration": 359,
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/wx2gI8iwMCA/hqdefault.jpg",
+      "service": "Khan Academy",
+      "src": "media/library/Talks/introduction-to-place-value.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/wx2gI8iwMCA",
+      "title": "Introduction to Place Value"
+    },
+    {
+      "duration": 224,
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/Ll3QzXftlS0/hqdefault.jpg",
+      "service": "Khan Academy",
+      "src": "media/library/Talks/telling-time-to-the-nearest-minute.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/Ll3QzXftlS0",
+      "title": "Telling Time to the Nearest Minute"
+    },
+    {
+      "duration": 240,
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/_BLShUdXbN4/hqdefault.jpg",
+      "service": "Khan Academy",
+      "src": "media/library/Talks/photosynthesis-in-organisms.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/_BLShUdXbN4",
+      "title": "Photosynthesis in Organisms"
+    },
+    {
+      "duration": 267,
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/r2dnUvP1JgM/hqdefault.jpg",
+      "service": "Khan Academy",
+      "src": "media/library/Talks/the-water-cycle.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/r2dnUvP1JgM",
+      "title": "The Water Cycle"
+    },
+    {
+      "duration": 390,
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/ifyEocJ2Rog/hqdefault.jpg",
+      "service": "Khan Academy",
+      "src": "media/library/Talks/natural-selection-and-evolution.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/ifyEocJ2Rog",
+      "title": "Natural Selection and Evolution"
+    },
+    {
+      "duration": 1342,
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/ekRhUHE7zZc/hqdefault.jpg",
+      "service": "Ubongo Kids",
+      "src": "media/library/Talks/the-big-number-adventure.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/ekRhUHE7zZc",
+      "title": "The Big Number Adventure"
+    },
+    {
+      "duration": 1633,
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/lFUk1UXbM0M/hqdefault.jpg",
+      "service": "Ubongo Kids",
+      "src": "media/library/Talks/skip-counting.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/lFUk1UXbM0M",
+      "title": "Skip Counting!"
+    },
+    {
+      "duration": 1468,
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/eBNenrWl9Tg/hqdefault.jpg",
+      "service": "Ubongo Kids",
+      "src": "media/library/Talks/greater-than-less-than-all-about-equality.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/eBNenrWl9Tg",
+      "title": "Greater Than, Less Than: All About Equality"
+    },
+    {
+      "duration": 1749,
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/KZEmRnu7mZ8/hqdefault.jpg",
+      "service": "Ubongo Kids",
+      "src": "media/library/Talks/effects-of-pollution-on-the-environment.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/KZEmRnu7mZ8",
+      "title": "Effects of Pollution on the Environment"
+    },
+    {
+      "duration": 1809,
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/ne59WVBjduM/hqdefault.jpg",
+      "service": "Ubongo Kids",
+      "src": "media/library/Talks/animal-welfare-episode-50.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/ne59WVBjduM",
+      "title": "Animal Welfare (Episode 50)"
+    },
+    {
+      "duration": 1771,
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/2YHnsfee_yY/hqdefault.jpg",
+      "service": "Ubongo Kids",
+      "src": "media/library/Talks/i-see-the-light-episode-54.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/2YHnsfee_yY",
+      "title": "I See the Light (Episode 54)"
+    },
+    {
+      "duration": 25,
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/h5N0gJsfeM8/hqdefault.jpg",
+      "service": "Touchable Earth",
+      "src": "media/library/Talks/kostya-teaches-about-traditional-clothing-in-russia.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/h5N0gJsfeM8",
+      "title": "Kostya Teaches About Traditional Clothing in Russia"
+    },
+    {
+      "duration": 46,
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/EOvTK41NFKo/hqdefault.jpg",
+      "service": "Touchable Earth",
+      "src": "media/library/Talks/south-africa-school-food.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/EOvTK41NFKo",
+      "title": "South Africa School Food"
     }
   ]
 }
