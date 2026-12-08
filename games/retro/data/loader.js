@@ -30,7 +30,16 @@ async function loadScript(file) {
     try {
         const script = resolvePath(file);
         const module = await import(script);
-        return module.default;
+        if (typeof module.default !== "undefined") {
+            return module.default;
+        }
+        // Out-of-the-Box fix: some bundled "min" builds are classic/UMD
+        // bundles with no ES-module default export. import() then succeeds
+        // but yields undefined, and the old code silently gave up, leaving
+        // the player stuck on its loading message forever. Fall back to the
+        // non-minified sources (the same recovery used when import throws).
+        if (debug) console.warn(file + " loaded but has no default export; falling back to non-minified files");
+        return await filesMissing(file);
     } catch(e) {
         if (debug) console.error(e);
         const module = await filesMissing(file);
@@ -228,6 +237,11 @@ async function prepareLanguage() {
 
     if (!EmulatorJS) {
         console.error("EmulatorJS failed to load. Check for missing files.");
+        // Out-of-the-Box fix: never fail silently. Flag it and notify the
+        // page so it can replace its "Loading…" note with a plain failure
+        // message instead of hanging forever.
+        window.EJS_loadFailed = true;
+        window.dispatchEvent(new CustomEvent("ejs-load-failed"));
         return;
     }
 
