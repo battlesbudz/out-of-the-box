@@ -304,8 +304,11 @@
 <script>
   // Retro Games shelf: everything runs on this device, in this page.
   // Bundled games load the matching emulator in the player frame;
-  // "add your own" files become blob: URLs owned by THIS page, so they
-  // stay valid for as long as the player frame is showing them.
+  // "add your own" ROM files become blob: URLs owned by THIS page, so
+  // they stay valid for as long as the player frame is showing them.
+  // A picked Flash game is instead read as raw bytes and handed to
+  // the player frame directly (see the message listener below): a
+  // blob: address makes Ruffle refuse with its "file: protocol" page.
   (function () {
     var CORES = { nes: "nes", snes: "snes", gb: "gb", genesis: "segaMD" };
     var EXT2SYS = {
@@ -317,6 +320,7 @@
     var title = document.getElementById("player-title");
     var blobUrl = null;
     var pendingZip = null;
+    var pendingSwf = null;
 
     function launch(src, name) {
       frame.src = src;
@@ -329,15 +333,30 @@
              "&url=" + encodeURIComponent(url) +
              "&name=" + encodeURIComponent(name), name);
     }
-    function launchFlash(url, name) {
-      launch("play.html?mode=flash&url=" + encodeURIComponent(url) +
-             "&name=" + encodeURIComponent(name), name);
+    function launchFlashData(name) {
+      launch("play.html?mode=flash&via=picker&name=" +
+             encodeURIComponent(name), name);
     }
+    // The player frame announces itself once its Flash player is up;
+    // only then hand over the picked game's bytes. The source check
+    // pins the handover to exactly the frame this page launched.
+    window.addEventListener("message", function (e) {
+      if (!pendingSwf) return;
+      if (e.source !== frame.contentWindow) return;
+      if (e.origin && e.origin !== "null" && e.origin !== location.origin) return;
+      var d = e.data;
+      if (d && d.type === "ootb-swf-ready") {
+        frame.contentWindow.postMessage(
+          { type: "ootb-swf-data", data: pendingSwf.data },
+          location.origin && location.origin !== "null" ? location.origin : "*");
+      }
+    });
     function stop() {
       frame.src = "about:blank";
       box.hidden = true;
       if (blobUrl) { URL.revokeObjectURL(blobUrl); blobUrl = null; }
       pendingZip = null;
+      pendingSwf = null;
       document.getElementById("own-zip-systems").hidden = true;
     }
     document.getElementById("player-stop").addEventListener("click", stop);
@@ -396,10 +415,17 @@
           .scrollIntoView({ behavior: "smooth", block: "center" });
         return;
       }
-      blobUrl = URL.createObjectURL(f);
       if (ext === "swf") {
-        launchFlash(blobUrl, f.name.replace(/\.swf$/i, ""));
+        var swfName = f.name.replace(/\.swf$/i, "");
+        f.arrayBuffer().then(function (buf) {
+          pendingSwf = { data: buf };
+          launchFlashData(swfName);
+        }, function () {
+          alert("Sorry, that Flash file couldn't be read. Try another one!");
+          stop();
+        });
       } else if (EXT2SYS[ext]) {
+        blobUrl = URL.createObjectURL(f);
         launchEmu(EXT2SYS[ext], blobUrl, f.name.replace(/\.[^.]+$/, ""));
       } else {
         alert("Sorry, that kind of file can't play here. " +

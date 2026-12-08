@@ -26,12 +26,14 @@
 <script>
   // Player frame for the Retro Games shelf. Two modes, chosen by the
   // address: ?mode=emu&core=nes&url=... runs EmulatorJS;
-  // ?mode=flash&url=... runs Ruffle. (Online preview only: the
-  // EmulatorJS engine itself is pulled from the EmulatorJS CDN —
-  // the box's own copy of this page loads everything from files in
-  // this folder and never touches the network. Ruffle stays bundled
-  // here because the CDN build of Ruffle 0.8.0 would not render in
-  // testing; the bundled build is proven.)
+  // ?mode=flash&url=... runs Ruffle on a game address, while
+  // ?mode=flash&via=picker runs Ruffle on a game the shelf page hands
+  // over as raw bytes (see the message listener below). (Online
+  // preview only: the EmulatorJS engine itself is pulled from the
+  // EmulatorJS CDN — the box's own copy of this page loads everything
+  // from files in this folder and never touches the network. Ruffle
+  // stays bundled here because the CDN build of Ruffle 0.8.0 would
+  // not render in testing; the bundled build is proven.)
   (function () {
     var q = new URLSearchParams(location.search);
     var mode = q.get("mode");
@@ -46,7 +48,8 @@
       }
     });
 
-    if (!url) { fail("No game was picked. Pick another one!"); return; }
+    var viaPicker = mode === "flash" && q.get("via") === "picker";
+    if (!url && !viaPicker) { fail("No game was picked. Pick another one!"); return; }
 
     if (mode === "flash") {
       window.RufflePlayer = window.RufflePlayer || {};
@@ -56,17 +59,51 @@
         backgroundColor: "#000000",
         letterbox: "on"
       };
+      // A game picked with "Add your own game" arrives as raw bytes
+      // from the shelf page, never as an address: feeding Ruffle a
+      // blob: address makes it refuse with its "file: protocol" error
+      // page, while the same bytes handed over as data play fine.
+      var swfData = null;
+      var player = null;
+      var started = false;
+      function tryStart() {
+        if (started || !player) return;
+        if (viaPicker && !swfData) return;
+        started = true;
+        var opts = viaPicker
+          ? { data: swfData, swfFileName: name + ".swf" }
+          : { url: url };
+        player.load(opts).then(function () {
+          msg.style.display = "none";
+        }, function () {
+          fail("That Flash game couldn't start. Pick another one!");
+        });
+      }
+      if (viaPicker) {
+        window.addEventListener("message", function (e) {
+          if (e.source !== window.parent) return;
+          if (e.origin && e.origin !== "null" && e.origin !== location.origin) return;
+          var d = e.data;
+          if (d && d.type === "ootb-swf-data" && d.data) {
+            swfData = d.data;
+            tryStart();
+          }
+        });
+        if (window.parent !== window) {
+          window.parent.postMessage({ type: "ootb-swf-ready" }, "*");
+        }
+        // If the bytes never arrive, say so instead of loading forever.
+        setTimeout(function () {
+          if (!started) fail("That Flash game couldn't start. Pick another one!");
+        }, 30000);
+      }
       var s = document.createElement("script");
       s.src = "ruffle/ruffle.js";
       s.onload = function () {
         try {
-          var player = window.RufflePlayer.newest().createPlayer();
+          player = window.RufflePlayer.newest().createPlayer();
           document.getElementById("game").appendChild(player);
-          player.load({ url: url }).then(function () {
-            msg.style.display = "none";
-          }, function () {
-            fail("That Flash game couldn't start. Pick another one!");
-          });
+          tryStart();
         } catch (err) {
           fail("That Flash game couldn't start. Pick another one!");
         }
