@@ -16,6 +16,36 @@
   body.has-homebar { padding-top: 0; }
   #homebar { background: rgba(20, 16, 12, .82); box-shadow: none; }
 
+  /* --- Shorts / Shows switcher ------------------------------------- */
+  #switcher {
+    position: fixed;
+    top: 64px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 50;
+    display: flex;
+    gap: 5px;
+    padding: 5px;
+    border-radius: 999px;
+    background: rgba(20, 16, 12, .88);
+    box-shadow: 0 4px 14px rgba(0,0,0,.45);
+    max-width: calc(100vw - 16px);
+  }
+  #switcher button {
+    border: none;
+    border-radius: 999px;
+    background: transparent;
+    color: #e8dcc4;
+    font-size: 19px;
+    font-weight: 800;
+    padding: 10px 20px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  #switcher button.active { background: #ffd166; color: #2b2118; }
+  #switcher button:active { transform: scale(.95); }
+
+  /* --- Shorts feed (unchanged behaviour) ---------------------------- */
   #feed {
     position: fixed;
     inset: 0;
@@ -125,9 +155,156 @@
   }
   #empty .face, #loading .face { font-size: 72px; }
   #empty .small { font-size: 18px; color: #cbb99f; max-width: 420px; }
+
+  /* --- Shows shelf --------------------------------------------------- */
+  body[data-mode="shows"] { overflow-y: auto; }
+  body[data-mode="shows"] #feed,
+  body[data-mode="shows"] .shorts-ui { display: none !important; }
+  #shelf { display: none; }
+  body[data-mode="shows"] #shelf {
+    display: block;
+    padding: 128px 14px 48px;
+    max-width: 980px;
+    margin: 0 auto;
+  }
+  #shelf h2 {
+    font-size: 25px;
+    margin: 30px 2px 4px;
+    color: #ffd166;
+  }
+  #shelf h2:first-child { margin-top: 0; }
+  #shelf .blurb {
+    margin: 0 2px 14px;
+    font-size: 16px;
+    line-height: 1.4;
+    color: #cbb99f;
+  }
+  .talk-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(152px, 1fr));
+    gap: 14px;
+  }
+  .talk-card {
+    border: none;
+    border-radius: 14px;
+    overflow: hidden;
+    background: #2b2118;
+    color: #fff;
+    padding: 0;
+    text-align: left;
+    cursor: pointer;
+    width: 100%;
+    box-shadow: 0 3px 10px rgba(0,0,0,.4);
+  }
+  .talk-card:active { transform: scale(.97); }
+  .talk-poster {
+    aspect-ratio: 16 / 9;
+    background: linear-gradient(135deg, #4a3826, #2b2118);
+  }
+  .talk-poster img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .talk-title {
+    padding: 10px 12px 4px;
+    font-size: 16.5px;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+  .talk-meta {
+    padding: 0 12px 12px;
+    font-size: 14px;
+    color: #cbb99f;
+  }
+  .talk-meta .len {
+    background: rgba(255,255,255,.14);
+    border-radius: 999px;
+    padding: 2px 9px;
+    font-weight: 700;
+    color: #fff;
+  }
+  #shelf-empty {
+    display: none;
+    text-align: center;
+    font-size: 21px;
+    padding: 40px 20px;
+    color: #cbb99f;
+  }
+
+  /* --- Player view ---------------------------------------------------- */
+  #player {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    background: #100c09;
+    display: none;
+    flex-direction: column;
+    overflow-y: auto;
+  }
+  #player.open { display: flex; }
+  #player-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 66px 14px 10px;
+  }
+  #back-btn {
+    border: none;
+    border-radius: 999px;
+    background: #ffd166;
+    color: #2b2118;
+    font-size: 19px;
+    font-weight: 800;
+    padding: 12px 22px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  #back-btn:active { transform: scale(.95); }
+  #player-service { font-size: 16px; color: #cbb99f; font-weight: 700; }
+  #player-stage {
+    width: 100%;
+    max-width: 980px;
+    margin: 0 auto;
+    aspect-ratio: 16 / 9;
+    background: #000;
+    flex: none;
+  }
+  #player-stage iframe, #player-stage video {
+    width: 100%;
+    height: 100%;
+    border: none;
+    display: block;
+    background: #000;
+  }
+  #player-title {
+    max-width: 980px;
+    margin: 0 auto;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 16px 16px 6px;
+    font-size: 23px;
+    font-weight: 800;
+    line-height: 1.3;
+  }
+  #player-note {
+    max-width: 980px;
+    margin: 0 auto;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 0 16px 30px;
+    font-size: 16px;
+    color: #cbb99f;
+  }
 </style>
 </head>
-<body>
+<body data-mode="shorts">
+
+<div id="switcher" role="tablist" aria-label="Choose short clips or longer shows">
+  <button id="tab-shorts" class="active" aria-pressed="true">⚡ Shorts</button>
+  <button id="tab-shows" aria-pressed="false">📚 Shows</button>
+</div>
 
 <div id="feed" aria-label="Video feed"></div>
 
@@ -139,12 +316,27 @@
   <div class="small">A grown-up can add videos on the Add page. Then they will show up right here, all by themselves.</div>
 </div>
 
-<div id="title-chip"></div>
-<div id="pause-flash">⏸️</div>
+<div id="title-chip" class="shorts-ui"></div>
+<div id="pause-flash" class="shorts-ui">⏸️</div>
 
-<button class="big-btn nav-btn" id="prev-btn" aria-label="Previous video">⬆️</button>
-<button class="big-btn nav-btn" id="next-btn" aria-label="Next video">⬇️</button>
-<button class="big-btn" id="sound-btn" aria-label="Turn sound on or off">🔇<span class="lbl" id="sound-lbl">Tap for sound!</span></button>
+<button class="big-btn nav-btn shorts-ui" id="prev-btn" aria-label="Previous video">⬆️</button>
+<button class="big-btn nav-btn shorts-ui" id="next-btn" aria-label="Next video">⬇️</button>
+<button class="big-btn shorts-ui" id="sound-btn" aria-label="Turn sound on or off">🔇<span class="lbl" id="sound-lbl">Tap for sound!</span></button>
+
+<main id="shelf" aria-label="Longer shows and talks">
+  <div id="shelf-sections"></div>
+  <div id="shelf-empty">No shows here yet.<br>A grown-up can add some on the Add page.</div>
+</main>
+
+<div id="player" aria-label="Video player">
+  <div id="player-bar">
+    <button id="back-btn">⬅ Back</button>
+    <span id="player-service"></span>
+  </div>
+  <div id="player-stage"></div>
+  <div id="player-title"></div>
+  <div id="player-note"></div>
+</div>
 
 <script src="../../assets/homebar.js"></script>
 <script>
@@ -252,6 +444,7 @@
     if (e.deltaY > 0) { next(); } else { prev(); }
   }, { passive: true });
   document.addEventListener("keydown", function (e) {
+    if (window.__videosMode && window.__videosMode !== "shorts") { return; }
     if (e.key === "ArrowDown" || e.key === "PageDown" || e.key === " ") { e.preventDefault(); next(); }
     if (e.key === "ArrowUp" || e.key === "PageUp") { e.preventDefault(); prev(); }
   });
@@ -317,6 +510,214 @@
     next: next,
     prev: prev,
     video: video
+  };
+})();
+</script>
+<script>
+(function () {
+  "use strict";
+
+  // --- Shows: the medium-length shelf --------------------------------
+  // One Videos home, two views. "Shorts" is the swipe feed above;
+  // "Shows" is a browse shelf of longer talks and lessons, grouped by
+  // where they come from. Every shelf entry in the catalog carries:
+  //   src    — the file it will be on the box (media/library/Talks/…)
+  //   stream — an embeddable stream used when the file itself is not
+  //            on this device (the online preview); on the box the
+  //            local file wins and the stream is never touched.
+  var rootUrl = new URL("../../", window.location.href);
+  var shelfEl = document.getElementById("shelf-sections");
+  var shelfEmpty = document.getElementById("shelf-empty");
+  var playerEl = document.getElementById("player");
+  var playerStage = document.getElementById("player-stage");
+  var playerTitle = document.getElementById("player-title");
+  var playerService = document.getElementById("player-service");
+  var playerNote = document.getElementById("player-note");
+  var tabShorts = document.getElementById("tab-shorts");
+  var tabShows = document.getElementById("tab-shows");
+
+  var talks = [];
+  window.__videosMode = "shorts";
+
+  var SERVICE_ORDER = ["TED-Ed", "TED Talks", "Khan Academy", "Ubongo Kids", "Touchable Earth"];
+  var SERVICE_BLURB = {
+    "TED-Ed": "Short animated lessons that explain big ideas — animals, space, the ocean, and how your body works.",
+    "TED Talks": "Real talks from the TED stage, picked for the whole family.",
+    "Khan Academy": "Khan Academy lessons — counting and numbers for little kids, science for bigger ones. On the box, these live in Kolibri.",
+    "Ubongo Kids": "Cartoon adventures from Tanzania: the gang solves problems with math and science. On the box, these live in Kolibri.",
+    "Touchable Earth": "Kids around the world teach you about their home. On the box, these live in Kolibri."
+  };
+
+  function fmtLen(sec) {
+    if (!sec && sec !== 0) { return ""; }
+    var m = Math.floor(sec / 60), s = sec % 60;
+    return m + ":" + (s < 10 ? "0" : "") + s;
+  }
+
+  function setMode(mode) {
+    window.__videosMode = mode;
+    document.body.setAttribute("data-mode", mode);
+    tabShorts.classList.toggle("active", mode === "shorts");
+    tabShows.classList.toggle("active", mode === "shows");
+    tabShorts.setAttribute("aria-pressed", mode === "shorts" ? "true" : "false");
+    tabShows.setAttribute("aria-pressed", mode === "shows" ? "true" : "false");
+    var v = window.__shorts && window.__shorts.video;
+    if (v) {
+      if (mode === "shows") { v.pause(); }
+      else if (window.__shorts.items().length) {
+        try { var p = v.play(); if (p && p.catch) { p.catch(function () {}); } } catch (e) {}
+      }
+    }
+    if (mode === "shorts") { closePlayer(); }
+  }
+  tabShorts.addEventListener("click", function () { setMode("shorts"); });
+  tabShows.addEventListener("click", function () { setMode("shows"); });
+
+  function buildShelf() {
+    shelfEl.innerHTML = "";
+    if (!talks.length) { shelfEmpty.style.display = "block"; return; }
+    shelfEmpty.style.display = "none";
+    var groups = {};
+    talks.forEach(function (t) {
+      var name = t.service || "Talks";
+      if (!groups[name]) { groups[name] = []; }
+      groups[name].push(t);
+    });
+    var names = Object.keys(groups).sort(function (a, b) {
+      var ia = SERVICE_ORDER.indexOf(a), ib = SERVICE_ORDER.indexOf(b);
+      if (ia === -1) { ia = 99; }
+      if (ib === -1) { ib = 99; }
+      return ia - ib || (a < b ? -1 : 1);
+    });
+    names.forEach(function (name) {
+      var h = document.createElement("h2");
+      h.textContent = name;
+      shelfEl.appendChild(h);
+      if (SERVICE_BLURB[name]) {
+        var p = document.createElement("p");
+        p.className = "blurb";
+        p.textContent = SERVICE_BLURB[name];
+        shelfEl.appendChild(p);
+      }
+      var grid = document.createElement("div");
+      grid.className = "talk-grid";
+      groups[name].forEach(function (t) {
+        var card = document.createElement("button");
+        card.className = "talk-card";
+        var posterWrap = document.createElement("div");
+        posterWrap.className = "talk-poster";
+        if (t.poster) {
+          var img = document.createElement("img");
+          img.alt = "";
+          img.loading = "lazy";
+          img.src = /^https?:\/\//.test(t.poster) ? t.poster : new URL(t.poster, rootUrl).href;
+          img.addEventListener("error", function () { img.style.display = "none"; });
+          posterWrap.appendChild(img);
+        }
+        card.appendChild(posterWrap);
+        var title = document.createElement("div");
+        title.className = "talk-title";
+        title.textContent = t.title || "";
+        card.appendChild(title);
+        var meta = document.createElement("div");
+        meta.className = "talk-meta";
+        var len = document.createElement("span");
+        len.className = "len";
+        len.textContent = "▶ " + fmtLen(t.duration);
+        meta.appendChild(len);
+        card.appendChild(meta);
+        card.addEventListener("click", function () { openTalk(t); });
+        grid.appendChild(card);
+      });
+      shelfEl.appendChild(grid);
+    });
+  }
+
+  function stopStage() {
+    // Removing the iframe/video is what actually stops the sound.
+    playerStage.innerHTML = "";
+  }
+
+  function playLocal(entry, localUrl) {
+    stopStage();
+    var v = document.createElement("video");
+    v.setAttribute("controls", "");
+    v.setAttribute("playsinline", "");
+    v.src = localUrl;
+    playerStage.appendChild(v);
+    try { var p = v.play(); if (p && p.catch) { p.catch(function () {}); } } catch (e) {}
+  }
+
+  function playStream(entry) {
+    stopStage();
+    var sep = entry.stream.indexOf("?") === -1 ? "?" : "&";
+    var f = document.createElement("iframe");
+    f.src = entry.stream + sep + "autoplay=1&rel=0&playsinline=1";
+    f.setAttribute("allow", "autoplay; encrypted-media; picture-in-picture; fullscreen");
+    f.setAttribute("allowfullscreen", "");
+    f.setAttribute("title", entry.title || "Video");
+    playerStage.appendChild(f);
+  }
+
+  function openTalk(entry) {
+    playerTitle.textContent = entry.title || "";
+    playerService.textContent = entry.service || "";
+    playerNote.textContent = "";
+    playerEl.classList.add("open");
+    stopStage();
+    var localUrl = entry.src ? new URL(entry.src, rootUrl).href : null;
+    if (localUrl) {
+      // The box has the file itself; the preview usually does not.
+      // One quick check tells us which world we are in.
+      fetch(localUrl, { method: "HEAD" })
+        .then(function (r) {
+          if (!playerEl.classList.contains("open")) { return; }
+          if (r.ok) { playLocal(entry, localUrl); }
+          else if (entry.stream) { playStream(entry); }
+          else { playerNote.textContent = "This video is not on this box yet."; }
+        })
+        .catch(function () {
+          if (!playerEl.classList.contains("open")) { return; }
+          if (entry.stream) { playStream(entry); }
+          else { playerNote.textContent = "This video is not on this box yet."; }
+        });
+    } else if (entry.stream) {
+      playStream(entry);
+    } else {
+      playerNote.textContent = "This video is not on this box yet.";
+    }
+  }
+
+  function closePlayer() {
+    if (!playerEl.classList.contains("open")) { return; }
+    playerEl.classList.remove("open");
+    stopStage();
+  }
+  document.getElementById("back-btn").addEventListener("click", closePlayer);
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") { closePlayer(); }
+  });
+
+  fetch(new URL("media/catalog.json", rootUrl).href)
+    .then(function (r) { if (!r.ok) { throw new Error("catalog " + r.status); } return r.json(); })
+    .then(function (catalog) {
+      var all = (catalog && catalog.videos) || [];
+      talks = all.filter(function (v) { return v.kind === "talk"; });
+      buildShelf();
+    })
+    .catch(function () {
+      talks = [];
+      buildShelf();
+    });
+
+  // Exposed for the box's own page checks.
+  window.__videos = {
+    talks: function () { return talks; },
+    mode: function () { return window.__videosMode; },
+    setMode: setMode,
+    openTalk: openTalk,
+    closePlayer: closePlayer,
+    playerOpen: function () { return playerEl.classList.contains("open"); }
   };
 })();
 </script>
