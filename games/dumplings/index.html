@@ -73,7 +73,7 @@
 <div id="stage">
   <div id="words">
     <h1>🥟 Dumplings</h1>
-    <p id="hint">Tap a dumpling to lift it out of its steamer.</p>
+    <p id="hint">Tap a steamer to open it and meet a dumpling!</p>
   </div>
   <button id="backBtn" type="button">All done — back in the steamer</button>
   <div id="nogl"><p>Oh no, the dumplings could not wake up on this screen.<br>Try opening the page again.</p></div>
@@ -82,13 +82,13 @@
 <script src="../../assets/homebar.js"></script>
 <script src="three.min.js"></script>
 <script>
-  // Dumplings, in 3D — round bao buns with faces, each one sitting in its
-  // own bamboo steamer on a wooden shelf. They are all just dumplings:
-  // no rares, no glitter, no unlocks, no collecting, no scores, no timers,
-  // and nothing is saved between visits. Tap one and it lifts out of its
-  // steamer and comes to you; then squish it flat, stretch it tall or
-  // wide, poke it — it is a squishy toy, and it always wobbles back.
-  // That is the whole game, and it never runs out.
+  // Dumplings, in 3D — round bao buns with faces, each one different,
+  // each sitting in its own lidded bamboo steamer on a real wooden shelf.
+  // They are all just dumplings: no rares, no glitter, no unlocks, no
+  // collecting, no scores, no timers, and nothing is saved between
+  // visits. Tap a steamer and its lid lifts off; the dumpling rises out
+  // to play. Squish it, stretch it, poke it — it is dough, soft and
+  // heavy, and it always settles back. That is the whole game.
 
   (function () {
     "use strict";
@@ -103,6 +103,7 @@
     }
 
     function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+    function lerp(a, b, k) { return a + (b - a) * k; }
 
     // ---------- tiny deterministic random (same shelf every visit) ----------
     function mulberry32(seed) {
@@ -157,12 +158,7 @@
     stage.insertBefore(renderer.domElement, stage.firstChild);
 
     var scene = new THREE.Scene();
-    var camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
-    var CAM_TRAY = { pos: new THREE.Vector3(0, 3.3, 6.2), look: new THREE.Vector3(0, 0.45, 0) };
-    var CAM_PLAY = { pos: new THREE.Vector3(0, 2.05, 5.4), look: new THREE.Vector3(0, 1.55, 0.9) };
-    camera.position.copy(CAM_TRAY.pos);
-    var camLook = CAM_TRAY.look.clone();
-    camera.lookAt(camLook);
+    var camera = new THREE.PerspectiveCamera(42, 1, 0.1, 120);
 
     scene.add(new THREE.HemisphereLight(0xfff4e0, 0x8a6a45, 0.95));
     var sun = new THREE.DirectionalLight(0xffffff, 1.55);
@@ -172,51 +168,173 @@
     fill.position.set(-5, 3, -2);
     scene.add(fill);
 
-    function resize() {
-      var w = stage.clientWidth, h = stage.clientHeight;
-      if (!w || !h) return;
-      renderer.setSize(w, h);
-      camera.aspect = w / h;
-      camera.updateProjectionMatrix();
-      computePlayScale();
+    // ---------- canvas-painted textures (wall, wood, steam) ----------
+    function canvasTex(w, h, painter, srgb) {
+      var cvs = document.createElement("canvas");
+      cvs.width = w; cvs.height = h;
+      var tex = new THREE.CanvasTexture(cvs);
+      if (srgb !== false) tex.encoding = THREE.sRGBEncoding;
+      var ctx = null;
+      try { ctx = cvs.getContext("2d"); } catch (e) { ctx = null; }
+      if (ctx) painter(ctx, w, h);
+      return tex;
     }
-    window.addEventListener("resize", resize);
 
-    // ---------- the wooden shelf ----------
-    var woodMat = new THREE.MeshStandardMaterial({ color: 0xa9743a, roughness: 0.9 });
-    var shelf = new THREE.Mesh(new THREE.BoxGeometry(7.6, 0.3, 3.4), woodMat);
+    // ---------- the room: a warm wall behind the shelf ----------
+    var wallTex = canvasTex(512, 512, function (ctx, w, h) {
+      var grad = ctx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, "#fff7e4");
+      grad.addColorStop(0.62, "#fbeecb");
+      grad.addColorStop(1, "#f3d9a4");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+      // faint polka dots, just enough to give the wall life
+      ctx.fillStyle = "rgba(255,255,255,0.20)";
+      for (var y = 32; y < 330; y += 64) {
+        for (var x = 32 + ((y / 64) % 2) * 32; x < w; x += 64) {
+          ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      // wainscot band along the bottom, with a trim line on top of it
+      ctx.fillStyle = "#eecf96";
+      ctx.fillRect(0, 336, w, h - 336);
+      ctx.fillStyle = "#d9b878";
+      ctx.fillRect(0, 330, w, 7);
+      ctx.fillStyle = "rgba(255,255,255,0.55)";
+      ctx.fillRect(0, 337, w, 3);
+    });
+    var wall = new THREE.Mesh(
+      new THREE.PlaneGeometry(42, 21),
+      new THREE.MeshBasicMaterial({ map: wallTex })
+    );
+    wall.position.set(0, 4.2, -3.9);
+    scene.add(wall);
+
+    // ---------- the wooden shelf (canvas grain, plank seams) ----------
+    var woodTex = canvasTex(512, 128, function (ctx, w, h) {
+      ctx.fillStyle = "#a5713a";
+      ctx.fillRect(0, 0, w, h);
+      var rng = mulberry32(777);
+      for (var i = 0; i < 46; i++) {
+        var y = rng() * h;
+        ctx.strokeStyle = rng() > 0.5 ? "rgba(124,79,34,0.20)" : "rgba(199,144,80,0.20)";
+        ctx.lineWidth = 1 + rng() * 1.6;
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.bezierCurveTo(w * 0.3, y + (rng() - 0.5) * 5, w * 0.7, y + (rng() - 0.5) * 5, w, y);
+        ctx.stroke();
+      }
+      [0, 43, 86].forEach(function (y) {
+        ctx.fillStyle = "rgba(90,55,20,0.55)";
+        ctx.fillRect(0, y, w, 2);
+        ctx.fillStyle = "rgba(255,220,170,0.25)";
+        ctx.fillRect(0, y + 2, w, 2);
+      });
+      for (var k = 0; k < 3; k++) {
+        var kx = 60 + rng() * (w - 120), ky = 20 + rng() * (h - 40);
+        ctx.strokeStyle = "rgba(110,66,26,0.5)";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.ellipse(kx, ky, 7, 4, 0.4, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(kx, ky, 3.5, 2, 0.4, 0, Math.PI * 2); ctx.stroke();
+      }
+    });
+    woodTex.wrapS = THREE.RepeatWrapping;
+    woodTex.repeat.set(2, 1);
+    var woodMat = new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.9 });
+    var woodDarkMat = new THREE.MeshStandardMaterial({ color: 0x8a5a2b, roughness: 0.95 });
+
+    var shelf = new THREE.Mesh(new THREE.BoxGeometry(9.4, 0.3, 3.4), woodMat);
     shelf.position.set(0, -0.15, 0.1);
     scene.add(shelf);
     var riser = new THREE.Mesh(new THREE.BoxGeometry(7.6, 0.36, 1.35), woodMat);
     riser.position.set(0, 0.18, -0.82);
     scene.add(riser);
     var RISER_TOP = 0.36;
+    // two simple brackets under the shelf, against the wall
+    [-3.3, 3.3].forEach(function (x) {
+      var post = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.62, 0.18), woodDarkMat);
+      post.position.set(x, -0.6, -1.15);
+      scene.add(post);
+      var arm = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.18, 1.15), woodDarkMat);
+      arm.position.set(x, -0.38, -0.62);
+      scene.add(arm);
+    });
 
-    function contactShadow(x, z, y, r) {
+    function contactShadow(x, z, y, r, opacity) {
       var m = new THREE.Mesh(
         new THREE.CircleGeometry(r, 26),
-        new THREE.MeshBasicMaterial({ color: 0x6b4a1f, transparent: true, opacity: 0.13 })
+        new THREE.MeshBasicMaterial({ color: 0x6b4a1f, transparent: true, opacity: opacity || 0.14, depthWrite: false })
       );
       m.rotation.x = -Math.PI / 2;
       m.position.set(x, y + 0.006, z);
       scene.add(m);
     }
 
-    // ---------- one bamboo steamer basket ----------
+    // ---------- quiet props at the shelf ends ----------
+    (function buildProps() {
+      // a little potted plant, front-left corner
+      var plant = new THREE.Group();
+      var pot = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.21, 0.15, 0.3, 14),
+        new THREE.MeshStandardMaterial({ color: 0xc96f4a, roughness: 0.85 })
+      );
+      pot.position.y = 0.15;
+      plant.add(pot);
+      var leafMat = new THREE.MeshStandardMaterial({ color: 0x4f9e57, roughness: 0.7 });
+      for (var i = 0; i < 5; i++) {
+        var leaf = new THREE.Mesh(new THREE.SphereGeometry(1, 8, 6), leafMat);
+        leaf.scale.set(0.055, 0.24, 0.11);
+        var a = (i / 5) * Math.PI * 2;
+        leaf.position.set(Math.cos(a) * 0.07, 0.42, Math.sin(a) * 0.07);
+        leaf.rotation.set(Math.sin(a) * 0.55, 0, -Math.cos(a) * 0.55);
+        plant.add(leaf);
+      }
+      plant.position.set(-3.62, 0, 1.02);
+      scene.add(plant);
+      contactShadow(-3.62, 1.02, 0, 0.42);
+
+      // a glass jar with a spare mini dumpling inside, front-right corner
+      var jar = new THREE.Group();
+      var glass = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.24, 0.24, 0.52, 18, 1, true),
+        new THREE.MeshStandardMaterial({ color: 0xcfe4ee, roughness: 0.12, metalness: 0.05, transparent: true, opacity: 0.45, side: THREE.DoubleSide })
+      );
+      glass.position.y = 0.26;
+      jar.add(glass);
+      var jarBase = new THREE.Mesh(new THREE.CircleGeometry(0.24, 18),
+        new THREE.MeshStandardMaterial({ color: 0xcfe4ee, roughness: 0.2, transparent: true, opacity: 0.5 }));
+      jarBase.rotation.x = -Math.PI / 2;
+      jarBase.position.y = 0.012;
+      jar.add(jarBase);
+      var mini = new THREE.Mesh(new THREE.SphereGeometry(0.155, 14, 10),
+        new THREE.MeshStandardMaterial({ color: 0xfff6ea, roughness: 0.4 }));
+      mini.scale.y = 0.78;
+      mini.position.y = 0.15;
+      jar.add(mini);
+      var jarLid = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.07, 18), woodDarkMat);
+      jarLid.position.y = 0.56;
+      jar.add(jarLid);
+      jar.position.set(3.62, 0, 1.02);
+      scene.add(jar);
+      contactShadow(3.62, 1.02, 0, 0.44);
+    })();
+
+    // ---------- one bamboo steamer basket + its lid ----------
     var steamerWallMat = new THREE.MeshStandardMaterial({
       color: 0xdca95c, roughness: 0.8, side: THREE.DoubleSide
     });
     var steamerDarkMat = new THREE.MeshStandardMaterial({ color: 0xc98f3e, roughness: 0.85 });
     var steamerFloorMat = new THREE.MeshStandardMaterial({ color: 0xe8bc72, roughness: 0.9 });
+    var lidMat = new THREE.MeshStandardMaterial({ color: 0xe2b264, roughness: 0.82, side: THREE.DoubleSide });
 
     function buildSteamer() {
       var g = new THREE.Group();
-      var wall = new THREE.Mesh(new THREE.CylinderGeometry(1.07, 0.99, 0.52, 26, 1, true), steamerWallMat);
-      wall.position.y = 0.26;
-      g.add(wall);
+      var wallM = new THREE.Mesh(new THREE.CylinderGeometry(1.07, 0.99, 0.40, 26, 1, true), steamerWallMat);
+      wallM.position.y = 0.20;
+      g.add(wallM);
       var rim = new THREE.Mesh(new THREE.TorusGeometry(1.07, 0.05, 8, 26), steamerDarkMat);
       rim.rotation.x = Math.PI / 2;
-      rim.position.y = 0.52;
+      rim.position.y = 0.40;
       g.add(rim);
       var base = new THREE.Mesh(new THREE.TorusGeometry(1.0, 0.04, 8, 26), steamerDarkMat);
       base.rotation.x = Math.PI / 2;
@@ -226,7 +344,6 @@
       floor.rotation.x = -Math.PI / 2;
       floor.position.y = 0.1;
       g.add(floor);
-      // slats across the floor, like the real baskets
       [-0.6, -0.3, 0, 0.3, 0.6].forEach(function (z) {
         var len = 2 * Math.sqrt(Math.max(0.05, 1 - z * z)) * 0.94;
         var slat = new THREE.Mesh(new THREE.BoxGeometry(len, 0.03, 0.15), steamerWallMat);
@@ -235,15 +352,68 @@
       });
       return g;
     }
-    var STEAMER_FLOOR = 0.14; // top of the slats, where a dumpling sits
+
+    // The woven dome lid: a shallow sphere cap with two band rings and a
+    // little knob handle. It sits on the steamer rim, and lifts up, back,
+    // and tilts open when its dumpling is chosen.
+    var LID_CLOSED = { pos: new THREE.Vector3(0, 0.43, 0), rotX: 0, rotZ: 0 };
+    var LID_OPEN = { pos: new THREE.Vector3(0, 1.50, -0.62), rotX: -0.92, rotZ: 0.14 };
+    function buildLid() {
+      var pivot = new THREE.Group();
+      var dome = new THREE.Mesh(
+        new THREE.SphereGeometry(1.10, 26, 12, 0, Math.PI * 2, 0, Math.PI * 0.52), lidMat);
+      dome.scale.y = 0.8;
+      pivot.add(dome);
+      [[0.517, 0.890], [0.138, 1.087]].forEach(function (band) {
+        var ring = new THREE.Mesh(new THREE.TorusGeometry(band[1], 0.022, 6, 30), steamerDarkMat);
+        ring.rotation.x = Math.PI / 2;
+        ring.position.y = band[0];
+        pivot.add(ring);
+      });
+      var edge = new THREE.Mesh(new THREE.TorusGeometry(1.10, 0.045, 8, 30), steamerDarkMat);
+      edge.rotation.x = Math.PI / 2;
+      edge.position.y = -0.055;
+      pivot.add(edge);
+      var knobStem = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.12, 0.07, 12), steamerDarkMat);
+      knobStem.position.y = 0.90;
+      pivot.add(knobStem);
+      var knob = new THREE.Mesh(new THREE.SphereGeometry(0.088, 12, 8), steamerDarkMat);
+      knob.scale.y = 0.72;
+      knob.position.y = 0.965;
+      pivot.add(knob);
+      pivot.position.copy(LID_CLOSED.pos);
+      return pivot;
+    }
+    function setLid(d, e) {
+      d.lidE = e;
+      d.lidBasePos.set(
+        lerp(LID_CLOSED.pos.x, LID_OPEN.pos.x, e),
+        lerp(LID_CLOSED.pos.y, LID_OPEN.pos.y, e),
+        lerp(LID_CLOSED.pos.z, LID_OPEN.pos.z, e)
+      );
+      d.lidPivot.position.copy(d.lidBasePos);
+      d.lidPivot.rotation.x = lerp(LID_CLOSED.rotX, LID_OPEN.rotX, e);
+      d.lidPivot.rotation.z = lerp(LID_CLOSED.rotZ, LID_OPEN.rotZ, e);
+    }
+
+    // ---------- steam wisps for open steamers ----------
+    var steamTex = canvasTex(128, 128, function (ctx, w, h) {
+      var g = ctx.createRadialGradient(64, 64, 4, 64, 64, 62);
+      g.addColorStop(0, "rgba(255,255,255,0.85)");
+      g.addColorStop(0.55, "rgba(255,255,255,0.35)");
+      g.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+    }, false);
 
     // ---------- the bao shape ----------
     // A plump round dome, wider than tall, sitting flat. The pleats are
     // carved INTO the surface: a radial wave around the dome, strongest
     // on the upper half and fading out by the lower sides, with a swirl
     // twist as it nears the top, and one small raised knot of dough at
-    // the very top centre. No separate fold meshes anywhere.
-    function buildBaoGeometry(p, wSeg, hSeg) {
+    // the very top centre. pleatAmp fades the folds toward smooth — used
+    // while the dough is stretched hard, so no dark creases can form.
+    function buildBaoGeometry(p, wSeg, hSeg, pleatAmp) {
       var geo = new THREE.SphereGeometry(1, wSeg, hSeg);
       var pos = geo.attributes.position;
       var v = new THREE.Vector3();
@@ -251,22 +421,16 @@
         v.fromBufferAttribute(pos, i);
         var theta = Math.acos(clamp(v.y, -1, 1)); // 0 at the top, PI at the bottom
         var phi = Math.atan2(v.z, v.x);
-        // folds twist as they climb toward the knot
         var phiS = phi + p.swirl * Math.exp(-Math.pow(theta / 0.85, 2));
-        // soft wide folds: shaped cosine, envelope peaks mid-dome and is
-        // zero at the pole (so the top stays clean) and at the lower sides
         var wave = Math.cos(p.pleats * phiS);
         var shaped = Math.sign(wave) * Math.pow(Math.abs(wave), 0.75);
         var env = Math.sin(Math.PI * clamp(theta / 2.0, 0, 1));
-        var rr = 1 + p.pleatDepth * shaped * env;
-        // the little pinched knot at the very top
-        rr += p.knotH * Math.exp(-Math.pow(theta / 0.30, 2));
+        var rr = 1 + p.pleatDepth * pleatAmp * shaped * env;
+        rr += p.knotH * Math.exp(-Math.pow(theta / p.knotW, 2));
         v.x *= rr; v.y *= rr; v.z *= rr;
-        // dome: wider than tall, a touch deeper front-to-back variance
         v.y *= p.squashY;
         v.x *= p.plump;
         v.z *= p.plump * p.plumpZ;
-        // sit flat
         if (v.y < -0.58) v.y = -0.58 + (v.y + 0.58) * 0.10;
         pos.setXYZ(i, v.x, v.y, v.z);
       }
@@ -275,9 +439,9 @@
     }
 
     // ---------- faces, painted on a canvas texture ----------
-    // The sphere's UVs put the front (+Z) at u = 0.25 and the face height
-    // (a little below the equator) at v ~= 0.44, so the face is painted
-    // around (128, 143) on a 512x256 canvas.
+    // The sphere's UVs put the front (+Z) at u = 0.25, so the face is
+    // painted around x = 128 on a 512x256 canvas, a little above the
+    // equator so the whole face rides above the steamer rim.
     function makeFaceTexture(p) {
       var cvs = document.createElement("canvas");
       cvs.width = 512; cvs.height = 256;
@@ -298,7 +462,18 @@
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, 512, 256);
 
-      var cx = 128, ey = 134, my = 160; // eye line / mouth line
+      // sesame speckle patch across the top (this dumpling's signature)
+      if (p.speckles) {
+        var srng = mulberry32(99);
+        ctx.fillStyle = "rgba(96,66,38,0.75)";
+        for (var s = 0; s < 30; s++) {
+          ctx.beginPath();
+          ctx.ellipse(srng() * 512, 8 + srng() * 52, 2.6, 1.5, srng() * 3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      var cx = 128, ey = 126, my = 148; // eye line / mouth line
       var dark = "#402a22";
       ctx.fillStyle = dark;
       ctx.strokeStyle = dark;
@@ -329,23 +504,56 @@
         ctx.arc(x, ey - 2, 11, Math.PI * 1.2, Math.PI * 1.95);
         ctx.stroke();
       }
-      function blush(x) {
-        ctx.fillStyle = "rgba(244, 114, 152, 0.55)";
+      function sleepyEye(x) {
+        // half-lidded: a short eye with the lid line resting low
         ctx.beginPath();
-        ctx.ellipse(x, ey + 24, 13.5, 8, 0, 0, Math.PI * 2);
+        ctx.ellipse(x, ey + 3, 11.5, 8, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.arc(x - 3.5, ey, 3.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = mid;
+        ctx.fillRect(x - 14, ey - 11, 28, 8.5);
+        ctx.strokeStyle = dark;
+        ctx.lineWidth = 4.5;
+        ctx.beginPath();
+        ctx.moveTo(x - 12, ey - 2.5);
+        ctx.lineTo(x + 12, ey - 2.5);
+        ctx.stroke();
+        ctx.fillStyle = dark;
+      }
+      function blush(x) {
+        var bs = p.blushScale || 1;
+        ctx.fillStyle = "rgba(244, 114, 152, " + (0.55 * Math.min(bs, 1.4)) + ")";
+        ctx.beginPath();
+        ctx.ellipse(x, ey + 23, 13.5 * bs, 8 * bs, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.fillStyle = dark;
       }
-      function openSmile(r) {
+      function freckles() {
+        ctx.fillStyle = "rgba(150,96,48,0.8)";
+        [-47, 47].forEach(function (fx) {
+          [[-6, 12], [5, 16], [-1, 21], [10, 11]].forEach(function (o) {
+            ctx.beginPath();
+            ctx.arc(cx + fx + o[0], ey + o[1], 2.1, 0, Math.PI * 2);
+            ctx.fill();
+          });
+        });
+        ctx.fillStyle = dark;
+      }
+      function openSmile(r, tongue) {
         ctx.beginPath();
         ctx.arc(cx, my - 2, r, 0.08 * Math.PI, 0.92 * Math.PI);
         ctx.closePath();
         ctx.fillStyle = "#7a3b2e";
         ctx.fill();
-        ctx.fillStyle = "#f28ba8";
-        ctx.beginPath();
-        ctx.ellipse(cx, my - 2 + r * 0.62, r * 0.52, r * 0.3, 0, 0, Math.PI * 2);
-        ctx.fill();
+        if (tongue !== false) {
+          ctx.fillStyle = "#f28ba8";
+          ctx.beginPath();
+          ctx.ellipse(cx, my - 2 + r * 0.62, r * 0.52, r * 0.3, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
         ctx.fillStyle = dark;
       }
       function smallSmile() {
@@ -361,35 +569,59 @@
         ctx.fill();
         ctx.fillStyle = dark;
       }
+      function yawn() {
+        ctx.beginPath();
+        ctx.ellipse(cx, my + 4, 8, 11.5, 0, 0, Math.PI * 2);
+        ctx.fillStyle = "#7a3b2e";
+        ctx.fill();
+        ctx.fillStyle = "#f28ba8";
+        ctx.beginPath();
+        ctx.ellipse(cx, my + 10, 5, 3.6, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = dark;
+      }
 
       blush(cx - 47); blush(cx + 47);
+      if (p.freckles) freckles();
       switch (p.face) {
-        case 0: closedEye(cx - 31); closedEye(cx + 31); openSmile(10.5); break;
-        case 1: openEye(cx - 31); openEye(cx + 31); openSmile(11); break;
-        case 2: openEye(cx - 31); winkEye(cx + 31); smallSmile(); break;
-        case 3: openEye(cx - 31); openEye(cx + 31); oMouth(); break;
-        case 4: closedEye(cx - 31); closedEye(cx + 31); smallSmile(); break;
-        default: openEye(cx - 31); openEye(cx + 31); openSmile(14); break;
+        case "happy": closedEye(cx - 31); closedEye(cx + 31); openSmile(10.5); break;
+        case "grin": openEye(cx - 31); openEye(cx + 31); openSmile(14.5, false); break;
+        case "wink": openEye(cx - 31); winkEye(cx + 31); smallSmile(); break;
+        case "sleepy": sleepyEye(cx - 31); sleepyEye(cx + 31); yawn(); break;
+        case "wow": openEye(cx - 31); openEye(cx + 31); oMouth(); break;
+        default: openEye(cx - 31); openEye(cx + 31); openSmile(11); break; // classic
       }
       return tex;
     }
 
-    // ---------- the dumplings ----------
-    var TINTS = ["#fff6ea", "#ffb7d5", "#ffd94d", "#8ec9ff", "#a8ecd8", "#cdb2ff"];
-    var FACE_ORDER = [1, 0, 5, 2, 4, 3];
+    // ---------- the six dumplings, each one itself ----------
+    // Differences live in the body: dome proportions, knot size and
+    // style, pleats — plus one signature detail each. No rarity, no
+    // labels; they are just each themselves.
+    var CHARS = [
+      { tint: "#fff6ea", face: "classic", signature: "sesame", speckles: true,
+        pleats: 11, pleatDepth: 0.055, swirl: 0.8, knotH: 0.075, knotW: 0.30,
+        squashY: 0.80, plump: 1.05, plumpZ: 0.99, scale: 0.62 },
+      { tint: "#ffb7d5", face: "happy", signature: "big-blush", blushScale: 1.55,
+        pleats: 10, pleatDepth: 0.045, swirl: 0.6, knotH: 0.045, knotW: 0.22,
+        squashY: 0.72, plump: 1.18, plumpZ: 1.04, scale: 0.63 },
+      { tint: "#ffd94d", face: "grin", signature: "freckles", freckles: true,
+        pleats: 12, pleatDepth: 0.05, swirl: 0.7, knotH: 0.11, knotW: 0.42,
+        squashY: 0.95, plump: 0.95, plumpZ: 0.96, scale: 0.60 },
+      { tint: "#8ec9ff", face: "wink", signature: "leaf",
+        pleats: 10, pleatDepth: 0.06, swirl: 1.45, knotH: 0.06, knotW: 0.27,
+        squashY: 0.78, plump: 0.92, plumpZ: 0.95, scale: 0.52 },
+      { tint: "#a8ecd8", face: "sleepy", signature: "sleepy",
+        pleats: 11, pleatDepth: 0.05, swirl: 0.75, knotH: 0.065, knotW: 0.30,
+        squashY: 0.76, plump: 1.08, plumpZ: 1.00, scale: 0.61 },
+      { tint: "#cdb2ff", face: "wow", signature: "bow",
+        pleats: 13, pleatDepth: 0.05, swirl: 0.9, knotH: 0.05, knotW: 0.26,
+        squashY: 0.82, plump: 1.02, plumpZ: 0.98, scale: 0.60 }
+    ];
+    var SEAT = 0.30; // dumpling group height inside its steamer
 
-    function buildDumpling(i, rng) {
-      var p = {
-        tint: TINTS[i % TINTS.length],
-        face: FACE_ORDER[i % FACE_ORDER.length],
-        pleats: 9 + Math.floor(rng() * 5),          // 9..13 folds
-        pleatDepth: 0.045 + rng() * 0.04,           // how deep the folds carve
-        swirl: 0.5 + rng() * 0.6,                   // twist near the knot
-        knotH: 0.05 + rng() * 0.05,                 // the pinched top knot
-        squashY: 0.76 + rng() * 0.10,               // dome height
-        plump: 1.0 + rng() * 0.12,                  // belly width
-        plumpZ: 0.94 + rng() * 0.10                 // slight front/back variance
-      };
+    function buildDumpling(i) {
+      var p = CHARS[i];
       var mat = new THREE.MeshStandardMaterial({
         map: makeFaceTexture(p),
         roughness: 0.35, // soft sheen, like the toy's foam
@@ -398,28 +630,71 @@
       var group = new THREE.Group();
       var squashGroup = new THREE.Group();
       group.add(squashGroup);
-      var trayGeo = buildBaoGeometry(p, 40, 26);
+      var trayGeo = buildBaoGeometry(p, 40, 26, 1);
       var body = new THREE.Mesh(trayGeo, mat);
       body.position.y = 0.60; // flattened bottom rests on the group origin
       body.userData.dumplingIndex = i;
       squashGroup.add(body);
+      trayGeo.computeBoundingBox();
+      var topY = 0.60 + trayGeo.boundingBox.max.y;
+
+      // signature props that sit on the dough itself
+      if (p.signature === "leaf") {
+        var leafMat = new THREE.MeshStandardMaterial({ color: 0x58b368, roughness: 0.6 });
+        var leaf = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 6), leafMat);
+        leaf.scale.set(0.17, 0.035, 0.10);
+        leaf.position.set(0.34, topY - 0.03, 0.08);
+        leaf.rotation.set(0.25, 0.4, -0.35);
+        squashGroup.add(leaf);
+        var stem = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.02, 0.12, 6),
+          new THREE.MeshStandardMaterial({ color: 0x3e7d46, roughness: 0.7 }));
+        stem.position.set(0.24, topY - 0.06, 0.05);
+        stem.rotation.z = 0.7;
+        squashGroup.add(stem);
+      }
+      if (p.signature === "bow") {
+        var bowMat = new THREE.MeshStandardMaterial({ color: 0xff8fb8, roughness: 0.5 });
+        [-1, 1].forEach(function (s) {
+          var wing = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), bowMat);
+          wing.scale.set(0.135, 0.07, 0.055);
+          wing.position.set(s * 0.105, topY + 0.015, 0.02);
+          wing.rotation.z = s * 0.45;
+          squashGroup.add(wing);
+        });
+        var knotBall = new THREE.Mesh(new THREE.SphereGeometry(0.052, 10, 8), bowMat);
+        knotBall.position.set(0, topY + 0.02, 0.02);
+        squashGroup.add(knotBall);
+      }
+
       return {
         index: i,
         params: p,
+        signature: p.signature,
         group: group,
         squashGroup: squashGroup,
         body: body,
         trayGeo: trayGeo,
         hiGeo: null,
+        smoothGeo: null,
         pitch: 520 + (i * 47) % 380,
-        home: { pos: new THREE.Vector3(), scale: 1, quat: new THREE.Quaternion() },
-        deform: null
+        home: { pos: new THREE.Vector3(), scale: p.scale, quat: new THREE.Quaternion() },
+        deform: null,
+        pleatFade: 0,
+        lidPivot: null,
+        lidE: 0,
+        lidBasePos: LID_CLOSED.pos.clone(),
+        lidBusy: false,
+        steamer: null,
+        pickMeshes: [],
+        steam: [],
+        steamAnchor: new THREE.Vector3()
       };
     }
 
     // Six steamers on the shelf: three on the riser at the back, three in
-    // front. Every dumpling is there from the first moment.
+    // front. Every steamer starts with its lid ON.
     var dumplings = [];
+    var steamerGroups = [];
     var spots = [
       { x: -2.3, z: -0.82, y: RISER_TOP },
       { x: 0, z: -0.82, y: RISER_TOP },
@@ -433,29 +708,56 @@
       var steamer = buildSteamer();
       steamer.position.set(spot.x, spot.y, spot.z);
       scene.add(steamer);
-      contactShadow(spot.x, spot.z, spot.y, 1.3);
+      steamerGroups.push(steamer);
+      contactShadow(spot.x, spot.z, spot.y, 1.32);
 
-      var d = buildDumpling(i, rng);
-      var sc = 0.56 + rng() * 0.14;
-      d.group.position.set(spot.x, spot.y + STEAMER_FLOOR, spot.z);
-      d.group.scale.setScalar(sc);
+      var d = buildDumpling(i);
+      d.steamer = steamer;
+      d.group.position.set(spot.x, spot.y + SEAT, spot.z);
+      d.group.scale.setScalar(d.home.scale);
       d.group.rotation.y = (rng() - 0.5) * 0.3; // faces point at you, give or take
       d.home.pos.copy(d.group.position);
-      d.home.scale = sc;
       d.home.quat.copy(d.group.quaternion);
       scene.add(d.group);
+
+      var lid = buildLid();
+      steamer.add(lid);
+      d.lidPivot = lid;
+      setLid(d, 0);
+
+      // everything she can tap to choose this dumpling
+      d.pickMeshes = [];
+      steamer.traverse(function (o) {
+        if (o.isMesh) { o.userData.dumplingIndex = i; d.pickMeshes.push(o); }
+      });
+      d.pickMeshes.push(d.body);
+
+      // steam wisps, ready for when this steamer opens
+      d.steamAnchor.set(spot.x, spot.y + 0.55, spot.z);
+      for (var s = 0; s < 3; s++) {
+        var sm = new THREE.SpriteMaterial({ map: steamTex, transparent: true, opacity: 0, depthWrite: false });
+        var spr = new THREE.Sprite(sm);
+        spr.visible = false;
+        spr.position.copy(d.steamAnchor);
+        scene.add(spr);
+        d.steam.push(spr);
+      }
+
       dumplings.push(d);
     });
 
     // ---------- clay deformation (active dumpling only) ----------
     // Per-vertex offsets from the body's resting shape, each with its own
-    // spring, so a poke dents the dough right there and the whole dumpling
-    // jiggles and overshoots on its way back — like clay, not a balloon.
-    function makeDeform(body) {
+    // heavy, well-damped spring, so a poke dents the dough right there
+    // and the whole dumpling settles back like dough — a soft wobble,
+    // never a boing. While the dough is stretched hard, the carved pleats
+    // fade toward smooth so no dark crease lines can pinch into it.
+    function makeDeform(body, smoothGeo) {
       var geo = body.geometry;
       var count = geo.attributes.position.count;
       return {
         orig: new Float32Array(geo.attributes.position.array),
+        smooth: new Float32Array(smoothGeo.attributes.position.array),
         normals: new Float32Array(geo.attributes.normal.array),
         disp: new Float32Array(count * 3),
         vel: new Float32Array(count * 3),
@@ -463,9 +765,11 @@
       };
     }
 
-    // Global stretch springs, one per axis. Targets run 0.3 (pressed
-    // flat) to 2.8 (stretched like slime); the cross axes squash back so
-    // the volume roughly holds. Underdamped, so letting go boings.
+    // Global stretch springs, one per axis. Dough rules: the driven axis
+    // never goes below 0.55 (no pancakes) and never past 2.2 (no thin
+    // blades); the cross axes squash back only partway, so the body
+    // always keeps its thickness. Slow, heavy springs: stiffness 55,
+    // damping 11.5 — a soft settle with the smallest wobble.
     var squash = {
       sx: { v: 1, vel: 0, target: 1 },
       sy: { v: 1, vel: 0, target: 1 },
@@ -513,64 +817,143 @@
       if (!def) return;
       var pos = d.body.geometry.attributes.position;
       var arr = pos.array;
-      var K = 120, C = 8; // per-vertex spring stiffness / damping
+      var K = 90, C = 11; // per-vertex spring stiffness / damping (dough)
       var i, ix;
       for (i = 0; i < def.count * 3; i++) {
         var f = -K * def.disp[i] - C * def.vel[i];
         def.vel[i] += f * dt;
         def.disp[i] += def.vel[i] * dt;
       }
+      // pleats fade out as the stretch grows, so stretched dough is smooth
+      var stretchAmt = Math.max(
+        Math.abs(squash.sx.v - 1), Math.abs(squash.sy.v - 1), Math.abs(squash.sz.v - 1));
+      var fade = clamp((stretchAmt - 0.25) / 1.0, 0, 0.9);
+      d.pleatFade = fade;
+      var keep = 1 - fade;
       // the dent: dough pushed deep where the finger presses, and dragged
       // along a little with the finger while it moves
-      var dentDepth = 0.5 * press.depth + (press.down ? 0.16 : 0);
+      var dentDepth = 0.42 * press.depth + (press.down ? 0.13 : 0);
       var dentR = 0.85;
       for (i = 0; i < def.count; i++) {
         ix = i * 3;
-        var ox = def.orig[ix], oy = def.orig[ix + 1], oz = def.orig[ix + 2];
-        var dx = ox - press.point.x, dy = oy - press.point.y, dz = oz - press.point.z;
+        var bx = def.orig[ix] * keep + def.smooth[ix] * fade;
+        var by = def.orig[ix + 1] * keep + def.smooth[ix + 1] * fade;
+        var bz = def.orig[ix + 2] * keep + def.smooth[ix + 2] * fade;
+        var dx = bx - press.point.x, dy = by - press.point.y, dz = bz - press.point.z;
         var dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
-        var w = 0;
+        var w = 0, pullW = 0;
         if (press.down && dist < dentR) {
           var u = Math.max(0, 1 - dist / dentR);
           w = u * u * (3 - 2 * u);
         }
-        var pullW = 0;
         if (press.down && dist < 1.0) {
           var u2 = Math.max(0, 1 - dist / 1.0);
           pullW = u2 * u2 * (3 - 2 * u2);
         }
-        arr[ix]     = ox + def.disp[ix]     - def.normals[ix]     * w * dentDepth + press.pull.x * pullW;
-        arr[ix + 1] = oy + def.disp[ix + 1] - def.normals[ix + 1] * w * dentDepth + press.pull.y * pullW;
-        arr[ix + 2] = oz + def.disp[ix + 2] - def.normals[ix + 2] * w * dentDepth + press.pull.z * pullW;
+        arr[ix]     = bx + def.disp[ix]     - def.normals[ix]     * w * dentDepth + press.pull.x * pullW;
+        arr[ix + 1] = by + def.disp[ix + 1] - def.normals[ix + 1] * w * dentDepth + press.pull.y * pullW;
+        arr[ix + 2] = bz + def.disp[ix + 2] - def.normals[ix + 2] * w * dentDepth + press.pull.z * pullW;
       }
       pos.needsUpdate = true;
       d.body.geometry.computeVertexNormals();
     }
 
-    // ---------- framing ----------
-    // The picked dumpling must sit fully in frame with margin, at rest
-    // AND stretched. The play scale fits a 2.0x stretch exactly; beyond
-    // that the whole dumpling eases back just enough (a smooth spring on
-    // the group scale, driven by the already-smooth squash springs) that
-    // even a 2.8x slime stretch never touches the screen edges.
-    var PLAY_POS = new THREE.Vector3(0, 1.3, 1.15);
-    var BODY_HALF = 1.18;      // worst-case half-extent of the resting body
-    var FIT_STRETCH = 2.0;    // stretch the base play scale frames exactly
-    var PLAY_SCALE = 0.45;
-    var frameK = { v: 1, vel: 0, target: 1 };
-    function computePlayScale() {
-      var dist = CAM_PLAY.pos.distanceTo(PLAY_POS);
-      var halfH = dist * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-      var halfW = halfH * camera.aspect;
-      var fit = Math.min(halfW, halfH) * 0.94;
-      PLAY_SCALE = fit / (BODY_HALF * FIT_STRETCH);
+    // ---------- framing: aspect-aware, everything fits, always ----------
+    // The camera distance for each view is solved from the actual
+    // bounding spheres of what must be visible, at whatever aspect the
+    // screen has — so on a tall phone all six steamers fit, and the
+    // lifted dumpling fits even at its biggest stretch.
+    function projectSphere(cam, center, r) {
+      var v = center.clone().applyMatrix4(cam.matrixWorldInverse);
+      var depth = Math.max(0.1, -v.z);
+      var tanV = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
+      var tanH = tanV * cam.aspect;
+      return {
+        x: v.x / (depth * tanH),
+        y: v.y / (depth * tanV),
+        rx: r / (depth * tanH),
+        ry: r / (depth * tanV)
+      };
+    }
+    function spheresFit(spheres, margin) {
+      camera.updateMatrixWorld();
+      camera.matrixWorldInverse.copy(camera.matrixWorld).invert();
+      for (var i = 0; i < spheres.length; i++) {
+        var p = projectSphere(camera, spheres[i].center, spheres[i].radius);
+        if (Math.abs(p.x) + p.rx > margin || Math.abs(p.y) + p.ry > margin) return false;
+      }
+      return true;
+    }
+    function fitDistance(center, dir, spheres, margin, minD, maxD) {
+      function fits(d) {
+        camera.position.copy(center).addScaledVector(dir, d);
+        camera.lookAt(center);
+        return spheresFit(spheres, margin);
+      }
+      if (!fits(maxD)) return maxD;
+      var lo = minD, hi = maxD;
+      for (var i = 0; i < 28; i++) {
+        var mid = (lo + hi) / 2;
+        if (fits(mid)) hi = mid; else lo = mid;
+      }
+      return hi;
     }
 
-    // ---------- picking, lifting out, going back ----------
-    var mode = "shelf"; // shelf | toPlay | play | toShelf
-    var active = null;
-    var tweens = [];
+    // overview fit spheres: the real bounding spheres of the steamer
+    // groups (lid on), measured from the built geometry
+    var overviewSpheres = steamerGroups.map(function (g) {
+      var box = new THREE.Box3().setFromObject(g);
+      var sph = new THREE.Sphere();
+      box.getBoundingSphere(sph);
+      return { center: sph.center, radius: sph.radius };
+    });
 
+    var PLAY_POS = new THREE.Vector3(0, 1.25, 1.15);
+    var PLAY_SCALE = 0.62;
+    var FIT_STRETCH = 1.5; // compensation keeps stretches within this
+    var playSphere = {
+      center: PLAY_POS.clone().add(new THREE.Vector3(0, 1.24 * PLAY_SCALE, 0)),
+      radius: 2.35 * PLAY_SCALE
+    };
+    var frameK = { v: 1, vel: 0, target: 1 };
+
+    var OVERVIEW_CENTER = new THREE.Vector3(0, 0.72, 0);
+    var OVERVIEW_DIR = new THREE.Vector3(0, 0.40, 1).normalize();
+    var PLAY_DIR = new THREE.Vector3(0, 0.30, 1).normalize();
+    var CAM_TRAY = { pos: new THREE.Vector3(0, 4, 9), look: OVERVIEW_CENTER.clone() };
+    var CAM_PLAY = { pos: new THREE.Vector3(0, 3, 8), look: playSphere.center.clone() };
+    var camLook = CAM_TRAY.look.clone();
+
+    function layoutCameras() {
+      var dTray = fitDistance(OVERVIEW_CENTER, OVERVIEW_DIR, overviewSpheres, 0.93, 4.5, 32);
+      CAM_TRAY.pos.copy(OVERVIEW_CENTER).addScaledVector(OVERVIEW_DIR, dTray);
+      CAM_TRAY.look.copy(OVERVIEW_CENTER);
+      var dPlay = fitDistance(playSphere.center, PLAY_DIR, [playSphere], 0.95, 4.2, 32);
+      CAM_PLAY.pos.copy(playSphere.center).addScaledVector(PLAY_DIR, dPlay);
+      CAM_PLAY.look.copy(playSphere.center);
+    }
+
+    function resize() {
+      var w = stage.clientWidth, h = stage.clientHeight;
+      if (!w || !h) return;
+      renderer.setSize(w, h);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      layoutCameras();
+      if (mode === "shelf") {
+        camera.position.copy(CAM_TRAY.pos);
+        camLook.copy(CAM_TRAY.look);
+        camera.lookAt(camLook);
+      } else if (mode === "play") {
+        camera.position.copy(CAM_PLAY.pos);
+        camLook.copy(CAM_PLAY.look);
+        camera.lookAt(camLook);
+      }
+    }
+    window.addEventListener("resize", resize);
+
+    // ---------- tweens ----------
+    var tweens = [];
     function tween(dur, update, done) {
       tweens.push({ t: 0, dur: dur, update: update, done: done });
     }
@@ -603,50 +986,50 @@
       });
     }
 
-    function pickDumpling(d) {
-      if (mode !== "shelf") return;
-      mode = "toPlay";
-      active = d;
-      squeak(d.pitch, 0.15);
-      computePlayScale();
+    // ---------- the reveal: lid, lift, return, switch ----------
+    var mode = "shelf"; // shelf | busy | play
+    var active = null;
 
-      // swap the shelf body for this dumpling's own higher-detail body,
-      // the one the clay deformation pushes around
+    function animateLid(d, toOpen, dur, done) {
+      var from = d.lidE, to = toOpen ? 1 : 0;
+      d.lidBusy = true;
+      tween(dur, function (k) {
+        setLid(d, lerp(from, to, easeInOut(k)));
+      }, function () {
+        d.lidBusy = false;
+        if (done) done();
+      });
+    }
+
+    function liftDumpling(d, dur, done) {
       if (!d.hiGeo) {
-        d.hiGeo = buildBaoGeometry(d.params, 72, 48);
+        d.hiGeo = buildBaoGeometry(d.params, 72, 48, 1);
         d.hiGeo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.25, 0), 2.4);
+        d.smoothGeo = buildBaoGeometry(d.params, 72, 48, 0);
       }
       d.body.geometry = d.hiGeo;
       d.body.frustumCulled = false;
-      d.deform = makeDeform(d.body);
-
+      d.deform = makeDeform(d.body, d.smoothGeo);
       var fromPos = d.group.position.clone();
       var fromScale = d.group.scale.x;
       var fromQuat = d.group.quaternion.clone();
       var toQuat = new THREE.Quaternion(); // upright, face to the front
-      flyCamera(CAM_PLAY, 0.75);
-      tween(0.75, function (k) {
+      tween(dur, function (k) {
         var e = easeInOut(k);
         d.group.position.lerpVectors(fromPos, PLAY_POS, e);
-        d.group.position.y += Math.sin(e * Math.PI) * 0.55; // lift out and over
+        d.group.position.y += Math.sin(e * Math.PI) * 0.55; // up and out of the steamer
         var sc = fromScale + (PLAY_SCALE - fromScale) * e;
-        d.group.scale.setScalar(sc);
+        d.group.scale.setScalar(sc * frameK.v);
         d.group.quaternion.slerpQuaternions(fromQuat, toQuat, e);
-      }, function () { mode = "play"; });
-      hint.textContent = "Squish it! Stretch it! Poke it! It loves that.";
-      backBtn.classList.add("show");
+      }, done);
     }
 
-    function backToSteamer() {
-      if (mode !== "play" || !active) return;
-      mode = "toShelf";
-      var d = active;
+    function returnDumpling(d, dur, done) {
       endPress(true);
       var fromPos = d.group.position.clone();
       var fromScale = d.group.scale.x;
       var fromQuat = d.group.quaternion.clone();
-      flyCamera(CAM_TRAY, 0.75);
-      tween(0.75, function (k) {
+      tween(dur, function (k) {
         var e = easeInOut(k);
         d.group.position.lerpVectors(fromPos, d.home.pos, e);
         d.group.position.y += Math.sin(e * Math.PI) * 0.55;
@@ -654,19 +1037,75 @@
         d.group.scale.setScalar(sc);
         d.group.quaternion.slerpQuaternions(fromQuat, d.home.quat, e);
       }, function () {
-        // back to the shelf body, and forget the clay
         d.body.geometry = d.trayGeo;
         d.body.frustumCulled = true;
         d.deform = null;
+        d.pleatFade = 0;
         d.squashGroup.scale.set(1, 1, 1);
         d.squashGroup.rotation.set(0, 0, 0);
-        active = null;
-        mode = "shelf";
+        squash.sx.v = squash.sy.v = squash.sz.v = 1;
+        squash.sx.vel = squash.sy.vel = squash.sz.vel = 0;
+        squash.sx.target = squash.sy.target = squash.sz.target = 1;
+        frameK.v = 1; frameK.vel = 0; frameK.target = 1;
+        if (done) done();
       });
-      hint.textContent = "Tap a dumpling to lift it out of its steamer.";
+    }
+
+    function pickDumpling(d) {
+      if (mode !== "shelf") return;
+      mode = "busy";
+      active = d;
+      squeak(d.pitch, 0.15);
+      animateLid(d, true, 0.55, function () {
+        flyCamera(CAM_PLAY, 0.7);
+        liftDumpling(d, 0.7, function () { mode = "play"; });
+      });
+      hint.textContent = "Squish it! Stretch it! Poke it! It loves that.";
+      backBtn.classList.add("show");
+    }
+
+    function backToSteamer() {
+      if (mode !== "play" || !active) return;
+      mode = "busy";
+      var d = active;
+      flyCamera(CAM_TRAY, 0.7);
+      returnDumpling(d, 0.6, function () {
+        animateLid(d, false, 0.5, function () {
+          active = null;
+          mode = "shelf";
+        });
+      });
+      hint.textContent = "Tap a steamer to open it and meet a dumpling!";
       backBtn.classList.remove("show");
     }
     backBtn.addEventListener("click", backToSteamer);
+
+    function switchTo(d2) {
+      if (mode !== "play" || !active || d2 === active) return;
+      mode = "busy";
+      var d1 = active;
+      active = d2;
+      squeak(d2.pitch, 0.15);
+      returnDumpling(d1, 0.5, null);
+      animateLid(d1, false, 0.45, null);
+      // a beat for the first dumpling to settle home, then open the new one
+      tween(0.55, function () {}, function () {
+        animateLid(d2, true, 0.5, function () {
+          liftDumpling(d2, 0.6, function () { mode = "play"; });
+        });
+      });
+    }
+
+    // one entry point for "she tapped this steamer", used by real taps
+    function tapSteamer(i) {
+      var d = dumplings[i];
+      if (!d) return;
+      if (mode === "shelf") pickDumpling(d);
+      else if (mode === "play") {
+        if (d === active) backToSteamer();
+        else switchTo(d);
+      }
+    }
 
     // ---------- touch / pointer play ----------
     var raycaster = new THREE.Raycaster();
@@ -699,36 +1138,34 @@
       }
       var local = d.body.worldToLocal(hitPoint.clone());
       press.point.copy(local); // geometry space: where the resting dough sits
-      // press direction: from the body centre out to the touch point —
-      // close enough to the surface normal for a dent
       press.normal.copy(press.point).sub(new THREE.Vector3(0, 0.1, 0)).normalize();
       if (press.normal.lengthSq() < 0.01) press.normal.set(0, 1, 0);
       press.hasPoint = true;
     }
 
-    // Drag targets: any direction stretches the dumpling that way, hard.
-    // Down (or holding a press) flattens it toward 0.3; up stretches it
-    // tall toward 2.8; sideways stretches it wide toward 2.8. The axis
-    // that is not driven squashes back so the volume roughly holds.
+    // Drag targets, dough rules: drag in any direction stretches the
+    // dumpling that way. Down (or holding a press) flattens — but never
+    // past 0.55, and any extra goes into side bulge instead. Up ALWAYS
+    // stretches tall (holding never fights an upward pull). Sideways
+    // caps at 2.2 and the body keeps its thickness.
     function dragTargets(dx, dy) {
-      var stretchX = clamp(Math.abs(dx) * 0.0062, 0, 1.8);
-      var stretchUp = clamp(-dy * 0.0062, 0, 1.8);
-      // holding a press flattens — but not while she is pulling up on it
-      var holdPress = press.depth * 0.5 * clamp(1 - stretchUp / 1.2, 0, 1);
-      var pressAmt = clamp(dy * 0.0042, 0, 0.72) + holdPress;
-      pressAmt = Math.min(pressAmt, 0.78);
+      var stretchX = clamp(Math.abs(dx) * 0.0055, 0, 1.2);
+      var stretchUp = clamp(-dy * 0.0055, 0, 1.2);
+      var draggingUp = dy < -15;
+      var holdPress = draggingUp ? 0 : press.depth * 0.30;
+      var flatten = clamp(dy * 0.0045, 0, 0.45) + holdPress;
+      var rawY = clamp(1 + stretchUp - flatten, 0.55, 2.2);
       var rawX = 1 + stretchX;
-      var rawY = (1 + stretchUp) * (1 - pressAmt);
-      // pressing flat bulges the sides out
-      if (rawY < 1) rawX += (1 - rawY) * 0.6;
-      // a hard one-axis stretch thins the other in-plane axis a little
-      if (rawX > 1.05 && rawY >= 1) rawY *= clamp(Math.pow(rawX, -0.18), 0.6, 1);
-      if (rawY > 1.05 && rawX >= 1) rawX *= clamp(Math.pow(rawY, -0.18), 0.6, 1);
-      squash.sx.target = clamp(rawX, 0.3, 2.8);
-      squash.sy.target = clamp(rawY, 0.3, 2.8);
-      squash.sz.target = clamp(Math.pow(squash.sx.target * squash.sy.target, -0.5), 0.35, 2.1);
-      squash.leanZ.target = clamp(-dx * 0.0009, -0.28, 0.28);
-      squash.leanX.target = clamp(dy * 0.00025, -0.06, 0.08);
+      if (rawY < 1) rawX += (1 - rawY) * 0.55;      // pressed flat → bulge wide
+      if (rawY > 1.05) rawX *= clamp(Math.pow(rawY, -0.22), 0.62, 1); // tall → a little thinner
+      if (rawX > 1.05 && rawY >= 1) rawY *= clamp(Math.pow(rawX, -0.15), 0.7, 1);
+      rawX = clamp(rawX, 0.6, 2.2);
+      rawY = clamp(rawY, 0.55, 2.2);
+      squash.sx.target = rawX;
+      squash.sy.target = rawY;
+      squash.sz.target = clamp(Math.pow(rawX * rawY, -0.32), 0.78, 1.5);
+      squash.leanZ.target = clamp(-dx * 0.0007, -0.18, 0.18);
+      squash.leanX.target = clamp(dy * 0.0002, -0.05, 0.07);
     }
 
     var cvs = renderer.domElement;
@@ -737,16 +1174,29 @@
       setNDC(ev);
       raycaster.setFromCamera(ndc, camera);
       if (mode === "shelf") {
-        var meshes = dumplings.map(function (d) { return d.body; });
-        var hits = raycaster.intersectObjects(meshes, false);
-        if (hits.length) {
-          pickDumpling(dumplings[hits[0].object.userData.dumplingIndex]);
-        }
+        var all = [];
+        dumplings.forEach(function (d) { all = all.concat(d.pickMeshes); });
+        var hits = raycaster.intersectObjects(all, false);
+        if (hits.length) tapSteamer(hits[0].object.userData.dumplingIndex);
         return;
       }
       if (mode === "play" && active) {
-        var hits2 = raycaster.intersectObject(active.body, false);
-        if (hits2.length) {
+        // One raycast over everything tappable; the NEAREST hit decides.
+        // The dumpling in front starts a squish; another dumpling's
+        // steamer switches straight to it; the dumpling's own steamer
+        // puts it back.
+        var all = [active.body];
+        dumplings.forEach(function (d) { all = all.concat(d.pickMeshes); });
+        var hits = raycaster.intersectObjects(all, false);
+        if (!hits.length) return;
+        var hitObj = hits[0].object;
+        if (hitObj !== active.body) {
+          var idx = hitObj.userData.dumplingIndex;
+          if (idx === active.index) { backToSteamer(); return; }
+          tapSteamer(idx);
+          return;
+        }
+        {
           press.down = true;
           press.depth = 0;
           press.pull.set(0, 0, 0);
@@ -757,7 +1207,7 @@
           press.dragDist = 0;
           try { cvs.setPointerCapture(ev.pointerId); } catch (e) {}
           localPressFromRay(active);
-          exciteJiggle(active, press.point, press.normal.clone().multiplyScalar(-1), 1.4, 0.9);
+          exciteJiggle(active, press.point, press.normal.clone().multiplyScalar(-1), 1.0, 0.9);
           squeak(active.pitch, 0.2);
           press.lastSqueakAt = performance.now();
         }
@@ -791,7 +1241,7 @@
       var moved = Math.abs(stepX) + Math.abs(stepY);
       if (moved > 5) {
         var dirLocal = world.clone().normalize();
-        exciteJiggle(active, press.point, dirLocal, Math.min(0.7, moved * 0.02), 0.95);
+        exciteJiggle(active, press.point, dirLocal, Math.min(0.5, moved * 0.015), 0.95);
       }
       if (press.dragDist > 110 && performance.now() - press.lastSqueakAt > 180) {
         press.dragDist = 0;
@@ -812,8 +1262,8 @@
       squash.leanZ.target = 0;
       squash.leanX.target = 0;
       if (active && active.deform && !silent) {
-        // let go: the dough boings back out
-        exciteJiggle(active, press.point, press.normal.clone(), 2.4, 1.15);
+        // let go: the dough sighs back out, with one small wobble
+        exciteJiggle(active, press.point, press.normal.clone(), 1.2, 1.15);
         squeak(active.pitch * 0.62, 0.16);
       }
     }
@@ -826,15 +1276,39 @@
       requestAnimationFrame(animate);
       var dt = Math.min(clock.getDelta(), 0.033);
       if (dt <= 0) dt = 0.016;
+      var tNow = clock.elapsedTime;
       stepTweens(dt);
 
       if (press.down) press.depth = Math.min(1, press.depth + dt * 3.2);
-      springStep(squash.sx, dt, 105, 8.2);
-      springStep(squash.sy, dt, 105, 8.2);
-      springStep(squash.sz, dt, 105, 8.2);
-      springStep(squash.leanZ, dt, 105, 8.2);
-      springStep(squash.leanX, dt, 105, 8.2);
-      springStep(frameK, dt, 60, 11);
+      springStep(squash.sx, dt, 55, 11.5);
+      springStep(squash.sy, dt, 55, 11.5);
+      springStep(squash.sz, dt, 55, 11.5);
+      springStep(squash.leanZ, dt, 50, 11);
+      springStep(squash.leanX, dt, 50, 11);
+      springStep(frameK, dt, 55, 11.5);
+
+      // open lids bob very gently, like they are held up by the steam
+      dumplings.forEach(function (d) {
+        if (d.lidE > 0.99 && !d.lidBusy) {
+          d.lidPivot.position.copy(d.lidBasePos);
+          d.lidPivot.position.y += Math.sin(tNow * 1.4 + d.index * 1.7) * 0.035;
+        }
+        // steam rises from any steamer whose lid is off
+        var steamAmt = clamp((d.lidE - 0.55) / 0.45, 0, 1);
+        d.steam.forEach(function (spr, j) {
+          if (steamAmt <= 0) { spr.visible = false; return; }
+          spr.visible = true;
+          var ph = (tNow * 0.30 + j / 3 + d.index * 0.37) % 1;
+          spr.position.set(
+            d.steamAnchor.x + Math.sin(ph * 5 + j * 2.1) * 0.16,
+            d.steamAnchor.y + ph * 1.15,
+            d.steamAnchor.z
+          );
+          var sc = 0.45 + ph * 0.9;
+          spr.scale.set(sc, sc, 1);
+          spr.material.opacity = Math.sin(ph * Math.PI) * 0.30 * steamAmt;
+        });
+      });
 
       if (active) {
         active.squashGroup.scale.set(squash.sx.v, squash.sy.v, squash.sz.v);
@@ -857,13 +1331,18 @@
     // A small handle so the page can be checked from outside: did the
     // scene build, how many dumplings are on the shelf, what mode are we in.
     window.DumplingScene = {
-      version: "bao-2",
+      version: "bao-3",
       THREE: THREE,
       scene: scene,
       camera: camera,
       dumplings: dumplings,
+      steamerGroups: steamerGroups,
+      overviewSpheres: overviewSpheres,
+      playSphere: playSphere,
+      projectSphere: projectSphere,
       pick: pickDumpling,
       back: backToSteamer,
+      tapSteamer: tapSteamer,
       press: press,
       squash: squash,
       metrics: function () {
@@ -871,7 +1350,9 @@
           playScale: PLAY_SCALE,
           playPos: PLAY_POS.toArray(),
           fitStretch: FIT_STRETCH,
-          frameK: frameK.v
+          frameK: frameK.v,
+          camTray: CAM_TRAY.pos.toArray(),
+          camPlay: CAM_PLAY.pos.toArray()
         };
       },
       getMode: function () { return mode; },
