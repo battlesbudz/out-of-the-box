@@ -1,0 +1,58 @@
+RETRO GAMES — CREDITS
+=====================
+
+Every game on this shelf was made by someone who gave it away for free.
+No commercial games are bundled. If you are an author and want a title
+removed or its credit corrected, please get in touch.
+
+GAMES
+-----
+
+NES
+- 2048 — by tsone (2014). MIT License.
+  Source: https://github.com/tsone/2048-nes
+- Alter Ego — by Shiru (2011). Freeware, released free on the author's site.
+  Source: https://shiru.untergrund.net/software.shtml
+- Nova the Squirrel — by NovaSquirrel (2018). Code GPL-3.0; art and music
+  CC BY-NC-SA 4.0.
+  Source: https://github.com/NovaSquirrel/NovaTheSquirrel
+- Spacegulls — by Morphcat Games (2021). Freeware, released free by the author.
+  Source: https://morphcatgames.itch.io/spacegulls
+
+SNES
+- Super Boss Gaiden — by Dieter von Laser and ChronoMoogle (2016).
+  Freeware homebrew, released free by its authors.
+  Source: https://superbossgaiden.superfamicom.org/
+- N-Warp Daisakusen — by d4s (2008). Freeware homebrew, released free
+  by its author.
+  Source: https://www.romhacking.net/homebrew/13/
+
+Game Boy / Game Boy Color
+- Tobu Tobu Girl — by Tangram Games (2017). Code MIT License; assets
+  CC BY 4.0.
+  Source: https://github.com/SimonLarsen/tobutobugirl
+- µCity — by AntonioND (2021). Code GPLv3+; media CC BY-SA 4.0.
+  Source: https://github.com/AntonioND/ucity
+
+Sega Genesis
+- Cave Story MD — Genesis port by andwn (2019) of Cave Story by Studio
+  Pixel (2004). Port code MIT License; the original game is freeware.
+  Source: https://github.com/andwn/cave-story-md
+- Ultimate Tetris — by Haroldo O. Pinheiro (2021). Freeware / open source,
+  released free by the author.
+  Source: https://haroldo-ok.itch.io/ultimate-tetris
+- Break An Egg — by Studio Vetea (2017). Freeware, released free by
+  the author.
+  Source: https://buildbot.libretro.com/assets/ (RetroArch free content)
+
+Flash
+- No Flash games are bundled: we could not find one with a clearly free
+  license. The Flash shelf plays any .swf file you add yourself.
+
+PLAYERS (the software that runs the games)
+------------------------------------------
+- EmulatorJS 4.2.3 — GPLv3. https://emulatorjs.org
+  with these RetroArch cores, each free software:
+  FCEUmm (NES), Snes9x (SNES), Gambatte (Game Boy), Genesis Plus GX (Genesis).
+- Ruffle (Flash player) — MIT / Apache-2.0 dual license. https://ruffle.rs
+  License texts are in the ruffle/ folder.
