@@ -15,6 +15,21 @@
   header.pa-head p { font-size: 19px; color: #5b4632; margin: 2px 0 8px; }
   main { max-width: 900px; margin: 0 auto; padding: 4px 14px 40px; }
   section h2 { font-size: 26px; margin: 22px 0 10px; color: #5b4632; }
+  #cats {
+    position: sticky; top: 0; z-index: 50;
+    display: flex; gap: 8px; flex-wrap: wrap; justify-content: center;
+    padding: 10px 8px;
+    background: rgba(253, 246, 236, .97);
+    border-bottom: 3px solid #e5cf9f;
+  }
+  .chip {
+    font-family: inherit; font-size: 18px; font-weight: 700; cursor: pointer;
+    border: 3px solid #e5cf9f; background: #fff; color: #5b4632;
+    border-radius: 999px; padding: 9px 15px;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .chip.sel { background: #b03060; border-color: #b03060; color: #fff; }
+  .chip .n { font-size: 14px; opacity: .75; }
   .cards {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
@@ -32,7 +47,7 @@
     width: 96px; height: 96px; image-rendering: pixelated;
     background: #fdf6ec; border-radius: 10px;
   }
-  .card .nm { font-size: 20px; font-weight: 700; }
+  .card .nm { font-size: 20px; font-weight: 700; overflow-wrap: anywhere; }
   .card .sz { font-size: 14px; color: rgba(43,33,24,.65); }
   .card .fin {
     font-size: 14px; font-weight: 700; color: #fff; background: #58a05c;
@@ -145,8 +160,9 @@
     <h1>Pixel Art</h1>
     <p>Pick a picture. Colour the squares by number!</p>
   </header>
+  <div id="cats"></div>
   <main id="shelfMain"></main>
-  <p class="credits-note">Some pictures come from artists on OpenGameArt (CC0) — see CREDITS.txt. The rest were drawn for this box.</p>
+  <p class="credits-note">Pictures come from artists on OpenGameArt, GitHub and Twemoji — see CREDITS.txt. The rest were drawn for this box.</p>
 </div>
 
 <div id="play" hidden>
@@ -174,15 +190,28 @@
 </div>
 
 <script src="../../assets/homebar.js"></script>
+<script src="pictures.js"></script>
 <script>
 "use strict";
-var PICTURES = [{"id": "heart", "name": "Heart", "palette": ["#e63950", "#ff8fa3"], "grid": [".11....11.", "1211..1111", "1111111111", "1111111111", "1111111111", ".11111111.", "..111111..", "...1111...", "....11....", "....11...."], "src": "original", "level": "easy", "w": 10, "h": 10, "cells": 64}, {"id": "star", "name": "Star", "palette": ["#ffc93c", "#ff9f1a"], "grid": ["......1......", ".....111.....", ".....111.....", ".....111.....", ".11111111111.", "1111111111111", ".11111111111.", "..111111111..", "...1111111...", "...111.111...", "..111...111..", "..11.....11..", ".11.......11."], "src": "original", "level": "easy", "w": 13, "h": 13, "cells": 81}, {"id": "apple", "name": "Apple", "palette": ["#e63950", "#8ac926", "#7f5539", "#ffffff"], "grid": [".....3......", ".....3222...", "......22....", "...111111...", "..11111111..", "..14111111..", "..14111111..", "..11111111..", "..11111111..", "...111111...", "...111111...", "....1111...."], "src": "original", "level": "easy", "w": 12, "h": 12, "cells": 69}, {"id": "balloon", "name": "Balloon", "palette": ["#ef476f", "#ff8fa3", "#ffd166"], "grid": ["...11111...", ".111111111.", ".1211111111", "11111111111", "11111111111", "11111111111", ".111111111.", "..1111111..", "...11111...", "....111....", "....333....", ".....3.....", "....3......", ".....3....."], "src": "original", "level": "easy", "w": 11, "h": 14, "cells": 87}, {"id": "flower", "name": "Flower", "palette": ["#ff70a6", "#ffd60a", "#70d6ff", "#8ac926"], "grid": ["...11..11...", "...111111...", "....1221....", "..11222111..", "..12222221..", "..11222111..", "....1221....", "...111111...", "...11..11...", ".....4......", ".44..4......", "..4444......", ".....4......"], "src": "original", "level": "easy", "w": 12, "h": 13, "cells": 61}, {"id": "fish", "name": "Fish", "palette": ["#ff9f1a", "#ffd60a", "#ffffff", "#2b2118"], "grid": ["....111.......", "..1111111..2..", ".111111111.222", "11111411111122", "11111111111122", "1111111111.222", ".111111111..2.", "..1111111.....", "....111......."], "src": "original", "level": "easy", "w": 14, "h": 9, "cells": 84}, {"id": "squirrel", "name": "Squirrel", "palette": ["#af5e2d", "#8c4317", "#d6af97", "#363636"], "grid": ["............111.", "...........11111", "...........11111", "....1......11.11", ".1111111111.11.1", "11441111211111..", "11111112211111..", "...323322211....", "....23332211....", "...22..2222....."], "src": "Pixel Squirrel by alizard, OpenGameArt (CC0)", "level": "easy", "w": 16, "h": 10, "cells": 82}, {"id": "mouse", "name": "Mouse", "palette": ["#35343d", "#cb8a92", "#000000", "#e9adb5"], "grid": ["..111.....1....", ".11221111111...", ".112211111111..", "..11221113131..", "...1111113131..", "....1111111111.", "....11111111144", "...111111111122", "..1111111.11112", ".111111111..11.", "11111111111....", "111111111111...", "1111111111111..", "11111111111111."], "src": "Cute 16x16 Animal Icons by Julie Damsgaard, OpenGameArt (CC0)", "level": "easy", "w": 15, "h": 14, "cells": 154}, {"id": "polar-bear", "name": "Polar Bear", "palette": ["#c7c7c7", "#9c9c9c", "#1e1e1e", "#707070", "#c27878", "#a06868"], "grid": [".22.............", ".252222222222222", ".252111111122156", ".251111111111566", ".22133311333122.", "..211311113122..", "..211111111112..", "..211133331112..", "..211113311112..", "..211112211142..", "..211111111122..", "..241111111112..", "..2411111441112.", "..2124124222112.", ".222221122121111", "2211111112111111"], "src": "Cute 16x16 Animal Icons by Julie Damsgaard, OpenGameArt (CC0)", "level": "medium", "w": 16, "h": 16, "cells": 202}, {"id": "deer", "name": "Deer", "palette": ["#563f24", "#825b2f", "#f2c991", "#e97887", "#090309", "#723638"], "grid": [".11......112...", "411......1144..", "411......1444..", "4111.....1164..", "41111..1112644.", ".2111111122164.", ".555222555511..", ".53323322521...", "133333332211...", "133333332211...", "333333332211...", ".33333322111...", "..111112211....", "..111122211....", "..111222111111.", ".11122222111111"], "src": "Cute 16x16 Animal Icons by Julie Damsgaard, OpenGameArt (CC0)", "level": "medium", "w": 15, "h": 16, "cells": 166}, {"id": "dog-face", "name": "Dog", "palette": ["#5b4328", "#825b2f", "#302518", "#ffffff"], "grid": [".....11111.....", "....1111111....", "...113222311...", "..1113222311...", ".111223332211..", ".111222322211..", ".112221112221..", "..12411111421..", "..12412221421..", "..12422222421..", ".1122332332211.", ".1111313113111.", "111132132131111", "112232132131111"], "src": "Cute 16x16 Animal Icons by Julie Damsgaard, OpenGameArt (CC0)", "level": "medium", "w": 15, "h": 14, "cells": 156}, {"id": "cat", "name": "Cat", "palette": ["#847a7a", "#3e3939", "#6a6161", "#ada3a3"], "grid": ["......2211111...", ".....1113333111.", ".....233....211.", "242...22222.2312", "11122221212..212", "11111111312...21", "21111111211...21", "2111111111222221", "2111111111113331", "2111111111111112", ".211111111111112", ".211111111111112", "..23232331111112", "..23133111131132", "..2122211223213.", "..212..22.22233."], "src": "Pixel cat by scofanogd, OpenGameArt (CC0)", "level": "medium", "w": 16, "h": 16, "cells": 204}, {"id": "food-g", "name": "Pizza", "palette": ["#f6eea4", "#e6ce4a", "#d52820", "#cd955a", "#6cb522", "#ac7118"], "grid": ["...6644444......", "..11566666444...", "..115666664444..", ".15511111166444.", ".11133111133664.", ".111335511331164", ".511111115111124", "3551111115111224", "31111133315222..", "311111333222....", "111331222.......", "111332222.......", "1511222.........", ".5512...........", ".1152...........", "..22............"], "src": "16x16px Food Items by maruki, OpenGameArt (CC0)", "level": "medium", "w": 16, "h": 16, "cells": 165}, {"id": "food-p", "name": "Burger", "palette": ["#e6ba62", "#47f82f", "#5a4029", "#fff700", "#ff3400", "#f6eea4"], "grid": ["....1111111.....", "..11111111111...", ".11111111111111.", "2111111111111112", "2111111111111112", "2611111111661112", "5222111111112225", "4455222222222223", "3455222255222533", "1345554445555433", "133454444555333.", "133344444333333.", ".3333444333333..", "..11114411111...", ".....44........."], "src": "16x16px Food Items by maruki, OpenGameArt (CC0)", "level": "medium", "w": 16, "h": 15, "cells": 200}, {"id": "food-o", "name": "Ice Cream", "palette": ["#ff8fe1", "#ff557b", "#cd955a", "#e6ba62", "#c53c5a", "#ac7118", "#ffffff"], "grid": [".....11177.....", "....11111177...", "..22111111711..", "..22111111111..", "..22111111111..", ".2222111111111.", "222221111111111", "222221111111111", "255262221111111", "..556666216661.", "..5533442144...", "..5533443244...", "....33444344...", "....33344344...", ".....33344.....", ".....33333....."], "src": "16x16px Food Items by maruki, OpenGameArt (CC0)", "level": "medium", "w": 15, "h": 16, "cells": 162}, {"id": "food-i", "name": "Donut", "palette": ["#ff8fe1", "#de89ff", "#ac7118", "#e6ba62", "#ff557b", "#9c2ccd"], "grid": ["........11111...", ".....1111111115.", "...1111111111151", "..11111111111111", ".111112221111111", ".111122331111162", ".111123.11111123", "1155111111111223", "1111111115112234", "1111111112222344", "111111111222344.", "22211612223334..", "2222222233444...", ".33333334444....", "..44444444......"], "src": "16x16px Food Items by maruki, OpenGameArt (CC0)", "level": "medium", "w": 16, "h": 15, "cells": 195}, {"id": "food-m", "name": "Taco", "palette": ["#e6ce4a", "#ac7118", "#ff8d52", "#f6eea4"], "grid": [".111111144......", "111111111144....", "1111111111411...", "1111111111111...", "11111111111111..", "111111111111111.", "1122211111111111", "1222211111111111", "1333322221111111", "1222233332221111", ".111122223332222", ".111111122223333", ".....11112222333", "........11112222", "............1111"], "src": "16x16px Food Items by maruki, OpenGameArt (CC0)", "level": "medium", "w": 16, "h": 15, "cells": 193}, {"id": "food-k", "name": "Sushi", "palette": ["#ff3400", "#d5d2d5", "#ffffff", "#ff8d52"], "grid": ["..........1111..", "........11111111", ".....11111111111", "...1111111111111", "...111441111112.", ".411111111111222", "1444111111112323", "3111111122223323", "232111223222332.", "23221122323333..", "223332332333....", ".333333322......", "..22333........."], "src": "16x16px Food Items by maruki, OpenGameArt (CC0)", "level": "medium", "w": 16, "h": 13, "cells": 150}, {"id": "bird-chickadee-b", "name": "Chickadee", "palette": ["#212121", "#ebd0a2", "#e0e0e0", "#7a7371", "#cdaa87", "#615c5b"], "grid": ["..11111.........", ".1111111........", ".1111131........", "66611331........", ".13333311.......", "1111333333......", "11111443331.....", "111126444641....", "112222166141....", "1522222111466...", ".5555222224466..", "..1115555551466.", "....1111155.1166", "....111221....6."], "src": "Winter Birds by Refuzzle, OpenGameArt (CC0)", "level": "medium", "w": 16, "h": 14, "cells": 137}, {"id": "bird-robin", "name": "Robin", "palette": ["#212121", "#6d5741", "#eeeeee", "#d7c6c0", "#c41411", "#af7e58"], "grid": ["..11111........", ".1255221.......", ".1621321.......", "66621431.......", ".1234321.......", ".15433322......", "1543334222.....", "14333222221....", "13333312121....", "133333211222...", ".144432423422..", "..111442321422.", "....111141.1122", "....11111....2."], "src": "Winter Birds by Refuzzle, OpenGameArt (CC0)", "level": "medium", "w": 15, "h": 14, "cells": 126}, {"id": "bird-blue-jay", "name": "Blue Jay", "palette": ["#212121", "#4e6cef", "#e0e0e0", "#3b50ce", "#bdbdbd", "#2a36b1", "#424242", "#9e9e9e"], "grid": [".......4........", ".....1141.......", "....22241.......", "..112221........", ".1223241........", ".1221341........", "77721341........", ".18333244.......", ".133322241......", ".1322222321.....", ".13322222111....", ".153322253144...", ".1553221111444..", "..5555346666441.", "...1155566666661", "....1111166.1131", "....111771....3."], "src": "Winter Birds by Refuzzle, OpenGameArt (CC0)", "level": "big", "w": 16, "h": 17, "cells": 145}, {"id": "bird-cardinal", "name": "Cardinal", "palette": ["#212121", "#b0120a", "#e84e40", "#dd191d"], "grid": ["....1111........", "..1133422.......", ".1431141........", ".1111321........", "44411321........", ".11113344.......", ".113333344......", ".1333334244.....", ".13333222144....", ".143341242141...", ".1243321111421..", "..2222222222441.", "...1122222222221", "....1111122.1141", "....111441....4."], "src": "Winter Birds by Refuzzle, OpenGameArt (CC0)", "level": "big", "w": 16, "h": 15, "cells": 140}, {"id": "bird-bluebird", "name": "Bluebird", "palette": ["#212121", "#333333", "#1962e0", "#1e50a7"], "grid": [".......1........", ".....1111.......", "....22211.......", "..112221........", ".1222221........", ".1221221........", "11121221........", ".11222211.......", ".122222211......", ".1322222211.....", ".13332222111....", ".133331344133...", ".1433331111333..", "..4443333344333.", "...1144444114331", "....111111..1131", "....111221....3."], "src": "Winter Birds by Refuzzle, OpenGameArt (CC0)", "level": "big", "w": 16, "h": 17, "cells": 144}, {"id": "frog", "name": "Frog", "palette": ["#004509", "#1b811a", "#ffffff"], "grid": ["........3....3....", ".......333..333...", ".......33322333...", ".......33122213...", "......2112222212..", "......2222222222..", ".....22221111122..", ".22222211111111222", "222221111111112222", "222222111111122222", "222111111111111112", ".1111112111211111.", "..11111221221111..", ".1111...2122..111.", "..111..11111.111.1"], "src": "Pixel frog by scofanogd, OpenGameArt (CC0)", "level": "big", "w": 18, "h": 15, "cells": 179}];
+/* grid cell values: '.' = no-fill; '1'-'9' then 'a','b','c'... = palette number */
+var CH = "123456789abcdefghij";
+function cellVal(ch) { return ch === "." ? 0 : CH.indexOf(ch) + 1; }
 
+var CATS = [
+  { id: "all",      label: "🌈 All pictures" },
+  { id: "animals",  label: "🐶 Animals" },
+  { id: "food",     label: "🍎 Food" },
+  { id: "nature",   label: "🌳 Nature" },
+  { id: "fun",      label: "🧸 Toys & Fun" },
+  { id: "vehicles", label: "🚗 Vehicles" },
+  { id: "holidays", label: "🎄 Holidays" }
+];
 var LEVELS = [
   { id: "easy",   title: "⭐ Easy ones" },
   { id: "medium", title: "🌟 A bit harder" },
   { id: "big",    title: "🏆 The biggest" }
 ];
+var curCat = "all";
 
 /* progress kept in memory while the page is open: picId -> Set of cell indexes */
 var progress = {};
@@ -191,6 +220,8 @@ var selected = 1;        /* selected palette number */
 var dragging = false;
 
 function $(id) { return document.getElementById(id); }
+function picW(pic) { return pic.grid[0].length; }
+function picH(pic) { return pic.grid.length; }
 
 function textOn(hex) {
   var r = parseInt(hex.slice(1, 3), 16), g = parseInt(hex.slice(3, 5), 16),
@@ -200,13 +231,14 @@ function textOn(hex) {
 
 function drawPicture(canvas, pic) {
   var ctx = canvas.getContext("2d");
-  var cw = canvas.width / pic.w, ch = canvas.height / pic.h;
+  var w = picW(pic), h = picH(pic);
+  var cw = canvas.width / w, ch = canvas.height / h;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  for (var y = 0; y < pic.h; y++) {
-    for (var x = 0; x < pic.w; x++) {
-      var c = pic.grid[y].charAt(x);
-      if (c === ".") continue;
-      ctx.fillStyle = pic.palette[parseInt(c, 10) - 1];
+  for (var y = 0; y < h; y++) {
+    for (var x = 0; x < w; x++) {
+      var v = cellVal(pic.grid[y].charAt(x));
+      if (!v) continue;
+      ctx.fillStyle = pic.palette[v - 1];
       ctx.fillRect(Math.floor(x * cw), Math.floor(y * ch),
                    Math.ceil(cw), Math.ceil(ch));
     }
@@ -214,35 +246,85 @@ function drawPicture(canvas, pic) {
 }
 
 /* ---------------- shelf ---------------- */
+var thumbObserver = null;
+function buildCats() {
+  var bar = $("cats");
+  bar.innerHTML = "";
+  CATS.forEach(function (c) {
+    var n = c.id === "all" ? PICTURES.length :
+      PICTURES.filter(function (p) { return p.cat === c.id; }).length;
+    if (!n && c.id !== "all") return;
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "chip" + (curCat === c.id ? " sel" : "");
+    b.innerHTML = "";
+    b.appendChild(document.createTextNode(c.label + " "));
+    var s = document.createElement("span");
+    s.className = "n"; s.textContent = String(n);
+    b.appendChild(s);
+    b.addEventListener("click", function () {
+      curCat = c.id;
+      buildCats();
+      buildShelf();
+      window.scrollTo(0, 0);
+    });
+    bar.appendChild(b);
+  });
+}
+
 function buildShelf() {
   var main = $("shelfMain");
   main.innerHTML = "";
+  if (thumbObserver) thumbObserver.disconnect();
+  thumbObserver = ("IntersectionObserver" in window) ? new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) {
+      if (e.isIntersecting) {
+        drawPicture(e.target, PICTURES[parseInt(e.target.dataset.pic, 10)]);
+        thumbObserver.unobserve(e.target);
+      }
+    });
+  }, { rootMargin: "300px" }) : null;
+  var jobs = [];
   LEVELS.forEach(function (lv) {
+    var list = PICTURES.filter(function (p) {
+      return p.level === lv.id && (curCat === "all" || p.cat === curCat);
+    });
+    if (!list.length) return;
     var sec = document.createElement("section");
     var h = document.createElement("h2");
     h.textContent = lv.title;
     sec.appendChild(h);
     var wrap = document.createElement("div");
     wrap.className = "cards";
-    PICTURES.filter(function (p) { return p.level === lv.id; }).forEach(function (pic) {
+    sec.appendChild(wrap);
+    main.appendChild(sec);
+    list.forEach(function (pic) { jobs.push({ wrap: wrap, pic: pic }); });
+  });
+  // Append cards in small batches so a shelf of hundreds stays smooth on a phone.
+  var ji = 0;
+  function drain() {
+    var stop = Math.min(jobs.length, ji + 60);
+    for (; ji < stop; ji++) {
+      var pic = jobs[ji].pic;
       var card = document.createElement("button");
       card.type = "button";
       card.className = "card" + (isComplete(pic) ? " done" : "");
       card.setAttribute("aria-label", "Colour the " + pic.name);
       var cv = document.createElement("canvas");
       cv.width = 96; cv.height = 96;
-      drawPicture(cv, pic);
+      cv.dataset.pic = String(PICTURES.indexOf(pic));
       var nm = document.createElement("span"); nm.className = "nm"; nm.textContent = pic.name;
       var sz = document.createElement("span"); sz.className = "sz";
-      sz.textContent = pic.w + " × " + pic.h + " squares";
+      sz.textContent = picW(pic) + " × " + picH(pic) + " · " + pic.palette.length + " colours";
       var fin = document.createElement("span"); fin.className = "fin"; fin.textContent = "✓ Finished!";
       card.appendChild(cv); card.appendChild(nm); card.appendChild(sz); card.appendChild(fin);
-      card.addEventListener("click", function () { openPicture(pic); });
-      wrap.appendChild(card);
-    });
-    sec.appendChild(wrap);
-    main.appendChild(sec);
-  });
+      card.addEventListener("click", function (p) { return function () { openPicture(p); }; }(pic));
+      jobs[ji].wrap.appendChild(card);
+      if (thumbObserver) thumbObserver.observe(cv); else drawPicture(cv, pic);
+    }
+    if (ji < jobs.length) setTimeout(drain, 0);
+  }
+  drain();
 }
 
 function filledSet(pic) {
@@ -250,9 +332,9 @@ function filledSet(pic) {
   return progress[pic.id];
 }
 function totalCells(pic) {
-  var n = 0;
-  for (var y = 0; y < pic.h; y++)
-    for (var x = 0; x < pic.w; x++)
+  var n = 0, w = picW(pic), h = picH(pic);
+  for (var y = 0; y < h; y++)
+    for (var x = 0; x < w; x++)
       if (pic.grid[y].charAt(x) !== ".") n++;
   return n;
 }
@@ -307,12 +389,13 @@ function selectColour(n) {
 function refreshPalette() {
   if (!current) return;
   var filled = filledSet(current);
+  var w = picW(current), h = picH(current);
   var remaining = {};
   current.palette.forEach(function (_, i) { remaining[i + 1] = 0; });
-  for (var y = 0; y < current.h; y++)
-    for (var x = 0; x < current.w; x++) {
-      var c = current.grid[y].charAt(x);
-      if (c !== "." && !filled.has(y * current.w + x)) remaining[parseInt(c, 10)]++;
+  for (var y = 0; y < h; y++)
+    for (var x = 0; x < w; x++) {
+      var v = cellVal(current.grid[y].charAt(x));
+      if (v && !filled.has(y * w + x)) remaining[v]++;
     }
   var bar = $("palette");
   for (var i = 0; i < bar.children.length; i++) {
@@ -324,15 +407,16 @@ function refreshPalette() {
 function buildGrid(pic) {
   var grid = $("grid");
   grid.innerHTML = "";
+  var w = picW(pic), h = picH(pic);
   var vw = Math.min(window.innerWidth, 620);
-  var cell = Math.max(16, Math.min(38, Math.floor((vw - 12 - (pic.w - 1) * 2) / pic.w)));
-  grid.style.gridTemplateColumns = "repeat(" + pic.w + ", " + cell + "px)";
+  var cell = Math.max(16, Math.min(38, Math.floor((vw - 12 - (w - 1) * 2) / w)));
+  grid.style.gridTemplateColumns = "repeat(" + w + ", " + cell + "px)";
   var filled = filledSet(pic);
   var frag = document.createDocumentFragment();
-  for (var y = 0; y < pic.h; y++) {
-    for (var x = 0; x < pic.w; x++) {
+  for (var y = 0; y < h; y++) {
+    for (var x = 0; x < w; x++) {
       var c = pic.grid[y].charAt(x);
-      var idx = y * pic.w + x;
+      var idx = y * w + x;
       var b = document.createElement("button");
       b.type = "button";
       b.dataset.idx = String(idx);
@@ -340,13 +424,14 @@ function buildGrid(pic) {
         b.className = "cell blank";
         b.disabled = true;
       } else {
+        var v = cellVal(c);
         b.className = "cell";
-        b.dataset.num = c;
-        b.textContent = c;
+        b.dataset.num = String(v);
+        b.textContent = String(v);
         b.style.width = cell + "px";
         b.style.height = cell + "px";
-        b.style.fontSize = Math.max(10, Math.floor(cell * 0.52)) + "px";
-        b.setAttribute("aria-label", "Square with number " + c);
+        b.style.fontSize = Math.max(9, Math.floor(cell * (v >= 10 ? 0.4 : 0.52))) + "px";
+        b.setAttribute("aria-label", "Square with number " + v);
         if (filled.has(idx)) paintCell(b, pic);
       }
       frag.appendChild(b);
@@ -480,6 +565,7 @@ window.addEventListener("resize", function () {
   resizeTimer = setTimeout(function () { if (current) buildGrid(current); }, 200);
 });
 
+buildCats();
 buildShelf();
 </script>
 </body>
