@@ -72,16 +72,7 @@
   }
 
   .monster { cursor: pointer; -webkit-tap-highlight-color: transparent; outline: none; touch-action: manipulation; }
-  .monster .lid {
-    transform-box: fill-box;
-    transform-origin: 50% 0;
-    transform: scaleY(.07);
-    transition: transform .35s ease;
-  }
   .monster.sleepy { filter: saturate(.35) brightness(.96); }
-  .monster.sleepy .lid { transform: scaleY(.94); }
-  /* Humbo is a heavy-lidded fellow even when he is wide awake and humming. */
-  .monster[data-id="bass"].awake .lid { transform: scaleY(.38); }
   .monster .mname {
     font-size: 17px;
     font-weight: 700;
@@ -93,6 +84,103 @@
   }
   .noteglyph {
     font-size: 27px;
+    font-weight: 700;
+    text-anchor: middle;
+    opacity: 0;
+  }
+  /* Puppet parts: lids scale from their top edge, bellies / bellows /
+     flowers / drumheads scale from their own centres — all driven from
+     the animation loop, never from CSS transitions. */
+  .p-lid { transform-box: fill-box; transform-origin: 50% 0; }
+  .p-c { transform-box: fill-box; transform-origin: 50% 50%; }
+  .zoombadge { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .zoombadge circle { fill: #8a5a2b; stroke: #fff8e6; stroke-width: 3; }
+  .zoombadge path { stroke: #fff8e6; stroke-width: 2.6; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* -------- Full-screen performance view -------- */
+  #solo {
+    position: absolute;
+    inset: 0;
+    z-index: 6;
+    display: flex;
+    flex-direction: column;
+    background: linear-gradient(#6db9ec 0%, #a5dcff 30%, #ffeec2 62%, #ffd98e 100%);
+  }
+  #solo[hidden] { display: none; }
+  #soloTop {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px 2px;
+  }
+  #soloBack {
+    font-size: clamp(16px, 4.4vw, 20px);
+    font-weight: 700;
+    color: #fff;
+    background: #8a5a2b;
+    border: none;
+    border-radius: 999px;
+    padding: 11px 18px;
+    box-shadow: 0 4px 12px rgba(90, 60, 20, .3);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    white-space: nowrap;
+  }
+  #soloBack:active { background: #6f4520; }
+  #soloTitle { line-height: 1.15; min-width: 0; }
+  #soloName {
+    display: block;
+    font-size: clamp(22px, 6vw, 32px);
+    font-weight: 800;
+    color: #8a5a2b;
+    text-shadow: 0 2px 0 rgba(255,255,255,.55);
+  }
+  #soloRole {
+    display: block;
+    font-size: clamp(14px, 4vw, 18px);
+    color: #5b4632;
+  }
+  #soloScene {
+    flex: 1 1 auto;
+    width: 100%;
+    min-height: 0;
+    display: block;
+    animation: soloin .38s ease;
+  }
+  @keyframes soloin {
+    from { transform: scale(.55); opacity: .2; }
+    to { transform: scale(1); opacity: 1; }
+  }
+  #soloControls {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    padding: 6px 12px 16px;
+  }
+  #soloToggle {
+    font-size: clamp(18px, 5vw, 23px);
+    font-weight: 700;
+    color: #fff;
+    background: #8a5a2b;
+    border: none;
+    border-radius: 999px;
+    padding: 14px 24px;
+    max-width: 94vw;
+    box-shadow: 0 4px 14px rgba(90, 60, 20, .35);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #soloToggle:active { background: #6f4520; }
+  #soloHint {
+    width: 100%;
+    text-align: center;
+    font-size: clamp(14px, 4vw, 17px);
+    color: #5b4632;
+    margin: 8px 0 0;
+    text-shadow: 0 1px 0 rgba(255,255,255,.5);
+  }
+  .solonote {
+    font-size: 44px;
     font-weight: 700;
     text-anchor: middle;
     opacity: 0;
@@ -201,12 +289,29 @@
 
   <div id="words">
     <h1>🎵 Singing Monsters</h1>
-    <p id="hint">Tap a monster to wake it up or hush it. Every monster plays its own little tune, over and over — and together they make the song.</p>
+    <p id="hint">Tap a monster to wake it up or hush it. Tap the little round button on a monster to watch it sing up close.</p>
   </div>
 
   <div id="controls">
     <button id="playBtn" type="button">▶ Play the music</button>
     <p id="credit">Music: “Roller Fever” by Loyalty Freak Music (CC0 1.0), via Free Music Archive. Every monster loops its own favourite part of the song.</p>
+  </div>
+
+  <div id="solo" hidden>
+    <div id="soloTop">
+      <button id="soloBack" type="button">← All the monsters</button>
+      <div id="soloTitle"><span id="soloName"></span><span id="soloRole"></span></div>
+    </div>
+    <svg id="soloScene" viewBox="-165 -292 330 326" preserveAspectRatio="xMidYMid meet" aria-label="One monster singing up close">
+      <ellipse cx="0" cy="16" rx="150" ry="17" fill="#f2d492"/>
+      <ellipse cx="0" cy="9" rx="128" ry="14" fill="#8fd67f"/>
+      <g id="soloSlot"></g>
+      <g id="soloNotes"></g>
+    </svg>
+    <div id="soloControls">
+      <button id="soloToggle" type="button"></button>
+      <p id="soloHint">You can tap the monster too.</p>
+    </div>
   </div>
 </div>
 
@@ -219,199 +324,461 @@
   // is most itself, looping forever. A monster alone sounds like it is
   // doing its thing; together the loops make the song. Tap a monster
   // and its loop joins at the start of the next bar; tap it again and
-  // it hushes at the next bar. No coins, no breeding, no feeding, no
-  // timers, no rarity, no scores, no unlocks. Just the music.
+  // it hushes at the next bar. Tap the little round button on a monster
+  // and it fills the screen for a close-up performance — the song
+  // keeps its grid while you watch. The monsters are drawn in code as
+  // layered puppet figures — separate eyes, lids, pupils, mouths,
+  // arms, feet and instruments — and every part is animated from the
+  // same audio clock that plays the music, so what you see is what
+  // you hear. No coins, no breeding, no feeding, no timers, no rarity,
+  // no scores, no unlocks. Just the music.
 
   (function () {
     "use strict";
 
     // ---------------- Monster roster ----------------
     // x/y = feet position in scene coordinates, s = scale,
-    // mouth = widest mouth opening (SVG ry), bounce = bounce height.
+    // mouth = widest mouth opening, bounce = bounce height.
     var MONSTERS = [
-      { id: "bass",    name: "Humbo",  x: 185, y: 478, s: 0.98, mouth: 19,  bounce: 3,   on: true  },
-      { id: "piano",   name: "Plinka", x: 455, y: 478, s: 0.98, mouth: 8,   bounce: 3.5, on: false },
-      { id: "shaker",  name: "Tika",   x: 725, y: 478, s: 0.98, mouth: 6.5, bounce: 4,   on: true  },
-      { id: "kick",    name: "Bombo",  x: 100, y: 575, s: 1.2,  mouth: 11,  bounce: 5,   on: true  },
-      { id: "doo",     name: "Doodle", x: 280, y: 575, s: 1.2,  mouth: 14,  bounce: 4,   on: true  },
-      { id: "lala",    name: "Lulu",   x: 455, y: 575, s: 1.2,  mouth: 11,  bounce: 4,   on: false },
-      { id: "clap",    name: "Palma",  x: 625, y: 575, s: 1.2,  mouth: 9,   bounce: 5,   on: false },
-      { id: "marimba", name: "Tinka",  x: 795, y: 575, s: 1.2,  mouth: 9,   bounce: 4,   on: false }
+      { id: "bass",    name: "Humbo",  role: "the deep bass",       x: 168, y: 448, s: 1.04, mouth: 1, bounce: 3,   on: true,  nameY: -212 },
+      { id: "piano",   name: "Plinka", role: "the piano",           x: 455, y: 448, s: 1.04, mouth: 1, bounce: 3.5, on: false, nameY: -222 },
+      { id: "shaker",  name: "Tika",   role: "the shaky hats",      x: 728, y: 448, s: 1.04, mouth: 1, bounce: 4,   on: true,  nameY: -266 },
+      { id: "kick",    name: "Bombo",  role: "the drum beat",       x: 98,  y: 578, s: 1.30, mouth: 1, bounce: 5,   on: true  },
+      { id: "doo",     name: "Doodle", role: "the lead tune",       x: 278, y: 578, s: 1.30, mouth: 1, bounce: 4,   on: true  },
+      { id: "lala",    name: "Lulu",   role: "the warm chords",     x: 452, y: 578, s: 1.30, mouth: 1, bounce: 4,   on: false },
+      { id: "clap",    name: "Palma",  role: "the snare and claps", x: 622, y: 578, s: 1.30, mouth: 1, bounce: 5,   on: false },
+      { id: "marimba", name: "Tinka",  role: "the guitar",          x: 782, y: 578, s: 1.30, mouth: 1, bounce: 4,   on: false }
     ];
 
-    // ---------------- Monster artwork (SVG, drawn in code) ----------------
-    // Local coordinates: feet at (0,0), body grows upward (negative y).
-    var ART = {
-      bass:
-        '<ellipse cx="-34" cy="-2" rx="17" ry="6.5" fill="#7d5fc4"/>' +
-        '<ellipse cx="34" cy="-2" rx="17" ry="6.5" fill="#7d5fc4"/>' +
-        '<ellipse cx="-68" cy="-52" rx="10" ry="16" fill="#7d5fc4" transform="rotate(20 -68 -52)"/>' +
-        '<ellipse cx="68" cy="-52" rx="10" ry="16" fill="#7d5fc4" transform="rotate(-20 68 -52)"/>' +
-        '<ellipse cx="0" cy="-62" rx="70" ry="60" fill="#9b7ede"/>' +
-        '<ellipse cx="0" cy="-34" rx="40" ry="26" fill="#cbb8f5"/>' +
-        '<circle cx="0" cy="-26" r="3.2" fill="#7d5fc4"/>' +
-        '<circle cx="0" cy="-13" r="3.2" fill="#7d5fc4"/>' +
-        '<circle cx="-20" cy="-96" r="10.5" fill="#fff"/><circle cx="20" cy="-96" r="10.5" fill="#fff"/>' +
-        '<circle class="pupil" cx="-20" cy="-95" r="5" fill="#33302e"/><circle class="pupil" cx="20" cy="-95" r="5" fill="#33302e"/>' +
-        '<rect class="lid" x="-32" y="-109" width="24" height="26" rx="9" fill="#9b7ede"/>' +
-        '<rect class="lid" x="8" y="-109" width="24" height="26" rx="9" fill="#9b7ede"/>' +
-        '<ellipse class="mouth" cx="0" cy="-72" rx="24" ry="3" fill="#4a2d6b"/>',
-      piano:
-        '<ellipse cx="-24" cy="-2" rx="14" ry="6" fill="#2f8fdd"/>' +
-        '<ellipse cx="24" cy="-2" rx="14" ry="6" fill="#2f8fdd"/>' +
-        '<rect x="-47" y="-118" width="94" height="112" rx="20" fill="#4dabf7"/>' +
-        '<rect x="-30" y="-56" width="60" height="42" rx="10" fill="#a9d6fc"/>' +
-        '<circle cx="-52" cy="-70" r="9" fill="#2f8fdd"/><circle cx="52" cy="-70" r="9" fill="#2f8fdd"/>' +
-        '<line x1="0" y1="-118" x2="0" y2="-134" stroke="#2f8fdd" stroke-width="4" stroke-linecap="round"/>' +
-        '<polygon points="0,-150 3,-142 11,-142 5,-137 7,-129 0,-133 -7,-129 -5,-137 -11,-142 -3,-142" fill="#ffd93d"/>' +
-        '<circle cx="-19" cy="-94" r="10.5" fill="#fff"/><circle cx="19" cy="-94" r="10.5" fill="#fff"/>' +
-        '<circle class="pupil" cx="-19" cy="-93" r="5" fill="#33302e"/><circle class="pupil" cx="19" cy="-93" r="5" fill="#33302e"/>' +
-        '<rect class="lid" x="-31" y="-107" width="24" height="26" rx="9" fill="#4dabf7"/>' +
-        '<rect class="lid" x="7" y="-107" width="24" height="26" rx="9" fill="#4dabf7"/>' +
-        '<ellipse class="mouth" cx="0" cy="-70" rx="19" ry="2.5" fill="#33506e"/>' +
-        '<g><rect x="-19" y="-77" width="38" height="9" rx="2" fill="#ffffff"/>' +
-        '<rect x="-13" y="-77" width="3" height="6" fill="#33302e"/><rect x="-4" y="-77" width="3" height="6" fill="#33302e"/>' +
-        '<rect x="5" y="-77" width="3" height="6" fill="#33302e"/><rect x="14" y="-77" width="3" height="6" fill="#33302e"/></g>',
-      shaker:
-        '<ellipse cx="-18" cy="-2" rx="13" ry="6" fill="#6ab04c"/>' +
-        '<ellipse cx="18" cy="-2" rx="13" ry="6" fill="#6ab04c"/>' +
-        '<path d="M-25,-104 q-26,4 -34,22" stroke="#6ab04c" stroke-width="9" fill="none" stroke-linecap="round"/>' +
-        '<path d="M25,-104 q26,4 34,22" stroke="#6ab04c" stroke-width="9" fill="none" stroke-linecap="round"/>' +
-        '<rect x="-25" y="-148" width="50" height="142" rx="24" fill="#8ed081"/>' +
-        '<ellipse cx="0" cy="-50" rx="16" ry="25" fill="#cdeec4"/>' +
-        '<circle cx="-16" cy="-152" r="9" fill="#6ab04c"/><circle cx="0" cy="-158" r="10" fill="#6ab04c"/><circle cx="16" cy="-152" r="9" fill="#6ab04c"/>' +
-        '<circle cx="-62" cy="-76" r="14" fill="#ffb84d"/><circle cx="62" cy="-76" r="14" fill="#ffb84d"/>' +
-        '<circle cx="-66" cy="-80" r="2.6" fill="#e07b39"/><circle cx="-58" cy="-71" r="2.6" fill="#e07b39"/>' +
-        '<circle cx="58" cy="-80" r="2.6" fill="#e07b39"/><circle cx="66" cy="-71" r="2.6" fill="#e07b39"/>' +
-        '<circle cx="-13" cy="-126" r="9.5" fill="#fff"/><circle cx="13" cy="-126" r="9.5" fill="#fff"/>' +
-        '<circle class="pupil" cx="-13" cy="-125" r="4.6" fill="#33302e"/><circle class="pupil" cx="13" cy="-125" r="4.6" fill="#33302e"/>' +
-        '<rect class="lid" x="-24" y="-138" width="22" height="24" rx="8" fill="#8ed081"/>' +
-        '<rect class="lid" x="2" y="-138" width="22" height="24" rx="8" fill="#8ed081"/>' +
-        '<ellipse class="mouth" cx="0" cy="-104" rx="10" ry="2.2" fill="#3d6b35"/>',
-      kick:
-        '<ellipse cx="-24" cy="-2" rx="15" ry="6" fill="#e05244"/>' +
-        '<ellipse cx="24" cy="-2" rx="15" ry="6" fill="#e05244"/>' +
-        '<circle cx="-56" cy="-56" r="11" fill="#e05244"/><circle cx="56" cy="-56" r="11" fill="#e05244"/>' +
-        '<circle cx="0" cy="-68" r="56" fill="#ff6b5e"/>' +
-        '<ellipse cx="0" cy="-44" rx="33" ry="25" fill="#ffd9d2"/>' +
-        '<path d="M0,-122 q4,-14 14,-16" stroke="#3e9b4f" stroke-width="4" fill="none" stroke-linecap="round"/>' +
-        '<ellipse cx="19" cy="-139" rx="9" ry="5" fill="#58b368" transform="rotate(-30 19 -139)"/>' +
-        '<circle cx="-20" cy="-92" r="10.5" fill="#fff"/><circle cx="20" cy="-92" r="10.5" fill="#fff"/>' +
-        '<circle class="pupil" cx="-20" cy="-91" r="5" fill="#33302e"/><circle class="pupil" cx="20" cy="-91" r="5" fill="#33302e"/>' +
-        '<circle cx="-22" cy="-95" r="2" fill="#fff"/><circle cx="18" cy="-95" r="2" fill="#fff"/>' +
-        '<rect class="lid" x="-32" y="-105" width="24" height="26" rx="9" fill="#ff6b5e"/>' +
-        '<rect class="lid" x="8" y="-105" width="24" height="26" rx="9" fill="#ff6b5e"/>' +
-        '<ellipse class="mouth" cx="0" cy="-78" rx="12" ry="2.5" fill="#7a3b3b"/>',
-      doo:
-        '<ellipse cx="-22" cy="-2" rx="14" ry="6" fill="#f08c2e"/>' +
-        '<ellipse cx="22" cy="-2" rx="14" ry="6" fill="#f08c2e"/>' +
-        '<ellipse cx="0" cy="-38" rx="46" ry="34" fill="#ffd93d"/>' +
-        '<ellipse cx="0" cy="-30" rx="28" ry="20" fill="#ffec9e"/>' +
-        '<ellipse cx="-46" cy="-44" rx="9" ry="18" fill="#f0b429" transform="rotate(15 -46 -44)"/>' +
-        '<ellipse cx="46" cy="-44" rx="9" ry="18" fill="#f0b429" transform="rotate(-15 46 -44)"/>' +
-        '<rect x="-13" y="-138" width="26" height="88" rx="13" fill="#ffd93d"/>' +
-        '<circle cx="0" cy="-160" r="33" fill="#ffd93d"/>' +
-        '<path d="M-8,-190 q-4,-12 -12,-16 M0,-192 v-16 M8,-190 q4,-12 12,-16" stroke="#f0b429" stroke-width="4" fill="none" stroke-linecap="round"/>' +
-        '<circle cx="-13" cy="-168" r="9.5" fill="#fff"/><circle cx="13" cy="-168" r="9.5" fill="#fff"/>' +
-        '<circle class="pupil" cx="-13" cy="-167" r="4.6" fill="#33302e"/><circle class="pupil" cx="13" cy="-167" r="4.6" fill="#33302e"/>' +
-        '<rect class="lid" x="-24" y="-180" width="22" height="24" rx="8" fill="#ffd93d"/>' +
-        '<rect class="lid" x="2" y="-180" width="22" height="24" rx="8" fill="#ffd93d"/>' +
-        '<ellipse class="mouth" cx="0" cy="-146" rx="15" ry="3" fill="#7a3b3b"/>',
-      lala:
-        '<ellipse cx="-20" cy="-2" rx="13" ry="6" fill="#f06a8a"/>' +
-        '<ellipse cx="20" cy="-2" rx="13" ry="6" fill="#f06a8a"/>' +
-        '<path d="M-38,-30 L38,-30 L50,-2 L-50,-2 Z" fill="#ff6b9d"/>' +
-        '<circle cx="0" cy="-66" r="47" fill="#ff8fab"/>' +
-        '<ellipse cx="0" cy="-48" rx="27" ry="21" fill="#ffd6e2"/>' +
-        '<circle cx="-48" cy="-58" r="9" fill="#f06a8a"/><circle cx="48" cy="-58" r="9" fill="#f06a8a"/>' +
-        '<g><circle cx="30" cy="-120" r="8" fill="#fff5f8"/><circle cx="41" cy="-112" r="8" fill="#fff5f8"/>' +
-        '<circle cx="37" cy="-101" r="8" fill="#fff5f8"/><circle cx="23" cy="-101" r="8" fill="#fff5f8"/>' +
-        '<circle cx="19" cy="-112" r="8" fill="#fff5f8"/><circle cx="30" cy="-111" r="5" fill="#ffd93d"/></g>' +
-        '<circle cx="-17" cy="-90" r="10" fill="#fff"/><circle cx="17" cy="-90" r="10" fill="#fff"/>' +
-        '<circle class="pupil" cx="-17" cy="-89" r="4.8" fill="#33302e"/><circle class="pupil" cx="17" cy="-89" r="4.8" fill="#33302e"/>' +
-        '<path d="M-28,-101 l-5,-5 M-22,-104 l-2,-6 M28,-101 l5,-5 M22,-104 l2,-6" stroke="#33302e" stroke-width="2" stroke-linecap="round"/>' +
-        '<rect class="lid" x="-28" y="-102" width="22" height="24" rx="8" fill="#ff8fab"/>' +
-        '<rect class="lid" x="6" y="-102" width="22" height="24" rx="8" fill="#ff8fab"/>' +
-        '<ellipse class="mouth" cx="0" cy="-68" rx="11" ry="2.5" fill="#8a3b52"/>',
-      clap:
-        '<ellipse cx="-22" cy="-2" rx="14" ry="6" fill="#f08c2e"/>' +
-        '<ellipse cx="22" cy="-2" rx="14" ry="6" fill="#f08c2e"/>' +
-        '<circle cx="0" cy="-64" r="52" fill="#ffa94d"/>' +
-        '<ellipse cx="0" cy="-44" rx="30" ry="23" fill="#ffe3b3"/>' +
-        '<path d="M-10,-112 q10,-13 20,0 q-10,7 -20,0 Z" fill="#f08c2e"/>' +
-        '<g class="hand hand-l"><circle cx="-64" cy="-88" r="21" fill="#ffcf87"/>' +
-        '<path d="M-76,-104 v12 M-64,-107 v13 M-52,-104 v12" stroke="#f08c2e" stroke-width="3" stroke-linecap="round"/></g>' +
-        '<g class="hand hand-r"><circle cx="64" cy="-88" r="21" fill="#ffcf87"/>' +
-        '<path d="M52,-104 v12 M64,-107 v13 M76,-104 v12" stroke="#f08c2e" stroke-width="3" stroke-linecap="round"/></g>' +
-        '<circle cx="-18" cy="-88" r="10" fill="#fff"/><circle cx="18" cy="-88" r="10" fill="#fff"/>' +
-        '<circle class="pupil" cx="-18" cy="-87" r="4.8" fill="#33302e"/><circle class="pupil" cx="18" cy="-87" r="4.8" fill="#33302e"/>' +
-        '<rect class="lid" x="-29" y="-100" width="22" height="24" rx="8" fill="#ffa94d"/>' +
-        '<rect class="lid" x="7" y="-100" width="22" height="24" rx="8" fill="#ffa94d"/>' +
-        '<ellipse class="mouth" cx="0" cy="-64" rx="11" ry="2.5" fill="#7a4a21"/>',
-      marimba:
-        '<ellipse cx="-22" cy="-2" rx="14" ry="6" fill="#20b386"/>' +
-        '<ellipse cx="22" cy="-2" rx="14" ry="6" fill="#20b386"/>' +
-        '<circle cx="0" cy="-62" r="50" fill="#38d9a9"/>' +
-        '<ellipse cx="0" cy="-42" rx="29" ry="22" fill="#b8f4e2"/>' +
-        '<path d="M-44,-92 L-62,-114" stroke="#b07a3f" stroke-width="4" stroke-linecap="round"/>' +
-        '<circle cx="-65" cy="-117" r="6.5" fill="#ff8fab"/>' +
-        '<path d="M44,-92 L62,-114" stroke="#b07a3f" stroke-width="4" stroke-linecap="round"/>' +
-        '<circle cx="65" cy="-117" r="6.5" fill="#ff8fab"/>' +
-        '<g transform="rotate(-6)">' +
-        '<rect x="-40" y="-134" width="15" height="30" rx="3" fill="#ff6b5e"/>' +
-        '<rect x="-19" y="-130" width="15" height="26" rx="3" fill="#ffa94d"/>' +
-        '<rect x="2" y="-126" width="15" height="22" rx="3" fill="#ffd93d"/>' +
-        '<rect x="23" y="-122" width="15" height="18" rx="3" fill="#4dabf7"/></g>' +
-        '<circle cx="-18" cy="-86" r="10" fill="#fff"/><circle cx="18" cy="-86" r="10" fill="#fff"/>' +
-        '<circle class="pupil" cx="-18" cy="-85" r="4.8" fill="#33302e"/><circle class="pupil" cx="18" cy="-85" r="4.8" fill="#33302e"/>' +
-        '<rect class="lid" x="-29" y="-98" width="22" height="24" rx="8" fill="#38d9a9"/>' +
-        '<rect class="lid" x="7" y="-98" width="22" height="24" rx="8" fill="#38d9a9"/>' +
-        '<ellipse class="mouth" cx="0" cy="-60" rx="11" ry="2.5" fill="#1f6b52"/>'
-    };
-    var NOTE_COLORS = {
-      doo: "#e8a10c", lala: "#f06a8a", piano: "#2f8fdd", marimba: "#12b886"
-    };
+    // ---------------- SVG part helpers ----------------
+    // Local coordinates: feet at (0,0), the body grows upward (-y).
+    // Every monster is assembled from named parts (.p-lid, .p-pupils,
+    // .p-mouth, .p-arm-l, .p-foot-l, ...) so the animation loop can
+    // move each part on its own, puppet-style.
 
-    // Extra drawn detail per monster, layered over the base art by the
-    // builder: a soft sheen on the body's shoulder, rosy cheeks, and a
-    // sparkle dot in each pupil. Local coordinates, same space as ART.
-    // sheen = [cx, cy, rx, ry, rotateDeg]; Bombo already has pupil
-    // sparkles in his art, so his pupil list is empty.
-    var DETAILS = {
-      bass:    { sheen: [-38, -84, 20, 12, -25], cheeks: [[-36, -78], [36, -78]],   pupils: [[-20, -95], [20, -95]] },
-      piano:   { sheen: [-24, -104, 16, 8, -15], cheeks: [[-30, -80], [30, -80]],   pupils: [[-19, -93], [19, -93]] },
-      shaker:  { sheen: [-12, -138, 9, 18, 10],  cheeks: [[-21, -113], [21, -113]], pupils: [[-13, -125], [13, -125]] },
-      kick:    { sheen: [-30, -88, 17, 10, -20], cheeks: [[-33, -79], [33, -79]],   pupils: [] },
-      doo:     { sheen: [-14, -176, 12, 7, -15], cheeks: [[-20, -155], [20, -155]], pupils: [[-13, -167], [13, -167]] },
-      lala:    { sheen: [-24, -96, 14, 8, -15],  cheeks: [[-28, -75], [28, -75]],   pupils: [[-17, -89], [17, -89]] },
-      clap:    { sheen: [-26, -96, 15, 9, -15],  cheeks: [[-31, -75], [31, -75]],   pupils: [[-18, -87], [18, -87]] },
-      marimba: { sheen: [-26, -94, 15, 9, -15],  cheeks: [[-31, -73], [31, -73]],   pupils: [[-18, -85], [18, -85]] }
-    };
-    function detailSVG(id) {
-      var d = DETAILS[id];
-      if (!d) return "";
-      var s = '<ellipse cx="' + d.sheen[0] + '" cy="' + d.sheen[1] +
-        '" rx="' + d.sheen[2] + '" ry="' + d.sheen[3] +
-        '" fill="#ffffff" opacity=".14" transform="rotate(' + d.sheen[4] +
-        " " + d.sheen[0] + " " + d.sheen[1] + ')"/>';
-      d.cheeks.forEach(function (c) {
-        s += '<ellipse cx="' + c[0] + '" cy="' + c[1] +
-          '" rx="7" ry="4.5" fill="#ff9db0" opacity=".55"/>';
-      });
-      d.pupils.forEach(function (p) {
-        s += '<circle cx="' + (p[0] - 1.8) + '" cy="' + (p[1] - 1.8) +
-          '" r="1.8" fill="#ffffff"/>';
+    // A pair of eyes: white, pupils with a sparkle (the pupils travel
+    // together in one .p-pupils group so they can look around), and a
+    // body-coloured lid over each eye that the loop scales to blink.
+    function eyesSVG(y, dx, r, lidFill) {
+      var s = '<circle cx="' + (-dx) + '" cy="' + y + '" r="' + r + '" fill="#ffffff"/>' +
+        '<circle cx="' + dx + '" cy="' + y + '" r="' + r + '" fill="#ffffff"/>' +
+        '<g class="p-pupils">' +
+        '<circle cx="' + (-dx) + '" cy="' + (y + 1) + '" r="' + (r * 0.52) + '" fill="#33302e"/>' +
+        '<circle cx="' + dx + '" cy="' + (y + 1) + '" r="' + (r * 0.52) + '" fill="#33302e"/>' +
+        '<circle cx="' + (-dx - r * 0.18) + '" cy="' + (y - r * 0.24) + '" r="' + (r * 0.17) + '" fill="#ffffff"/>' +
+        '<circle cx="' + (dx - r * 0.18) + '" cy="' + (y - r * 0.24) + '" r="' + (r * 0.17) + '" fill="#ffffff"/>' +
+        "</g>";
+      [-dx, dx].forEach(function (cx) {
+        s += '<rect class="p-lid" x="' + (cx - r - 2) + '" y="' + (y - r - 3) +
+          '" width="' + (2 * r + 4) + '" height="' + (2 * r + 5) + '" rx="' + (r * 0.9) +
+          '" fill="' + lidFill + '" style="transform:scaleY(0.05)"/>';
       });
       return s;
     }
 
+    // A mouth drawn at full stretch — dark inside, a tongue at the
+    // bottom and a row of teeth hanging from the top. The group sits
+    // with its origin at the top centre of the mouth and the loop
+    // scales it vertically: a sliver when closed, full when singing.
+    function mouthSVG(cx, cy, w, h, dark, tongue) {
+      var s = '<g class="p-mouth" data-mx="' + cx + '" data-my="' + cy + '">' +
+        '<ellipse cx="0" cy="' + (h * 0.52) + '" rx="' + w + '" ry="' + (h * 0.55) + '" fill="' + dark + '"/>' +
+        '<ellipse cx="0" cy="' + (h * 0.86) + '" rx="' + (w * 0.56) + '" ry="' + (h * 0.30) + '" fill="' + tongue + '"/>' +
+        '<path d="M ' + (-w * 0.74) + ' -1 h ' + (w * 1.48) + ' v 6.5 q 0 4 -4 4 h -' + (w * 1.48 - 8) +
+        ' q -4 0 -4 -4 Z" fill="#ffffff"/>' +
+        '<path d="M ' + (-w * 0.25) + ' 0 v 8 M ' + (w * 0.25) + ' 0 v 8" stroke="#ddd6c4" stroke-width="1.4"/>' +
+        "</g>";
+      return s;
+    }
+
+    // A foot with three toes and a little claw on each toe.
+    function footSVG(cls, x, w, fill, claw) {
+      var s = '<g class="' + cls + '" data-fx="' + x + '">' +
+        '<ellipse cx="' + x + '" cy="-5" rx="' + w + '" ry="' + (w * 0.44) + '" fill="' + fill + '"/>';
+      [-0.55, 0, 0.55].forEach(function (k) {
+        var tx = x + k * w;
+        s += '<circle cx="' + tx + '" cy="-1.5" r="' + (w * 0.30) + '" fill="' + fill + '"/>' +
+          '<path d="M ' + (tx - 3.2) + ' 0.5 L ' + (tx + 3.2) + ' 0.5 L ' + tx + ' 7 Z" fill="' + claw + '"/>';
+      });
+      return s + "</g>";
+    }
+
+    // One feather: a teardrop with a centre shaft, drawn pointing up
+    // and placed with a translate/rotate group.
+    function featherSVG(x, y, ang, len, wid, fill, shaft) {
+      return '<g transform="translate(' + x + " " + y + ") rotate(" + ang + ')">' +
+        '<path d="M0,0 C ' + wid + "," + (-len * 0.35) + " " + wid + "," + (-len * 0.82) + " 0," + (-len) +
+        " C " + (-wid) + "," + (-len * 0.82) + " " + (-wid) + "," + (-len * 0.35) + ' 0,0 Z" fill="' + fill + '"/>' +
+        '<path d="M0,-3 L0,' + (-len + 5) + '" stroke="' + shaft + '" stroke-width="1.6" stroke-linecap="round"/>' +
+        "</g>";
+    }
+
+    // A fan of feathers (a crest or a tuft).
+    function featherFan(x, y, angles, len, wid, fills, shaft) {
+      var s = "";
+      angles.forEach(function (a, i) {
+        s += featherSVG(x, y, a, len * (1 - Math.abs(a) / 160), wid, fills[i % fills.length], shaft);
+      });
+      return s;
+    }
+
+    // Fur: short spikes sticking out along an arc of an ellipse.
+    function furArc(cx, cy, rx, ry, a0, a1, n, len, color, wdt) {
+      var s = '<g stroke="' + color + '" stroke-width="' + wdt + '" stroke-linecap="round">';
+      for (var i = 0; i <= n; i++) {
+        var t = a0 + (a1 - a0) * (i / n);
+        var px = cx + rx * Math.cos(t), py = cy + ry * Math.sin(t);
+        var tx = cx + (rx + len) * Math.cos(t), ty = cy + (ry + len) * Math.sin(t);
+        s += '<path d="M ' + px.toFixed(1) + " " + py.toFixed(1) + " L " + tx.toFixed(1) + " " + ty.toFixed(1) + '"/>';
+      }
+      return s + "</g>";
+    }
+
+    // Rosy cheeks and a soft sheen, the finishing touches.
+    function cheeksSVG(y, dx) {
+      return '<ellipse cx="' + (-dx) + '" cy="' + y + '" rx="7.5" ry="4.8" fill="#ff9db0" opacity=".55"/>' +
+        '<ellipse cx="' + dx + '" cy="' + y + '" rx="7.5" ry="4.8" fill="#ff9db0" opacity=".55"/>';
+    }
+    function sheenSVG(cx, cy, rx, ry, rot) {
+      return '<ellipse cx="' + cx + '" cy="' + cy + '" rx="' + rx + '" ry="' + ry +
+        '" fill="#ffffff" opacity=".14" transform="rotate(' + rot + " " + cx + " " + cy + ')"/>';
+    }
+
+    // ---------------- Monster artwork ----------------
+    // Each builder returns one monster's layered puppet figure.
+    // Draw order is back to front: feet, props behind, body, arms,
+    // head parts, props in front.
+    var ART = {
+
+      // Bombo — the drum beat. A big round red fellow with stomping
+      // feet and his own bass drum in front of him; the drumhead
+      // pulses on every beat of his loop.
+      kick: function () {
+        var s = footSVG("p-foot-l", -32, 25, "#e05244", "#ffe8d6") +
+          footSVG("p-foot-r", 32, 25, "#e05244", "#ffe8d6");
+        // little arms at his sides
+        s += '<g class="p-arm-l" data-piv="-56,-102"><ellipse cx="-62" cy="-84" rx="11" ry="19" fill="#e05244" transform="rotate(18 -62 -84)"/><circle cx="-66" cy="-68" r="8" fill="#ff6b5e"/></g>' +
+          '<g class="p-arm-r" data-piv="56,-102"><ellipse cx="62" cy="-84" rx="11" ry="19" fill="#e05244" transform="rotate(-18 62 -84)"/><circle cx="66" cy="-68" r="8" fill="#ff6b5e"/></g>';
+        // round body
+        s += '<circle cx="0" cy="-106" r="63" fill="#ff6b5e"/>' +
+          '<ellipse cx="0" cy="-80" rx="39" ry="31" fill="#ffd9d2"/>' +
+          sheenSVG(-32, -140, 19, 11, -22);
+        // freckles
+        s += '<g fill="#e05244" opacity=".65"><circle cx="-44" cy="-96" r="2.4"/><circle cx="-38" cy="-88" r="1.9"/><circle cx="44" cy="-96" r="2.4"/><circle cx="38" cy="-88" r="1.9"/><circle cx="-50" cy="-118" r="2"/><circle cx="50" cy="-118" r="2"/></g>';
+        // sprout on top
+        s += '<path d="M0,-166 q3,-13 13,-17" stroke="#3e9b4f" stroke-width="4.5" fill="none" stroke-linecap="round"/>' +
+          '<ellipse cx="20" cy="-182" rx="10" ry="5.5" fill="#58b368" transform="rotate(-28 20 -182)"/>' +
+          '<ellipse cx="-4" cy="-180" rx="8" ry="4.6" fill="#6cc477" transform="rotate(24 -4 -180)"/>';
+        // brows, eyes, cheeks, mouth
+        s += '<path d="M-34,-146 q11,-6 22,-1 M12,-147 q11,-5 22,1" stroke="#c74336" stroke-width="4" fill="none" stroke-linecap="round"/>' +
+          eyesSVG(-130, 22, 12, "#ff6b5e") +
+          cheeksSVG(-110, 37) +
+          mouthSVG(0, -112, 17, 14, "#7a3b3b", "#ff9d8a");
+        // his bass drum, front and centre; the head pulses on the beat
+        s += '<g>' +
+          '<path d="M-30,-16 L-38,0 M30,-16 L38,0" stroke="#8a5a2b" stroke-width="5" stroke-linecap="round"/>' +
+          '<circle cx="0" cy="-40" r="37" fill="#c74336"/>' +
+          '<circle class="p-c p-drum" cx="0" cy="-40" r="30" fill="#ffe8d6"/>' +
+          '<circle cx="0" cy="-40" r="30" fill="none" stroke="#e8cdb2" stroke-width="2.5"/>' +
+          '<g fill="#8a5a2b"><circle cx="0" cy="-74" r="3"/><circle cx="26" cy="-61" r="3"/><circle cx="-26" cy="-61" r="3"/><circle cx="33" cy="-33" r="3"/><circle cx="-33" cy="-33" r="3"/><circle cx="20" cy="-12" r="3"/><circle cx="-20" cy="-12" r="3"/></g>' +
+          '<polygon points="0,-48 2.1,-42.4 8,-42.4 3.2,-38.9 5,-33.2 0,-36.7 -5,-33.2 -3.2,-38.9 -8,-42.4 -2.1,-42.4" fill="#e05244" opacity=".75"/>' +
+          "</g>";
+        return s;
+      },
+
+      // Tika — the shaky hats. Tall and green with a fan of real
+      // feathers on her head and a maraca in each hand, shaken on
+      // the off-beats of her loop.
+      shaker: function () {
+        var s = footSVG("p-foot-l", -19, 17, "#6ab04c", "#fdf6d8") +
+          footSVG("p-foot-r", 19, 17, "#6ab04c", "#fdf6d8");
+        // tall body with feather-texture chevrons down the sides
+        s += '<rect x="-31" y="-192" width="62" height="192" rx="29" fill="#8ed081"/>' +
+          '<ellipse cx="0" cy="-66" rx="19" ry="42" fill="#cdeec4"/>' +
+          '<g stroke="#6ab04c" stroke-width="2.6" fill="none" stroke-linecap="round" opacity=".8">' +
+          '<path d="M-27,-150 l7,7 l7,-7 M-29,-118 l7,7 l7,-7 M-27,-86 l7,7 l7,-7"/>' +
+          '<path d="M13,-150 l7,7 l7,-7 M15,-118 l7,7 l7,-7 M13,-86 l7,7 l7,-7"/></g>' +
+          sheenSVG(-14, -168, 9, 20, 12);
+        // feather crest
+        s += featherFan(0, -196, [-38, -19, 0, 19, 38], 46, 8.5,
+          ["#4da75c", "#58b368", "#6cc477", "#58b368", "#4da75c"], "#3d7a35");
+        // arms with maracas
+        var maraca = function (side) {
+          var g = '<g transform="translate(' + (side * 60) + ' -96)">' +
+            '<rect x="-3" y="-2" width="6" height="17" rx="3" fill="#b07a3f"/>' +
+            '<ellipse cx="0" cy="-18" rx="14.5" ry="17.5" fill="#ffb84d"/>' +
+            '<g fill="#e07b39"><circle cx="-5" cy="-24" r="2.4"/><circle cx="4" cy="-28" r="2.4"/><circle cx="6" cy="-14" r="2.4"/><circle cx="-6" cy="-12" r="2.4"/><circle cx="0" cy="-19" r="2.2"/></g>' +
+            '<path d="M-14.5,-20 a14.5,17.5 0 0 1 29,0" fill="none" stroke="#e07b39" stroke-width="2.4"/></g>';
+          return g;
+        };
+        s += '<g class="p-arm-l" data-piv="-28,-158"><path d="M-28,-158 q-24,10 -30,34" stroke="#6ab04c" stroke-width="10" fill="none" stroke-linecap="round"/>' + maraca(-1) + "</g>" +
+          '<g class="p-arm-r" data-piv="28,-158"><path d="M28,-158 q24,10 30,34" stroke="#6ab04c" stroke-width="10" fill="none" stroke-linecap="round"/>' + maraca(1) + "</g>";
+        // face
+        s += eyesSVG(-168, 15, 10.5, "#8ed081") +
+          cheeksSVG(-148, 23) +
+          mouthSVG(0, -152, 9.5, 8, "#3d6b35", "#ff9d8a");
+        return s;
+      },
+
+      // Palma — the snare and claps. Round and orange with two big
+      // hands that come together on her beats.
+      clap: function () {
+        var s = footSVG("p-foot-l", -25, 19, "#f08c2e", "#fff3d6") +
+          footSVG("p-foot-r", 25, 19, "#f08c2e", "#fff3d6");
+        s += '<g transform="translate(0 22)"><circle cx="0" cy="-102" r="57" fill="#ffa94d"/>' +
+          '<ellipse cx="0" cy="-76" rx="34" ry="27" fill="#ffe3b3"/>' +
+          sheenSVG(-27, -128, 16, 10, -18);
+        s += '<g fill="#e07b39" opacity=".6"><circle cx="-40" cy="-92" r="2.3"/><circle cx="-34" cy="-84" r="1.8"/><circle cx="40" cy="-92" r="2.3"/><circle cx="34" cy="-84" r="1.8"/></g>';
+        // tuft
+        s += '<path d="M-11,-152 q11,-14 22,0 q-11,8 -22,0 Z" fill="#f08c2e"/>' +
+          '<path d="M-4,-156 q4,-9 9,-11" stroke="#f08c2e" stroke-width="3.6" fill="none" stroke-linecap="round"/>';
+        // big hands (the arms of this puppet) with finger lines
+        var hand = function (side) {
+          var cx = side * 70;
+          var g = '<circle cx="' + cx + '" cy="-94" r="22" fill="#ffcf87"/>' +
+            '<ellipse cx="' + (side * 52) + '" cy="-88" rx="15" ry="10" fill="#ffa94d" transform="rotate(' + (side * -24) + " " + (side * 52) + ' -88)"/>' +
+            '<path d="M ' + (cx - 11) + ',-110 v13 M ' + cx + ',-113 v14 M ' + (cx + 11) + ',-110 v13" stroke="#f08c2e" stroke-width="3" stroke-linecap="round" fill="none"/>' +
+            '<path d="M ' + (cx - 12) + ',-80 q12,7 24,0" stroke="#f08c2e" stroke-width="2.6" fill="none" stroke-linecap="round" opacity=".7"/>';
+          return g;
+        };
+        s += '<g class="p-arm-l">' + hand(-1) + "</g>" +
+          '<g class="p-arm-r">' + hand(1) + "</g>";
+        s += eyesSVG(-120, 19, 11, "#ffa94d") +
+          cheeksSVG(-100, 32) +
+          mouthSVG(0, -102, 13, 11, "#7a4a21", "#ff9d8a") + "</g>";
+        return s;
+      },
+
+      // Humbo — the deep bass. A great round furry fellow, heavy-
+      // lidded, with a stand-up bass at his side that his arm plucks
+      // on the beat. His fur is drawn spike by spike around his edge.
+      bass: function () {
+        var s = footSVG("p-foot-l", -36, 22, "#7d5fc4", "#efe6ff") +
+          footSVG("p-foot-r", 36, 22, "#7d5fc4", "#efe6ff");
+        // the stand-up bass, standing at his left
+        s += '<g transform="translate(0 12)"><g>' +
+          '<path d="M-118,-6 L-104,-34" stroke="#8a5a2b" stroke-width="5" stroke-linecap="round"/>' +
+          '<circle cx="-92" cy="-52" r="27" fill="#b07a3f"/>' +
+          '<circle cx="-92" cy="-88" r="20" fill="#b07a3f"/>' +
+          '<path d="M-104,-70 q12,8 24,0 l0,14 q-12,-8 -24,0 Z" fill="#b07a3f"/>' +
+          '<circle cx="-92" cy="-52" r="27" fill="none" stroke="#8a5a2b" stroke-width="3"/>' +
+          '<circle cx="-92" cy="-88" r="20" fill="none" stroke="#8a5a2b" stroke-width="3"/>' +
+          '<rect x="-96" y="-152" width="8" height="48" rx="3" fill="#8a5a2b"/>' +
+          '<circle cx="-92" cy="-158" r="7" fill="#8a5a2b"/>' +
+          '<path d="M-95,-150 L-95,-30 M-89,-150 L-89,-30" stroke="#f5e3c0" stroke-width="1.8"/>' +
+          '<path d="M-103,-46 h22" stroke="#5b4632" stroke-width="4" stroke-linecap="round"/>' +
+          '<path d="M-104,-84 q-6,6 0,12 M-80,-84 q6,6 0,12" stroke="#8a5a2b" stroke-width="2.6" fill="none"/>' +
+          "</g>";
+        // furry body: fur first (behind), then the body over its roots
+        s += furArc(0, -102, 74, 66, Math.PI * 1.04, Math.PI * 1.96, 13, 9, "#9b7ede", 6) +
+          furArc(0, -102, 74, 66, Math.PI * 0.86, Math.PI * 1.02, 3, 8, "#9b7ede", 6) +
+          furArc(0, -102, 74, 66, Math.PI * 1.98, Math.PI * 2.14, 3, 8, "#9b7ede", 6);
+        s += '<ellipse cx="0" cy="-102" rx="76" ry="68" fill="#9b7ede"/>' +
+          '<ellipse class="p-c p-belly" cx="0" cy="-66" rx="45" ry="31" fill="#cbb8f5"/>' +
+          '<circle cx="0" cy="-72" r="3.4" fill="#7d5fc4"/><circle cx="0" cy="-57" r="3.4" fill="#7d5fc4"/>' +
+          sheenSVG(-40, -128, 21, 12, -24);
+        // ears
+        s += '<ellipse cx="-73" cy="-122" rx="10" ry="17" fill="#7d5fc4" transform="rotate(22 -73 -122)"/>' +
+          '<ellipse cx="73" cy="-122" rx="10" ry="17" fill="#7d5fc4" transform="rotate(-22 73 -122)"/>';
+        // resting right arm; plucking left arm reaches to the strings
+        s += '<ellipse cx="70" cy="-66" rx="11" ry="20" fill="#7d5fc4" transform="rotate(-18 70 -66)"/>' +
+          '<g class="p-arm-l" data-piv="-58,-104"><path d="M-58,-104 q-22,16 -26,40" stroke="#7d5fc4" stroke-width="12" fill="none" stroke-linecap="round"/><circle cx="-85" cy="-60" r="9" fill="#9b7ede"/></g>';
+        // face: heavy lids live in the animation (Humbo's base closure)
+        s += eyesSVG(-128, 23, 12.5, "#9b7ede") +
+          cheeksSVG(-106, 39) +
+          mouthSVG(0, -106, 26, 16, "#4a2d6b", "#c98bb0") + "</g>";
+        return s;
+      }
+    };
+
+    // (more artwork: Doodle, Lulu, Plinka, Tinka)
+    Object.assign(ART, {
+
+      // Doodle — the lead tune. A yellow fellow with a tall head,
+      // wiggling antennae, long ears, and his own microphone on a
+      // stand, because the lead part is his.
+      doo: function () {
+        var s = footSVG("p-foot-l", -23, 18, "#f08c2e", "#fff3d6") +
+          footSVG("p-foot-r", 23, 18, "#f08c2e", "#fff3d6");
+        // body and long ears
+        s += '<g class="p-ear-l" data-piv="-42,-58"><ellipse cx="-50" cy="-44" rx="10" ry="21" fill="#f0b429" transform="rotate(16 -50 -44)"/></g>' +
+          '<g class="p-ear-r" data-piv="42,-58"><ellipse cx="50" cy="-44" rx="10" ry="21" fill="#f0b429" transform="rotate(-16 50 -44)"/></g>' +
+          '<ellipse cx="0" cy="-40" rx="48" ry="35" fill="#ffd93d"/>' +
+          '<ellipse cx="0" cy="-32" rx="29" ry="21" fill="#ffec9e"/>';
+        // little arms
+        s += '<ellipse cx="-47" cy="-30" rx="8" ry="14" fill="#f0b429" transform="rotate(20 -47 -30)"/>' +
+          '<ellipse cx="47" cy="-30" rx="8" ry="14" fill="#f0b429" transform="rotate(-20 47 -30)"/>';
+        // neck and tall head (the head group bobs on his riff)
+        var head = '<rect x="-13" y="-152" width="26" height="86" rx="13" fill="#ffd93d"/>' +
+          '<circle cx="0" cy="-180" r="36" fill="#ffd93d"/>' +
+          sheenSVG(-15, -196, 13, 8, -16);
+        // antennae with ball tips
+        head += '<g class="p-ant-l" data-piv="-9,-208"><path d="M-9,-208 q-6,-13 -15,-18" stroke="#f0b429" stroke-width="4.5" fill="none" stroke-linecap="round"/><circle cx="-26" cy="-228" r="6" fill="#f0b429"/></g>' +
+          '<g class="p-ant-r" data-piv="9,-208"><path d="M9,-208 q6,-13 15,-18" stroke="#f0b429" stroke-width="4.5" fill="none" stroke-linecap="round"/><circle cx="26" cy="-228" r="6" fill="#f0b429"/></g>' +
+          '<path d="M0,-214 v-13" stroke="#f0b429" stroke-width="4.5" stroke-linecap="round"/><circle cx="0" cy="-232" r="6" fill="#f0b429"/>';
+        head += eyesSVG(-188, 15, 10.5, "#ffd93d") +
+          cheeksSVG(-166, 23) +
+          mouthSVG(0, -168, 16, 13, "#7a3b3b", "#ff9d8a");
+        s += '<g class="p-head">' + head + "</g>";
+        // microphone on a stand, front right, angled to his mouth
+        s += '<g>' +
+          '<path d="M64,0 L64,-104" stroke="#4a4a52" stroke-width="5" stroke-linecap="round"/>' +
+          '<path d="M50,0 h28" stroke="#4a4a52" stroke-width="6" stroke-linecap="round"/>' +
+          '<path d="M64,-104 L40,-128" stroke="#4a4a52" stroke-width="4.5" stroke-linecap="round"/>' +
+          '<g transform="translate(34 -136) rotate(-38)">' +
+          '<rect x="-8" y="-17" width="16" height="34" rx="8" fill="#4a4a52"/>' +
+          '<path d="M-8,-8 h16 M-8,-1 h16 M-8,6 h16" stroke="#8b8b96" stroke-width="2.2"/>' +
+          '<rect x="-8" y="12" width="16" height="6" fill="#ffd93d"/></g>' +
+          "</g>";
+        return s;
+      },
+
+      // Lulu — the warm chords. Pink and round, with a flower in her
+      // hair and an accordion whose bellows breathe in and out
+      // across each bar of her chord loop.
+      lala: function () {
+        var s = footSVG("p-foot-l", -21, 16, "#f06a8a", "#fff0f4") +
+          footSVG("p-foot-r", 21, 16, "#f06a8a", "#fff0f4");
+        // skirt, then body
+        s += '<path d="M-40,-54 L40,-54 L54,-4 L-54,-4 Z" fill="#ff6b9d"/>' +
+          '<g fill="#ffd6e2"><circle cx="-34" cy="-16" r="3"/><circle cx="-12" cy="-10" r="3"/><circle cx="12" cy="-10" r="3"/><circle cx="34" cy="-16" r="3"/><circle cx="0" cy="-22" r="3"/></g>' +
+          '<circle cx="0" cy="-104" r="51" fill="#ff8fab"/>' +
+          '<ellipse cx="0" cy="-82" rx="30" ry="24" fill="#ffd6e2"/>' +
+          sheenSVG(-25, -128, 15, 9, -16);
+        // arms out to the accordion ends
+        s += '<path d="M-44,-92 q-10,8 -8,18" stroke="#f06a8a" stroke-width="10" fill="none" stroke-linecap="round"/>' +
+          '<path d="M44,-92 q10,8 8,18" stroke="#f06a8a" stroke-width="10" fill="none" stroke-linecap="round"/>';
+        // the accordion: two end boxes and a bellows between them
+        s += '<g transform="translate(0 10)">' +
+          '<g class="p-c p-bellows"><rect x="-27" y="-100" width="54" height="38" fill="#fff5f8"/>' +
+          '<path d="M-18,-100 v38 M-9,-100 v38 M0,-100 v38 M9,-100 v38 M18,-100 v38" stroke="#f0a6bb" stroke-width="2.6"/></g>' +
+          '<rect x="-45" y="-104" width="18" height="46" rx="4" fill="#e05244"/>' +
+          '<rect x="27" y="-104" width="18" height="46" rx="4" fill="#e05244"/>' +
+          '<g fill="#ffd6e2"><circle cx="-36" cy="-94" r="2.6"/><circle cx="-36" cy="-81" r="2.6"/><circle cx="-36" cy="-68" r="2.6"/></g>' +
+          '<g fill="#33302e"><circle cx="36" cy="-94" r="2.4"/><circle cx="36" cy="-81" r="2.4"/><circle cx="36" cy="-68" r="2.4"/></g>' +
+          '<circle cx="-47" cy="-80" r="8.5" fill="#f06a8a"/><circle cx="47" cy="-80" r="8.5" fill="#f06a8a"/>' +
+          "</g>";
+        // flower (spins slowly while she plays)
+        var petals = "";
+        for (var i = 0; i < 5; i++) {
+          var a = (i / 5) * Math.PI * 2;
+          petals += '<circle cx="' + (34 + 9 * Math.cos(a)).toFixed(1) + '" cy="' + (-148 + 9 * Math.sin(a)).toFixed(1) + '" r="8" fill="#fff5f8"/>';
+        }
+        s += '<g class="p-c p-flower">' + petals + '<circle cx="34" cy="-148" r="5.5" fill="#ffd93d"/></g>';
+        // lashes, eyes, mouth
+        s += '<path d="M-30,-132 l-6,-5 M-23,-135 l-3,-7 M30,-132 l6,-5 M23,-135 l3,-7" stroke="#33302e" stroke-width="2.2" stroke-linecap="round"/>' +
+          eyesSVG(-122, 18, 11, "#ff8fab") +
+          cheeksSVG(-100, 29) +
+          mouthSVG(0, -104, 12, 10, "#8a3b52", "#ffb3c2");
+        return s;
+      },
+
+      // Plinka — the piano. A blue, friendly fellow with a star on a
+      // spring, and his own little piano on a stand in front of him;
+      // his hands take turns tapping the keys.
+      piano: function () {
+        var s = footSVG("p-foot-l", -24, 18, "#2f8fdd", "#e8f4ff") +
+          footSVG("p-foot-r", 24, 18, "#2f8fdd", "#e8f4ff");
+        // body
+        s += '<rect x="-51" y="-152" width="102" height="146" rx="25" fill="#4dabf7"/>' +
+          '<rect x="-33" y="-66" width="66" height="50" rx="12" fill="#a9d6fc"/>' +
+          '<circle cx="-53" cy="-88" r="9.5" fill="#2f8fdd"/><circle cx="53" cy="-88" r="9.5" fill="#2f8fdd"/>' +
+          sheenSVG(-26, -134, 17, 9, -14);
+        // star on a spring
+        s += '<path d="M0,-152 q-5,-8 0,-15 q5,-7 0,-14" stroke="#2f8fdd" stroke-width="4" fill="none" stroke-linecap="round"/>' +
+          '<polygon points="0,-196 3.5,-186 14,-186 5.5,-180 8.5,-170 0,-176 -8.5,-170 -5.5,-180 -14,-186 -3.5,-186" fill="#ffd93d" stroke="#e8a10c" stroke-width="1.6"/>';
+        // face (above the piano, which sits low in front)
+        s += eyesSVG(-124, 20, 11.5, "#4dabf7") +
+          cheeksSVG(-102, 32) +
+          mouthSVG(0, -106, 15, 10, "#33506e", "#ff9d8a");
+        // his piano on a stand
+        s += '<g>' +
+          '<path d="M-40,-30 L-46,0 M40,-30 L46,0" stroke="#33506e" stroke-width="6" stroke-linecap="round"/>' +
+          '<rect x="-62" y="-52" width="124" height="24" rx="6" fill="#2b3a4a"/>' +
+          '<rect x="-57" y="-49" width="114" height="13" rx="2" fill="#ffffff"/>' +
+          '<g fill="#2b3a4a"><rect x="-45" y="-49" width="6" height="8"/><rect x="-32" y="-49" width="6" height="8"/><rect x="-12" y="-49" width="6" height="8"/><rect x="1" y="-49" width="6" height="8"/><rect x="21" y="-49" width="6" height="8"/><rect x="34" y="-49" width="6" height="8"/><rect x="47" y="-49" width="6" height="8"/></g>' +
+          '<g transform="rotate(-5 0 -66)"><rect x="-17" y="-80" width="34" height="24" rx="2" fill="#ffffff" stroke="#d8cfb8" stroke-width="1.6"/>' +
+          '<path d="M-11,-70 q6,-5 12,0 q6,5 12,0 M-11,-62 q6,-5 12,0 q6,5 12,0" stroke="#8a5a2b" stroke-width="1.8" fill="none"/></g>' +
+          "</g>";
+        // arms reaching down to the keys (drawn last, over the piano)
+        s += '<g class="p-arm-l" data-piv="-46,-108"><path d="M-46,-108 q-8,26 2,44" stroke="#2f8fdd" stroke-width="11" fill="none" stroke-linecap="round"/><circle cx="-42" cy="-60" r="9.5" fill="#4dabf7"/></g>' +
+          '<g class="p-arm-r" data-piv="46,-108"><path d="M46,-108 q8,26 -2,44" stroke="#2f8fdd" stroke-width="11" fill="none" stroke-linecap="round"/><circle cx="42" cy="-60" r="9.5" fill="#4dabf7"/></g>';
+        return s;
+      },
+
+      // Tinka — the guitar. Teal and round with scale arcs on his
+      // sides, a feather tuft, and a guitar he strums on the beat.
+      marimba: function () {
+        var s = footSVG("p-foot-l", -24, 18, "#20b386", "#e2fff4") +
+          footSVG("p-foot-r", 24, 18, "#20b386", "#e2fff4");
+        // body with scale arcs
+        s += '<g transform="translate(0 22)"><circle cx="0" cy="-102" r="55" fill="#38d9a9"/>' +
+          '<ellipse cx="0" cy="-76" rx="32" ry="25" fill="#b8f4e2"/>' +
+          '<g stroke="#20b386" stroke-width="2.6" fill="none" stroke-linecap="round" opacity=".85">' +
+          '<path d="M-48,-116 a13,13 0 0 1 16,-6 M-51,-96 a13,13 0 0 1 16,-6 M-46,-76 a13,13 0 0 1 15,-5"/>' +
+          '<path d="M48,-116 a13,13 0 0 0 -16,-6 M51,-96 a13,13 0 0 0 -16,-6 M46,-76 a13,13 0 0 0 -15,-5"/></g>' +
+          sheenSVG(-26, -128, 16, 10, -18);
+        // feather tuft
+        s += featherFan(0, -154, [-24, 0, 24], 30, 6.5, ["#20b386", "#38d9a9", "#20b386"], "#157a5c");
+        // fretting arm out to the guitar neck (drawn before the guitar)
+        s += '<g class="p-arm-l" data-piv="-46,-108"><path d="M-46,-108 q-6,-1 -10,-4" stroke="#20b386" stroke-width="11" fill="none" stroke-linecap="round"/><circle cx="-58" cy="-113" r="9" fill="#38d9a9"/></g>';
+        // the guitar, neck up to his left hand
+        s += '<g class="p-guitar" data-piv="8,-80">' +
+          '<circle cx="24" cy="-58" r="27" fill="#d98e4a"/>' +
+          '<circle cx="10" cy="-80" r="20" fill="#d98e4a"/>' +
+          '<circle cx="24" cy="-58" r="27" fill="none" stroke="#b07a3f" stroke-width="3"/>' +
+          '<circle cx="10" cy="-80" r="20" fill="none" stroke="#b07a3f" stroke-width="3"/>' +
+          '<circle cx="17" cy="-68" r="9.5" fill="#7a4a21"/>' +
+          '<circle cx="17" cy="-68" r="12.5" fill="none" stroke="#b07a3f" stroke-width="2"/>' +
+          '<path d="M2,-90 L-52,-124 L-60,-112 L-8,-76 Z" fill="#b07a3f"/>' +
+          '<path d="M-52,-124 L-66,-130 L-60,-112 Z" fill="#8a5a2b"/>' +
+          '<path d="M-6,-84 L14,-66 M-12,-90 L10,-70 M0,-80 L20,-62" stroke="#f5e3c0" stroke-width="1.5"/>' +
+          '<path d="M-18,-102 l7,5 M-28,-110 l7,5 M-38,-117 l7,5" stroke="#8a5a2b" stroke-width="2"/>' +
+          "</g>";
+        // strumming arm over the guitar body
+        s += '<g class="p-arm-r p-strum" data-piv="46,-106"><path d="M46,-106 q10,16 2,32" stroke="#20b386" stroke-width="11" fill="none" stroke-linecap="round"/><circle cx="47" cy="-70" r="9.5" fill="#38d9a9"/></g>';
+        // face
+        s += eyesSVG(-122, 19, 11, "#38d9a9") +
+          cheeksSVG(-100, 32) +
+          mouthSVG(0, -104, 13, 11, "#1f6b52", "#7fe3c0") + "</g>";
+        return s;
+      }
+    });
+
     // ---------------- Build the monster DOM ----------------
+    // Every monster is built TWICE from the same artwork: once on the
+    // island, once in the close-up stage. Both copies are puppets of
+    // the same monster state, so they perform in perfect step.
     var SVGNS = "http://www.w3.org/2000/svg";
     var monstersG = document.getElementById("monsters");
     var notesG = document.getElementById("notes");
+    var soloSlot = document.getElementById("soloSlot");
+    var soloNotesG = document.getElementById("soloNotes");
     var byId = {};
 
+    // Where each monster's round close-up button sits (local coords).
+    var BADGE = {
+      bass: [84, -196], piano: [70, -216], shaker: [56, -258], kick: [72, -204],
+      doo: [60, -250], lala: [68, -186], clap: [74, -188], marimba: [72, -196]
+    };
+
+    function collectParts(root) {
+      function q(c) { return root.querySelector("." + c); }
+      function qa(c) { return Array.prototype.slice.call(root.querySelectorAll("." + c)); }
+      return {
+        root: root, bounce: q("p-bounce"), mouth: q("p-mouth"),
+        lids: qa("p-lid"), pupils: q("p-pupils"), head: q("p-head"),
+        armL: q("p-arm-l"), armR: q("p-arm-r"),
+        footL: q("p-foot-l"), footR: q("p-foot-r"),
+        drum: q("p-drum"), bellows: q("p-bellows"), flower: q("p-flower"),
+        belly: q("p-belly"), guitar: q("p-guitar"),
+        earL: q("p-ear-l"), earR: q("p-ear-r"),
+        antL: q("p-ant-l"), antR: q("p-ant-r"), glow: q("glowfx")
+      };
+    }
+
     MONSTERS.forEach(function (m, idx) {
+      // ----- island copy -----
       var g = document.createElementNS(SVGNS, "g");
       g.setAttribute("class", "monster " + (m.on ? "awake" : "sleepy"));
       g.setAttribute("data-id", m.id);
@@ -419,56 +786,79 @@
       g.setAttribute("role", "button");
       g.setAttribute("tabindex", "0");
       g.setAttribute("aria-pressed", m.on ? "true" : "false");
-      g.setAttribute("aria-label", m.name + " — tap to " + (m.on ? "hush" : "wake"));
-      // Generous invisible tap target: an ellipse much bigger than the
-      // visible body, living in the STATIC outer group — the bouncing
-      // inner group can never move it out from under a finger mid-tap.
+      g.setAttribute("aria-label", m.name + " — tap to " + (m.on ? "hush" : "wake") +
+        "; the little round button watches " + m.name + " sing up close");
+      // Generous invisible tap target in the STATIC outer group — the
+      // bouncing inner group can never move it out from under a finger.
       var hit = document.createElementNS(SVGNS, "ellipse");
-      hit.setAttribute("class", "hitarea");
-      hit.setAttribute("cx", "0"); hit.setAttribute("cy", "-92");
-      hit.setAttribute("rx", "88"); hit.setAttribute("ry", "118");
+      hit.setAttribute("cx", "0"); hit.setAttribute("cy", "-100");
+      hit.setAttribute("rx", "92"); hit.setAttribute("ry", "126");
       hit.setAttribute("fill", "#ffffff"); hit.setAttribute("fill-opacity", "0");
       hit.setAttribute("pointer-events", "all");
       g.appendChild(hit);
       var shadow = document.createElementNS(SVGNS, "ellipse");
       shadow.setAttribute("cx", "0"); shadow.setAttribute("cy", "4");
-      shadow.setAttribute("rx", "60"); shadow.setAttribute("ry", "10");
+      shadow.setAttribute("rx", "62"); shadow.setAttribute("ry", "10");
       shadow.setAttribute("fill", "rgba(90,60,20,.20)");
       g.appendChild(shadow);
-      // Soft gold ring that pulses while a tap is waiting for the bar
-      // line, so a tap never looks ignored. Driven from the rAF loop.
+      // Soft gold ring that pulses while a tap waits for the bar line.
       var glow = document.createElementNS(SVGNS, "g");
       glow.setAttribute("class", "glowfx");
       glow.setAttribute("opacity", "0");
       glow.innerHTML =
-        '<circle cx="0" cy="-80" r="88" fill="#ffcf4d" opacity=".15"/>' +
-        '<circle cx="0" cy="-80" r="88" fill="none" stroke="#ffcf4d" stroke-width="5" opacity=".85"/>';
+        '<circle cx="0" cy="-88" r="92" fill="#ffcf4d" opacity=".15"/>' +
+        '<circle cx="0" cy="-88" r="92" fill="none" stroke="#ffcf4d" stroke-width="5" opacity=".85"/>';
       g.appendChild(glow);
       var bounce = document.createElementNS(SVGNS, "g");
-      bounce.setAttribute("class", "bounce");
-      bounce.innerHTML = ART[m.id] + detailSVG(m.id) +
-        '<text class="mname" x="0" y="30">' + m.name + "</text>";
+      bounce.setAttribute("class", "p-bounce");
+      bounce.innerHTML = ART[m.id]() +
+        '<text class="mname" x="0" y="' + (m.nameY || 32) + '">' + m.name + "</text>";
       g.appendChild(bounce);
+      // The round close-up button, steady in the outer group.
+      var bp = BADGE[m.id];
+      var badge = document.createElementNS(SVGNS, "g");
+      badge.setAttribute("class", "zoombadge");
+      badge.setAttribute("transform", "translate(" + bp[0] + " " + bp[1] + ")");
+      badge.setAttribute("role", "button");
+      badge.setAttribute("aria-label", "Watch " + m.name + " sing up close");
+      badge.innerHTML = '<circle r="17"/><circle r="22" fill="#ffffff" fill-opacity="0"/>' +
+        '<path d="M-8,-3 L-8,-8 L-3,-8 M8,3 L8,8 L3,8 M-8,3 L-8,8 L-3,8 M8,-3 L8,-8 L3,-8"/>';
+      g.appendChild(badge);
       monstersG.appendChild(g);
 
+      // ----- close-up copy -----
+      var sg = document.createElementNS(SVGNS, "g");
+      sg.setAttribute("class", "monster " + (m.on ? "awake" : "sleepy"));
+      sg.setAttribute("data-solo-id", m.id);
+      sg.style.display = "none";
+      var sbounce = document.createElementNS(SVGNS, "g");
+      sbounce.setAttribute("class", "p-bounce");
+      sbounce.innerHTML = ART[m.id]();
+      sg.appendChild(sbounce);
+      soloSlot.appendChild(sg);
+      sg.addEventListener("pointerdown", function (e) {
+        e.preventDefault();
+        tapMonster(m);
+      });
+
       m.el = g;
-      m.bounceEl = bounce;
-      m.glowEl = glow;
-      m.mouthEl = bounce.querySelector(".mouth");
-      m.mouthMin = parseFloat(m.mouthEl.getAttribute("ry"));
-      m.handL = bounce.querySelector(".hand-l");
-      m.handR = bounce.querySelector(".hand-r");
+      m.soloEl = sg;
+      m.island = collectParts(g);
+      m.solo = collectParts(sg);
       m.want = m.on;          // what the last tap asked for (intent)
       m.visualOn = m.on;      // what the face shows — follows intent at once
       m.sounding = false;     // whether the voice is in the current bar
       m.pending = false;      // intent != sounding: waiting for the bar line
       m.tapStart = -10;       // wall-clock time of the last accepted tap
       m.phase = idx * 0.9;    // idle-sway phase, so they don't sway in sync
+      m.blinkNext = 1.2 + idx * 0.63;
+      m.blinkT0 = -10;
       byId[m.id] = m;
 
-      // pointerdown answers on finger-down, not on the slow click that
-      // follows it; the click listener is only a fallback for browsers
-      // without pointer events, guarded so one tap can never count twice.
+      // Tapping the monster toggles its sound (pointerdown answers on
+      // finger-down; click is only a fallback, guarded against double
+      // counting). Tapping the round button opens the close-up view
+      // instead — it stops the tap from reaching the monster.
       var lastPtr = 0;
       g.addEventListener("pointerdown", function (e) {
         e.preventDefault();
@@ -485,9 +875,24 @@
           tapMonster(m);
         }
       });
+      badge.addEventListener("pointerdown", function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        lastPtr = Date.now();
+        openSolo(m);
+      });
+      badge.addEventListener("click", function (e) {
+        e.stopPropagation();
+        if (Date.now() - lastPtr < 700) return;
+        openSolo(m);
+      });
     });
 
-    // Floating music notes (pooled <text> elements, animated in the rAF loop).
+    // Floating music notes (pooled <text> elements, animated in the
+    // rAF loop) — one pool for the island, a bigger one for close-up.
+    var NOTE_COLORS = {
+      doo: "#e8a10c", lala: "#f06a8a", piano: "#2f8fdd", marimba: "#12b886"
+    };
     var notePool = [];
     for (var ni = 0; ni < 14; ni++) {
       var t = document.createElementNS(SVGNS, "text");
@@ -502,9 +907,26 @@
       noteIdx++;
       n.t0 = when;
       n.x = m.x + (Math.random() * 36 - 18);
-      n.y = m.y - 195 * m.s;
+      n.y = m.y - 235 * m.s;
       n.drift = ((noteIdx * 37) % 21) - 10;
       n.el.setAttribute("font-size", String(22 + (noteIdx % 4) * 3));
+      n.el.setAttribute("fill", NOTE_COLORS[m.id] || "#8a5a2b");
+    }
+    var soloNotePool = [];
+    for (var sni = 0; sni < 6; sni++) {
+      var st = document.createElementNS(SVGNS, "text");
+      st.setAttribute("class", "solonote");
+      st.textContent = ["♪", "♫", "♩"][sni % 3];
+      soloNotesG.appendChild(st);
+      soloNotePool.push({ el: st, t0: -1, x: 0, drift: 0 });
+    }
+    var soloNoteIdx = 0;
+    function spawnSoloNote(m, when) {
+      var n = soloNotePool[soloNoteIdx % soloNotePool.length];
+      soloNoteIdx++;
+      n.t0 = when;
+      n.x = (Math.random() * 90 - 45);
+      n.drift = ((soloNoteIdx * 41) % 31) - 15;
       n.el.setAttribute("fill", NOTE_COLORS[m.id] || "#8a5a2b");
     }
 
@@ -756,6 +1178,7 @@
         if (!playing && c.state === "running") c.suspend();
       }, 260);
       notePool.forEach(function (n) { n.t0 = -1; n.el.setAttribute("opacity", "0"); });
+      soloNotePool.forEach(function (n) { n.t0 = -1; n.el.setAttribute("opacity", "0"); });
       MONSTERS.forEach(function (m) {
         var p = parts[m.id];
         if (p) {
@@ -768,11 +1191,7 @@
         m.sounding = false;
         m.pending = false;
         m.level = 0;
-        m.glowEl.setAttribute("opacity", "0");
-        m.bounceEl.removeAttribute("transform");
-        m.mouthEl.setAttribute("ry", m.mouthMin);
-        if (m.handL) m.handL.removeAttribute("transform");
-        if (m.handR) m.handR.removeAttribute("transform");
+        m.island.glow.setAttribute("opacity", "0");
       });
       playBtn.textContent = "▶ Play the music";
     }
@@ -801,18 +1220,227 @@
     function applyVisual(m) {
       var on = m.want;
       m.visualOn = on;
-      m.el.setAttribute("class", "monster " + (on ? "awake" : "sleepy"));
+      var cls = "monster " + (on ? "awake" : "sleepy");
+      m.el.setAttribute("class", cls);
+      m.soloEl.setAttribute("class", cls);
       m.el.setAttribute("aria-pressed", on ? "true" : "false");
-      m.el.setAttribute("aria-label", m.name + " — tap to " + (on ? "hush" : "wake"));
+      m.el.setAttribute("aria-label", m.name + " — tap to " + (on ? "hush" : "wake") +
+        "; the little round button watches " + m.name + " sing up close");
+      updateSoloToggle();
     }
 
+    // ---------------- Close-up (solo) view ----------------
+    var soloEl = document.getElementById("solo");
+    var soloScene = document.getElementById("soloScene");
+    var soloNameEl = document.getElementById("soloName");
+    var soloRoleEl = document.getElementById("soloRole");
+    var soloToggleBtn = document.getElementById("soloToggle");
+    var soloM = null;
+
+    function openSolo(m) {
+      soloM = m;
+      MONSTERS.forEach(function (mm) {
+        mm.soloEl.style.display = (mm === m) ? "" : "none";
+      });
+      soloNameEl.textContent = m.name;
+      soloRoleEl.textContent = m.name + " plays " + m.role + " in the song.";
+      updateSoloToggle();
+      soloEl.hidden = false;
+      // Replay the zoom-in glide each time the view opens.
+      soloScene.style.animation = "none";
+      void soloScene.offsetWidth;
+      soloScene.style.animation = "";
+    }
+    function closeSolo() {
+      soloEl.hidden = true;
+      soloM = null;
+    }
+    function updateSoloToggle() {
+      if (!soloM) return;
+      soloToggleBtn.textContent = soloM.want
+        ? "🔊 " + soloM.name + " is singing — tap to hush"
+        : "🔇 " + soloM.name + " is hushed — tap to wake";
+    }
+    document.getElementById("soloBack").addEventListener("click", closeSolo);
+    soloToggleBtn.addEventListener("click", function () {
+      if (soloM) tapMonster(soloM);
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && soloM) closeSolo();
+    });
+
     // ---------------- Animation (driven by the audio clock) ----------------
+    // One set of puppet values is worked out per monster per frame —
+    // bounce, mouth, lids, pupils, feet, arms, instruments — and then
+    // applied to both of its copies (island and close-up), so the two
+    // perform in perfect step.
     var shimmerEls = Array.prototype.slice.call(document.querySelectorAll(".shimmer"));
     var lastBeatInt = -1;
+    var lastWall = 0;
+
+    function applyMove(el, rot, trans) {
+      if (!el) return;
+      if (rot != null) {
+        var p = el.getAttribute("data-piv").split(",");
+        el.setAttribute("transform", "rotate(" + rot.toFixed(2) + " " + p[0] + " " + p[1] + ")");
+      } else if (trans) {
+        el.setAttribute("transform", "translate(" + trans[0].toFixed(1) + " " + trans[1].toFixed(1) + ")");
+      } else {
+        el.removeAttribute("transform");
+      }
+    }
+    function styleScale(el, v, axis) {
+      if (!el) return;
+      el.style.transform = v == null ? "" :
+        (axis === "x" ? "scaleX(" + v.toFixed(3) + ")" : "scale(" + v.toFixed(3) + ")");
+    }
+
+    function applyParts(P, v) {
+      if (v.bounceT) P.bounce.setAttribute("transform", v.bounceT);
+      else P.bounce.removeAttribute("transform");
+      if (P.mouth) {
+        P.mouth.setAttribute("transform",
+          "translate(" + P.mouth.getAttribute("data-mx") + " " + P.mouth.getAttribute("data-my") +
+          ") scale(1 " + v.mouthScale.toFixed(3) + ")");
+      }
+      for (var i = 0; i < P.lids.length; i++) {
+        P.lids[i].style.transform = "scaleY(" + v.closure.toFixed(3) + ")";
+      }
+      if (P.pupils) P.pupils.setAttribute("transform",
+        "translate(" + v.pdx.toFixed(1) + " " + v.pdy.toFixed(1) + ")");
+      applyMove(P.footL, null, v.footL ? [0, -v.footL] : null);
+      applyMove(P.footR, null, v.footR ? [0, -v.footR] : null);
+      applyMove(P.armL, v.armLRot, v.armLTrans);
+      applyMove(P.armR, v.armRRot, v.armRTrans);
+      applyMove(P.head, null, v.headY ? [0, v.headY] : null);
+      applyMove(P.earL, v.earLRot, null);
+      applyMove(P.earR, v.earRRot, null);
+      applyMove(P.antL, v.antLRot, null);
+      applyMove(P.antR, v.antRRot, null);
+      applyMove(P.guitar, v.guitarRot, null);
+      styleScale(P.drum, v.drumS);
+      styleScale(P.bellows, v.bellowsSX, "x");
+      styleScale(P.belly, v.bellyS);
+      if (P.flower) P.flower.style.transform =
+        v.flowerRot == null ? "" : "rotate(" + v.flowerRot.toFixed(1) + "deg)";
+    }
+
+    function animateMonster(m, now, beatFloat, wall, dt) {
+      var sounding = now >= 0 && m.sounding;
+      var lvl = Math.min(1, (m.level || 0) * 3.2);
+      var frac = beatFloat - Math.floor(beatFloat);
+      var parity = Math.floor(beatFloat) % 2 === 0;
+      var barF = beatFloat / 4;
+
+      // Blinking: every few seconds the lids sweep shut and open;
+      // a hushed monster keeps them nearly closed, and Humbo is
+      // heavy-lidded even wide awake.
+      if (wall >= m.blinkNext) {
+        m.blinkT0 = wall;
+        m.blinkNext = wall + 2.3 + Math.random() * 2.6;
+      }
+      var bp = (wall - m.blinkT0) / 0.16;
+      var blinkCurve = (bp >= 0 && bp <= 1) ? Math.sin(bp * Math.PI) : 0;
+      var base = !m.visualOn ? 0.93 : (m.id === "bass" ? 0.34 : 0.05);
+      var closure = base + blinkCurve * (0.97 - base);
+
+      // The mouth follows the part's real level: what you see is
+      // what you hear.
+      var open = sounding ? Math.max(0.10, Math.min(1, (m.level || 0) * 3.4))
+        : (m.visualOn ? 0.07 : 0.03);
+      if (m.id === "doo") open = Math.min(1, open * 1.18);
+
+      // Body bounce, locked to the audio clock; a gentle idle sway
+      // while a woken monster waits for its entrance.
+      var parts = [];
+      if (sounding) {
+        var bounce = Math.abs(Math.sin(beatFloat * Math.PI));
+        var y = -bounce * m.bounce * (0.75 + Math.min(0.5, (m.level || 0) * 1.6));
+        var sway = Math.sin(beatFloat * Math.PI / 2) * 1.2;
+        if (m.id === "shaker") sway += Math.sin(beatFloat * Math.PI * 2) * 1.3;
+        if (m.id === "bass") sway = Math.sin(beatFloat * Math.PI / 2) * 2.0;
+        parts.push("translate(0 " + y.toFixed(1) + ") rotate(" + sway.toFixed(2) + ")");
+      } else if (m.want) {
+        var iy = Math.sin(wall * 1.4 + m.phase) * 1.1;
+        var ir = Math.sin(wall * 0.9 + m.phase) * 1.1;
+        parts.push("translate(0 " + iy.toFixed(1) + ") rotate(" + ir.toFixed(2) + ")");
+      }
+      // Every accepted tap gets a squash-and-stretch answer.
+      var tk = (wall - m.tapStart) / 0.28;
+      if (tk >= 0 && tk < 1) {
+        var sq = Math.sin(tk * Math.PI);
+        parts.push("scale(" + (1 + 0.13 * sq).toFixed(3) + " " + (1 - 0.16 * sq).toFixed(3) + ")");
+      }
+
+      var v = {
+        bounceT: parts.join(" "), mouthScale: 0.10 + 0.90 * open, closure: closure,
+        pdx: Math.sin(wall * 0.55 + m.phase * 2.1) * 1.7,
+        pdy: sounding ? -1.2 : Math.cos(wall * 0.42 + m.phase) * 1.0,
+        footL: 0, footR: 0, armLRot: null, armRRot: null,
+        armLTrans: null, armRTrans: null, headY: 0,
+        earLRot: null, earRRot: null, antLRot: null, antRRot: null,
+        drumS: null, bellowsSX: null, flowerRot: null, bellyS: null, guitarRot: null
+      };
+
+      // Lulu's flower turns slowly whenever she is awake; Humbo's
+      // belly breathes. Both run on wall time, singing or not.
+      if (m.id === "lala" && m.visualOn) {
+        m.flowerA = (m.flowerA || 0) + dt * (sounding ? 30 : 8);
+        v.flowerRot = m.flowerA % 360;
+      }
+      if (m.id === "bass" && m.visualOn) {
+        v.bellyS = 1 + 0.028 * Math.sin(wall * 1.15 + m.phase);
+      }
+
+      if (sounding) {
+        switch (m.id) {
+          case "kick": // feet take turns stomping; the drumhead pulses
+            v.footL = parity ? Math.sin(frac * Math.PI) * 7 : Math.sin(frac * Math.PI) * 1.2;
+            v.footR = parity ? Math.sin(frac * Math.PI) * 1.2 : Math.sin(frac * Math.PI) * 7;
+            v.drumS = 1 + 0.085 * Math.pow(1 - frac, 2) * (0.35 + lvl);
+            v.armLRot = Math.sin(beatFloat * Math.PI) * 6;
+            v.armRRot = Math.sin(beatFloat * Math.PI + Math.PI) * 6;
+            break;
+          case "shaker": // maracas shake on the off-beats
+            v.armLRot = Math.sin(beatFloat * Math.PI * 2) * 10;
+            v.armRRot = Math.sin(beatFloat * Math.PI * 2 + Math.PI) * 10;
+            break;
+          case "clap": // the big hands come together on her level
+            var handsIn = lvl * 13 + Math.pow(1 - frac, 1.5) * 3;
+            v.armLTrans = [handsIn, 0];
+            v.armRTrans = [-handsIn, 0];
+            break;
+          case "bass": // the plucking arm works the strings each beat
+            v.armLRot = -8 * Math.pow(1 - frac, 2);
+            break;
+          case "doo": // head bobs, antennae and ears wiggle on the riff
+            v.headY = Math.sin(beatFloat * Math.PI) * -3.5;
+            var wig = Math.sin(beatFloat * Math.PI * 2) * 7;
+            v.antLRot = -wig; v.antRRot = wig;
+            v.earLRot = Math.sin(beatFloat * Math.PI) * 5;
+            v.earRRot = -v.earLRot;
+            break;
+          case "lala": // the bellows breathe across the whole bar
+            v.bellowsSX = 0.78 + 0.22 * (0.5 - 0.5 * Math.cos(barF * Math.PI * 2));
+            break;
+          case "piano": // hands take turns tapping the keys
+            v.armLTrans = [0, parity ? Math.sin(frac * Math.PI) * 6.5 : 0];
+            v.armRTrans = [0, parity ? 0 : Math.sin(frac * Math.PI) * 6.5];
+            break;
+          case "marimba": // strumming arm sweeps the strings each beat
+            v.armRRot = Math.sin(beatFloat * Math.PI) * 15;
+            v.guitarRot = Math.sin(beatFloat * Math.PI / 2) * 2.2;
+            break;
+        }
+      }
+      return v;
+    }
 
     function frame() {
       requestAnimationFrame(frame);
       var wall = performance.now() / 1000;
+      var dt = Math.min(0.05, wall - lastWall);
+      lastWall = wall;
 
       // Ambient water shimmer — sways whether or not the song plays.
       for (var si = 0; si < shimmerEls.length; si++) {
@@ -844,7 +1472,8 @@
       });
 
       // Singers and players puff a note out on the beat while their
-      // part is actually sounding.
+      // part is actually sounding — on the island, and big in the
+      // close-up view when that monster is the one on stage.
       if (now >= 0) {
         var bi = Math.floor(beatFloat);
         if (bi !== lastBeatInt) {
@@ -852,49 +1481,17 @@
           if (bi >= 0) MONSTERS.forEach(function (m) {
             if (NOTE_COLORS[m.id] && m.sounding && m.level > 0.045) spawnNote(m, now);
           });
+          if (soloM && soloM.sounding && soloM.level > 0.045) spawnSoloNote(soloM, now);
         }
       }
 
       MONSTERS.forEach(function (m) {
         // Gold pulse while this monster's change waits for the bar line.
-        m.glowEl.setAttribute("opacity", m.pending
+        m.island.glow.setAttribute("opacity", m.pending
           ? (0.45 + 0.3 * Math.sin(wall * 7 + m.phase * 3)).toFixed(2) : "0");
-
-        var parts2 = [];
-        if (now >= 0 && m.sounding) {
-          // Full dance, locked to the audio clock.
-          var bounce = Math.abs(Math.sin(beatFloat * Math.PI));
-          var y = -bounce * m.bounce * (0.75 + Math.min(0.5, (m.level || 0) * 1.6));
-          var sway = Math.sin(beatFloat * Math.PI / 2) * 1.2;
-          if (m.id === "shaker") sway += Math.sin(beatFloat * Math.PI * 2) * 1.3;
-          parts2.push("translate(0 " + y.toFixed(1) + ") rotate(" + sway.toFixed(2) + ")");
-        } else if (m.want) {
-          // Awake but not (yet) singing: a gentle idle sway keeps the
-          // stage alive before the music starts and while a woken
-          // monster waits for its entrance.
-          var iy = Math.sin(wall * 1.4 + m.phase) * 1.1;
-          var ir = Math.sin(wall * 0.9 + m.phase) * 1.1;
-          parts2.push("translate(0 " + iy.toFixed(1) + ") rotate(" + ir.toFixed(2) + ")");
-        }
-        // Every accepted tap gets a squash-and-stretch answer.
-        var tk = (wall - m.tapStart) / 0.28;
-        if (tk >= 0 && tk < 1) {
-          var sq = Math.sin(tk * Math.PI);
-          parts2.push("scale(" + (1 + 0.13 * sq).toFixed(3) + " " + (1 - 0.16 * sq).toFixed(3) + ")");
-        }
-        if (parts2.length) m.bounceEl.setAttribute("transform", parts2.join(" "));
-        else m.bounceEl.removeAttribute("transform");
-
-        if (now >= 0) {
-          var open = Math.min(1, (m.level || 0) * 3.2);
-          m.mouthEl.setAttribute("ry",
-            (m.mouthMin + (m.mouth - m.mouthMin) * open).toFixed(1));
-          if (m.handL && m.handR) {
-            var p2 = Math.min(1, (byId.clap.level || 0) * 3) * 15;
-            m.handL.setAttribute("transform", "translate(" + p2.toFixed(1) + " 0)");
-            m.handR.setAttribute("transform", "translate(" + (-p2).toFixed(1) + " 0)");
-          }
-        }
+        var v = animateMonster(m, now, beatFloat, wall, dt);
+        applyParts(m.island, v);
+        if (soloM === m) applyParts(m.solo, v);
       });
 
       if (now >= 0) notePool.forEach(function (n) {
@@ -907,6 +1504,18 @@
         var k = age / 0.9;
         n.el.setAttribute("x", (n.x + k * n.drift).toFixed(1));
         n.el.setAttribute("y", (n.y - k * 46).toFixed(1));
+        n.el.setAttribute("opacity", (1 - k).toFixed(2));
+      });
+      if (now >= 0) soloNotePool.forEach(function (n) {
+        if (n.t0 < 0) return;
+        var age = now - n.t0;
+        if (age < 0 || age > 1.1) {
+          if (age > 1.1) { n.t0 = -1; n.el.setAttribute("opacity", "0"); }
+          return;
+        }
+        var k = age / 1.1;
+        n.el.setAttribute("x", (n.x + k * n.drift).toFixed(1));
+        n.el.setAttribute("y", (-238 - k * 62).toFixed(1));
         n.el.setAttribute("opacity", (1 - k).toFixed(2));
       });
     }
@@ -933,9 +1542,13 @@
           gain: p.gain.gain.value,
           duration: buffers[id] ? buffers[id].duration : 0
         };
-      }
+      },
+      openSolo: function (id) { if (byId[id]) openSolo(byId[id]); },
+      closeSolo: closeSolo,
+      soloId: function () { return soloM ? soloM.id : null; }
     };
   })();
 </script>
+
 </body>
 </html>
