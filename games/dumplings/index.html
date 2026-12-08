@@ -422,6 +422,13 @@
         var wave = Math.cos(p.pleats * phiS);
         var shaped = Math.sign(wave) * Math.pow(Math.abs(wave), 0.85);
         var env = Math.sin(Math.PI * clamp(theta / 2.0, 0, 1));
+        // Round 10: the pleats live on the upper dome only, like the
+        // real toy — a small gathered cap around the knot. Fade them
+        // out across theta 0.95..1.5 so the whole face zone (theta
+        // ~0.66..1.46) is smooth dough, not grooves.
+        var pFade = clamp((1.5 - theta) / 0.55, 0, 1);
+        pFade = pFade * pFade * (3 - 2 * pFade);
+        env *= pFade;
         var rr = 1 + p.pleatDepth * pleatAmp * shaped * env;
         rr += p.knotH * Math.exp(-Math.pow(theta / p.knotW, 2));
         v.x *= rr; v.y *= rr; v.z *= rr;
@@ -437,8 +444,16 @@
 
     // ---------- faces, painted on a canvas texture ----------
     // The sphere's UVs put the front (+Z) at u = 0.25, so the face is
-    // painted around x = 128 on a 512x256 canvas, a little above the
-    // equator so the whole face rides above the steamer rim.
+    // painted around x = 128 on a 512x256 canvas. Round 10: the face
+    // is LARGE and CENTRED on the front of the bun, like the real
+    // toy — big wide-set eyes, mouth in the middle of the front.
+    // (Rounds 5-9 painted it small and low, canvas y 110..165, where
+    // the render put it in a thin band at rows 0.68..0.99 of the
+    // silhouette under a pleat dome filling the rest. The round-10
+    // stripe probe mapped canvas y to silhouette fraction in the
+    // real render: y=64 -> 0.33, y=88 -> 0.50, y=112 -> 0.66, and
+    // the map barely moves under a down drag, so the face now lives
+    // at canvas y 54..119: band centre ~0.50 of the silhouette.)
     function makeFaceTexture(p) {
       var cvs = document.createElement("canvas");
       cvs.width = 512; cvs.height = 256;
@@ -465,12 +480,12 @@
         ctx.fillStyle = "rgba(96,66,38,0.75)";
         for (var s = 0; s < 30; s++) {
           ctx.beginPath();
-          ctx.ellipse(srng() * 512, 8 + srng() * 52, 2.6, 1.5, srng() * 3, 0, Math.PI * 2);
+          ctx.ellipse(srng() * 512, 6 + srng() * 34, 2.6, 1.5, srng() * 3, 0, Math.PI * 2);
           ctx.fill();
         }
       }
 
-      var cx = 128, ey = 126, my = 148; // eye line / mouth line
+      var cx = 128, ey = 80, my = 104; // eye line / mouth line
       var dark = "#402a22";
       ctx.fillStyle = dark;
       ctx.strokeStyle = dark;
@@ -478,45 +493,45 @@
 
       function openEye(x) {
         ctx.beginPath();
-        ctx.ellipse(x, ey, 12.5, 15.5, 0, 0, Math.PI * 2);
+        ctx.ellipse(x, ey, 20, 26, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.fillStyle = "#ffffff";
         ctx.beginPath();
-        ctx.arc(x - 4, ey - 5.5, 4.6, 0, Math.PI * 2);
+        ctx.arc(x - 6.5, ey - 9, 7.5, 0, Math.PI * 2);
         ctx.fill();
         ctx.beginPath();
-        ctx.arc(x + 3.5, ey + 2.5, 2.1, 0, Math.PI * 2);
+        ctx.arc(x + 5.5, ey + 4.5, 3.4, 0, Math.PI * 2);
         ctx.fill();
         ctx.fillStyle = dark;
       }
       function closedEye(x) {
-        ctx.lineWidth = 5.5;
+        ctx.lineWidth = 8.5;
         ctx.beginPath();
-        ctx.arc(x, ey + 3, 11.5, Math.PI * 1.12, Math.PI * 1.88);
+        ctx.arc(x, ey + 5, 18, Math.PI * 1.12, Math.PI * 1.88);
         ctx.stroke();
       }
       function winkEye(x) {
-        ctx.lineWidth = 5.5;
+        ctx.lineWidth = 8.5;
         ctx.beginPath();
-        ctx.arc(x, ey - 2, 11, Math.PI * 1.2, Math.PI * 1.95);
+        ctx.arc(x, ey - 3, 17, Math.PI * 1.2, Math.PI * 1.95);
         ctx.stroke();
       }
       function sleepyEye(x) {
         // half-lidded: a short eye with the lid line resting low
         ctx.beginPath();
-        ctx.ellipse(x, ey + 3, 11.5, 8, 0, 0, Math.PI * 2);
+        ctx.ellipse(x, ey + 4, 18, 13, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.fillStyle = "#ffffff";
         ctx.beginPath();
-        ctx.arc(x - 3.5, ey, 3.4, 0, Math.PI * 2);
+        ctx.arc(x - 5.5, ey - 1, 5.5, 0, Math.PI * 2);
         ctx.fill();
         ctx.fillStyle = mid;
-        ctx.fillRect(x - 14, ey - 11, 28, 8.5);
+        ctx.fillRect(x - 21.5, ey - 17, 43, 13);
         ctx.strokeStyle = dark;
-        ctx.lineWidth = 4.5;
+        ctx.lineWidth = 7;
         ctx.beginPath();
-        ctx.moveTo(x - 12, ey - 2.5);
-        ctx.lineTo(x + 12, ey - 2.5);
+        ctx.moveTo(x - 19, ey - 4);
+        ctx.lineTo(x + 19, ey - 4);
         ctx.stroke();
         ctx.fillStyle = dark;
       }
@@ -524,16 +539,16 @@
         var bs = p.blushScale || 1;
         ctx.fillStyle = "rgba(244, 114, 152, " + (0.55 * Math.min(bs, 1.4)) + ")";
         ctx.beginPath();
-        ctx.ellipse(x, ey + 23, 13.5 * bs, 8 * bs, 0, 0, Math.PI * 2);
+        ctx.ellipse(x, ey + 24, 19 * bs, 11.5 * bs, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.fillStyle = dark;
       }
       function freckles() {
         ctx.fillStyle = "rgba(150,96,48,0.8)";
-        [-47, 47].forEach(function (fx) {
-          [[-6, 12], [5, 16], [-1, 21], [10, 11]].forEach(function (o) {
+        [-62, 62].forEach(function (fx) {
+          [[-9, 17], [7, 23], [-1, 30], [15, 16]].forEach(function (o) {
             ctx.beginPath();
-            ctx.arc(cx + fx + o[0], ey + o[1], 2.1, 0, Math.PI * 2);
+            ctx.arc(cx + fx + o[0], ey + o[1], 3, 0, Math.PI * 2);
             ctx.fill();
           });
         });
@@ -541,52 +556,52 @@
       }
       function openSmile(r, tongue) {
         ctx.beginPath();
-        ctx.arc(cx, my - 2, r, 0.08 * Math.PI, 0.92 * Math.PI);
+        ctx.arc(cx, my - 3, r, 0.08 * Math.PI, 0.92 * Math.PI);
         ctx.closePath();
         ctx.fillStyle = "#7a3b2e";
         ctx.fill();
         if (tongue !== false) {
           ctx.fillStyle = "#f28ba8";
           ctx.beginPath();
-          ctx.ellipse(cx, my - 2 + r * 0.62, r * 0.52, r * 0.3, 0, 0, Math.PI * 2);
+          ctx.ellipse(cx, my - 3 + r * 0.62, r * 0.52, r * 0.3, 0, 0, Math.PI * 2);
           ctx.fill();
         }
         ctx.fillStyle = dark;
       }
       function smallSmile() {
-        ctx.lineWidth = 5;
+        ctx.lineWidth = 7.5;
         ctx.beginPath();
-        ctx.arc(cx, my - 6, 10, 0.15 * Math.PI, 0.85 * Math.PI);
+        ctx.arc(cx, my - 9, 16, 0.15 * Math.PI, 0.85 * Math.PI);
         ctx.stroke();
       }
       function oMouth() {
         ctx.beginPath();
-        ctx.arc(cx, my + 1, 6.5, 0, Math.PI * 2);
+        ctx.arc(cx, my + 2, 11, 0, Math.PI * 2);
         ctx.fillStyle = "#7a3b2e";
         ctx.fill();
         ctx.fillStyle = dark;
       }
       function yawn() {
         ctx.beginPath();
-        ctx.ellipse(cx, my + 4, 8, 11.5, 0, 0, Math.PI * 2);
+        ctx.ellipse(cx, my + 6, 13, 18, 0, 0, Math.PI * 2);
         ctx.fillStyle = "#7a3b2e";
         ctx.fill();
         ctx.fillStyle = "#f28ba8";
         ctx.beginPath();
-        ctx.ellipse(cx, my + 10, 5, 3.6, 0, 0, Math.PI * 2);
+        ctx.ellipse(cx, my + 15, 8, 5.5, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.fillStyle = dark;
       }
 
-      blush(cx - 47); blush(cx + 47);
+      blush(cx - 62); blush(cx + 62);
       if (p.freckles) freckles();
       switch (p.face) {
-        case "happy": closedEye(cx - 31); closedEye(cx + 31); openSmile(10.5); break;
-        case "grin": openEye(cx - 31); openEye(cx + 31); openSmile(14.5, false); break;
-        case "wink": openEye(cx - 31); winkEye(cx + 31); smallSmile(); break;
-        case "sleepy": sleepyEye(cx - 31); sleepyEye(cx + 31); yawn(); break;
-        case "wow": openEye(cx - 31); openEye(cx + 31); oMouth(); break;
-        default: openEye(cx - 31); openEye(cx + 31); openSmile(11); break; // classic
+        case "happy": closedEye(cx - 46); closedEye(cx + 46); openSmile(17); break;
+        case "grin": openEye(cx - 46); openEye(cx + 46); openSmile(23, false); break;
+        case "wink": openEye(cx - 46); winkEye(cx + 46); smallSmile(); break;
+        case "sleepy": sleepyEye(cx - 46); sleepyEye(cx + 46); yawn(); break;
+        case "wow": openEye(cx - 46); openEye(cx + 46); oMouth(); break;
+        default: openEye(cx - 46); openEye(cx + 46); openSmile(18); break; // classic
       }
       return tex;
     }
@@ -1014,8 +1029,8 @@
         if (v.x > maxX) maxX = v.x;
         var uu = uv.getX(i), vv = uv.getY(i);
         if (Math.abs(uu - 0.25) < 0.055) {
-          if (Math.abs(vv - 0.508) < 0.028) { eS += v.y; eN++; }
-          else if (Math.abs(vv - 0.422) < 0.028) { mS += v.y; mN++; }
+          if (Math.abs(vv - 0.688) < 0.028) { eS += v.y; eN++; }
+          else if (Math.abs(vv - 0.594) < 0.028) { mS += v.y; mN++; }
         }
       }
       var h = maxY - minY;
@@ -1155,9 +1170,9 @@
         v.fromBufferAttribute(pos, i).applyMatrix4(d.body.matrixWorld);
         add("C", v.x, v.y, v.z);
         var uu = uv.getX(i), vv = uv.getY(i);
-        if (Math.abs(vv - 0.508) < 0.028 && Math.abs(uu - 0.25) < 0.055) add("E", v.x, v.y, v.z);
-        if (Math.abs(vv - 0.422) < 0.028 && Math.abs(uu - 0.25) < 0.055) add("M", v.x, v.y, v.z);
-        if (Math.abs(vv - 0.465) < 0.04) {
+        if (Math.abs(vv - 0.688) < 0.028 && Math.abs(uu - 0.25) < 0.055) add("E", v.x, v.y, v.z);
+        if (Math.abs(vv - 0.594) < 0.028 && Math.abs(uu - 0.25) < 0.055) add("M", v.x, v.y, v.z);
+        if (Math.abs(vv - 0.641) < 0.04) {
           if (Math.abs(uu - 0.25) < 0.055) add("F", v.x, v.y, v.z);
           if (Math.abs(uu - 0.13) < 0.04) add("L", v.x, v.y, v.z);
           if (Math.abs(uu - 0.37) < 0.04) add("R", v.x, v.y, v.z);
@@ -1475,8 +1490,8 @@
       for (var vi = 0; vi < ePos.count; vi++) {
         var uu = eUv.getX(vi), vv = eUv.getY(vi);
         if (Math.abs(uu - 0.25) < 0.055) {
-          if (Math.abs(vv - 0.508) < 0.028) { eS += ePos.getY(vi); eN++; }
-          else if (Math.abs(vv - 0.422) < 0.028) { mS += ePos.getY(vi); mN++; }
+          if (Math.abs(vv - 0.688) < 0.028) { eS += ePos.getY(vi); eN++; }
+          else if (Math.abs(vv - 0.594) < 0.028) { mS += ePos.getY(vi); mN++; }
         }
       }
       // Oriented rest references (round 6): the silhouette's own
@@ -1505,9 +1520,9 @@
         var pu = eUv.getX(pi), pv = eUv.getY(pi);
         var px = ePos.getX(pi), py = ePos.getY(pi), pz = ePos.getZ(pi);
         lmAdd("C", px, py, pz);
-        if (Math.abs(pv - 0.508) < 0.028 && Math.abs(pu - 0.25) < 0.055) lmAdd("E", px, py, pz);
-        if (Math.abs(pv - 0.422) < 0.028 && Math.abs(pu - 0.25) < 0.055) lmAdd("M", px, py, pz);
-        if (Math.abs(pv - 0.465) < 0.04) {
+        if (Math.abs(pv - 0.688) < 0.028 && Math.abs(pu - 0.25) < 0.055) lmAdd("E", px, py, pz);
+        if (Math.abs(pv - 0.594) < 0.028 && Math.abs(pu - 0.25) < 0.055) lmAdd("M", px, py, pz);
+        if (Math.abs(pv - 0.641) < 0.04) {
           if (Math.abs(pu - 0.25) < 0.055) lmAdd("F", px, py, pz);
           if (Math.abs(pu - 0.13) < 0.04) lmAdd("L", px, py, pz);
           if (Math.abs(pu - 0.37) < 0.04) lmAdd("R", px, py, pz);
@@ -1944,7 +1959,7 @@
     // A small handle so the page can be checked from outside: did the
     // scene build, how many dumplings are on the shelf, what mode are we in.
     window.DumplingScene = {
-      version: "bao-9",
+      version: "bao-10",
       THREE: THREE,
       scene: scene,
       camera: camera,
