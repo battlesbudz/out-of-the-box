@@ -9,7 +9,7 @@
   #stage {
     position: fixed;
     top: 56px; left: 0; right: 0; bottom: 0;
-    background: linear-gradient(#aee3ff 0%, #cdeffd 42%, #fdf6d8 78%, #f7e3ae 100%);
+    background: linear-gradient(#8ecdf5 0%, #aee3ff 34%, #d8f4fb 55%, #fdf6d8 68%, #a5dde8 84%, #7fc9dd 100%);
     overflow: hidden;
   }
   #scene {
@@ -61,7 +61,7 @@
   }
   #playBtn:active { background: #6f4520; }
 
-  .monster { cursor: pointer; -webkit-tap-highlight-color: transparent; outline: none; }
+  .monster { cursor: pointer; -webkit-tap-highlight-color: transparent; outline: none; touch-action: manipulation; }
   .monster .lid {
     transform-box: fill-box;
     transform-origin: 50% 0;
@@ -96,12 +96,26 @@
     <!-- sky props -->
     <circle cx="92" cy="86" r="40" fill="#ffd93d"/>
     <circle cx="92" cy="86" r="56" fill="#ffd93d" opacity=".25"/>
+    <g stroke="#ffd93d" stroke-width="5" stroke-linecap="round" opacity=".35">
+      <line x1="92" y1="14" x2="92" y2="27"/><line x1="92" y1="145" x2="92" y2="158"/>
+      <line x1="20" y1="86" x2="33" y2="86"/><line x1="151" y1="86" x2="164" y2="86"/>
+      <line x1="41" y1="35" x2="50" y2="44"/><line x1="134" y1="128" x2="143" y2="137"/>
+      <line x1="143" y1="35" x2="134" y2="44"/><line x1="50" y1="128" x2="41" y2="137"/>
+    </g>
     <g fill="#ffffff" opacity=".92">
       <ellipse cx="300" cy="74" rx="52" ry="20"/>
       <ellipse cx="338" cy="62" rx="36" ry="17"/>
       <ellipse cx="655" cy="52" rx="46" ry="17"/>
       <ellipse cx="688" cy="42" rx="30" ry="14"/>
       <ellipse cx="800" cy="118" rx="38" ry="14"/>
+    </g>
+    <!-- a faint rainbow over the right side of the island -->
+    <g fill="none" opacity=".28">
+      <path d="M545,505 A160,160 0 0 1 865,505" stroke="#ff6b5e" stroke-width="8"/>
+      <path d="M559,505 A146,146 0 0 1 851,505" stroke="#ffa94d" stroke-width="8"/>
+      <path d="M573,505 A132,132 0 0 1 837,505" stroke="#ffd93d" stroke-width="8"/>
+      <path d="M587,505 A118,118 0 0 1 823,505" stroke="#58b368" stroke-width="8"/>
+      <path d="M601,505 A104,104 0 0 1 809,505" stroke="#4dabf7" stroke-width="8"/>
     </g>
     <!-- tree and bush -->
     <g>
@@ -115,6 +129,18 @@
     <ellipse cx="862" cy="512" rx="40" ry="21" fill="#58b368"/>
     <ellipse cx="852" cy="500" rx="5" ry="5" fill="#ff8fab"/>
     <ellipse cx="876" cy="514" rx="5" ry="5" fill="#ffd93d"/>
+    <!-- two little islands far away -->
+    <g opacity=".75">
+      <ellipse cx="128" cy="458" rx="58" ry="11" fill="#8fd67f"/>
+      <ellipse cx="128" cy="463" rx="66" ry="9" fill="#6fc3d8" opacity=".6"/>
+      <rect x="150" y="436" width="4" height="16" fill="#b07a3f"/>
+      <circle cx="152" cy="430" r="11" fill="#58b368"/>
+      <ellipse cx="742" cy="446" rx="46" ry="9" fill="#8fd67f"/>
+      <ellipse cx="742" cy="451" rx="53" ry="8" fill="#6fc3d8" opacity=".6"/>
+      <circle cx="726" cy="434" r="8" fill="#6cc477"/>
+    </g>
+    <!-- the water the island floats in -->
+    <ellipse cx="450" cy="554" rx="456" ry="88" fill="#6fc3d8" opacity=".45"/>
     <!-- the island -->
     <ellipse cx="450" cy="548" rx="438" ry="80" fill="#f2d492"/>
     <ellipse cx="450" cy="522" rx="408" ry="72" fill="#7ecb6f"/>
@@ -126,6 +152,37 @@
       <circle cx="700" cy="544" r="5" fill="#ff8fab"/><circle cx="702" cy="542" r="2" fill="#fff"/>
       <circle cx="250" cy="556" r="5" fill="#ffffff"/><circle cx="252" cy="554" r="2" fill="#ffd93d"/>
       <circle cx="640" cy="566" r="5" fill="#ffd93d"/><circle cx="642" cy="564" r="2" fill="#fff"/>
+    </g>
+
+    <!-- grass tufts, pebbles and reeds for texture -->
+    <g stroke="#5da653" stroke-width="2.4" fill="none" stroke-linecap="round">
+      <path d="M120,505 q-3,-10 -6,-13 M120,505 q0,-11 1,-15 M120,505 q4,-9 7,-12"/>
+      <path d="M330,498 q-3,-10 -6,-13 M330,498 q0,-11 1,-15 M330,498 q4,-9 7,-12"/>
+      <path d="M520,548 q-3,-10 -6,-13 M520,548 q0,-11 1,-15 M520,548 q4,-9 7,-12"/>
+      <path d="M668,502 q-3,-10 -6,-13 M668,502 q0,-11 1,-15 M668,502 q4,-9 7,-12"/>
+      <path d="M812,540 q-3,-10 -6,-13 M812,540 q0,-11 1,-15 M812,540 q4,-9 7,-12"/>
+      <path d="M205,548 q-3,-10 -6,-13 M205,548 q0,-11 1,-15 M205,548 q4,-9 7,-12"/>
+      <path d="M438,560 q-3,-10 -6,-13 M438,560 q0,-11 1,-15 M438,560 q4,-9 7,-12"/>
+      <path d="M760,576 q-3,-10 -6,-13 M760,576 q0,-11 1,-15 M760,576 q4,-9 7,-12"/>
+    </g>
+    <g>
+      <ellipse cx="180" cy="586" rx="9" ry="4" fill="#cfc4ae"/><ellipse cx="196" cy="592" rx="6" ry="3" fill="#bcae94"/>
+      <ellipse cx="612" cy="596" rx="8" ry="4" fill="#cfc4ae"/><ellipse cx="700" cy="584" rx="6" ry="3" fill="#bcae94"/>
+      <ellipse cx="330" cy="600" rx="7" ry="3.5" fill="#bcae94"/><ellipse cx="492" cy="590" rx="6" ry="3" fill="#cfc4ae"/>
+    </g>
+    <g stroke="#4da75c" stroke-width="3" fill="none" stroke-linecap="round">
+      <path d="M26,592 q-2,-26 2,-44 M38,594 q1,-30 6,-48 M50,592 q3,-24 8,-40"/>
+      <path d="M846,594 q-3,-24 -7,-40 M858,596 q-1,-30 -4,-48 M872,592 q2,-26 6,-42"/>
+    </g>
+    <g fill="#8a5a2b">
+      <rect x="42" y="540" width="6" height="16" rx="3"/>
+      <rect x="850" y="542" width="6" height="16" rx="3"/>
+    </g>
+    <!-- gentle shimmer on the water (opacity animated in the rAF loop) -->
+    <g fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round">
+      <path class="shimmer" d="M96,602 Q300,634 520,608" opacity=".2"/>
+      <path class="shimmer" d="M420,618 Q620,642 828,610" opacity=".2"/>
+      <path class="shimmer" d="M210,588 Q450,614 690,590" opacity=".2"/>
     </g>
 
     <g id="monsters"></g>
@@ -188,6 +245,21 @@
       [[8, 71, 3], [12, 74, 3]],
       [[0, 76, 6]],
       [[8, 72, 3], [12, 69, 3]]
+    ];
+    // Phrase B: the singers trade in a variation every second loop, so
+    // the song keeps gently surprising the ear. Still pentatonic +
+    // chord tones only, so it harmonizes with everything else.
+    var DOO_B = [
+      [[0, 72, 3], [4, 69, 3], [8, 67, 3], [12, 64, 4]],
+      [[0, 71, 3], [4, 67, 3], [8, 64, 3], [12, 62, 4]],
+      [[0, 72, 3], [4, 69, 3], [8, 76, 3], [12, 69, 4]],
+      [[0, 72, 3], [4, 69, 3], [8, 65, 3], [12, 64, 4]]
+    ];
+    var LALA_B = [
+      [[4, 79, 3]],
+      [[4, 76, 3], [12, 71, 3]],
+      [[8, 79, 6]],
+      [[4, 76, 3], [12, 72, 3]]
     ];
     var MARIMBA = [
       [[4, 76], [12, 79]],
@@ -345,13 +417,46 @@
       doo: "#e8a10c", lala: "#f06a8a", piano: "#2f8fdd", marimba: "#12b886"
     };
 
+    // Extra drawn detail per monster, layered over the base art by the
+    // builder: a soft sheen on the body's shoulder, rosy cheeks, and a
+    // sparkle dot in each pupil. Local coordinates, same space as ART.
+    // sheen = [cx, cy, rx, ry, rotateDeg]; Bombo already has pupil
+    // sparkles in his art, so his pupil list is empty.
+    var DETAILS = {
+      bass:    { sheen: [-38, -84, 20, 12, -25], cheeks: [[-36, -78], [36, -78]],   pupils: [[-20, -95], [20, -95]] },
+      piano:   { sheen: [-24, -104, 16, 8, -15], cheeks: [[-30, -80], [30, -80]],   pupils: [[-19, -93], [19, -93]] },
+      shaker:  { sheen: [-12, -138, 9, 18, 10],  cheeks: [[-21, -113], [21, -113]], pupils: [[-13, -125], [13, -125]] },
+      kick:    { sheen: [-30, -88, 17, 10, -20], cheeks: [[-33, -79], [33, -79]],   pupils: [] },
+      doo:     { sheen: [-14, -176, 12, 7, -15], cheeks: [[-20, -155], [20, -155]], pupils: [[-13, -167], [13, -167]] },
+      lala:    { sheen: [-24, -96, 14, 8, -15],  cheeks: [[-28, -75], [28, -75]],   pupils: [[-17, -89], [17, -89]] },
+      clap:    { sheen: [-26, -96, 15, 9, -15],  cheeks: [[-31, -75], [31, -75]],   pupils: [[-18, -87], [18, -87]] },
+      marimba: { sheen: [-26, -94, 15, 9, -15],  cheeks: [[-31, -73], [31, -73]],   pupils: [[-18, -85], [18, -85]] }
+    };
+    function detailSVG(id) {
+      var d = DETAILS[id];
+      if (!d) return "";
+      var s = '<ellipse cx="' + d.sheen[0] + '" cy="' + d.sheen[1] +
+        '" rx="' + d.sheen[2] + '" ry="' + d.sheen[3] +
+        '" fill="#ffffff" opacity=".14" transform="rotate(' + d.sheen[4] +
+        " " + d.sheen[0] + " " + d.sheen[1] + ')"/>';
+      d.cheeks.forEach(function (c) {
+        s += '<ellipse cx="' + c[0] + '" cy="' + c[1] +
+          '" rx="7" ry="4.5" fill="#ff9db0" opacity=".55"/>';
+      });
+      d.pupils.forEach(function (p) {
+        s += '<circle cx="' + (p[0] - 1.8) + '" cy="' + (p[1] - 1.8) +
+          '" r="1.8" fill="#ffffff"/>';
+      });
+      return s;
+    }
+
     // ---------------- Build the monster DOM ----------------
     var SVGNS = "http://www.w3.org/2000/svg";
     var monstersG = document.getElementById("monsters");
     var notesG = document.getElementById("notes");
     var byId = {};
 
-    MONSTERS.forEach(function (m) {
+    MONSTERS.forEach(function (m, idx) {
       var g = document.createElementNS(SVGNS, "g");
       g.setAttribute("class", "monster " + (m.on ? "awake" : "sleepy"));
       g.setAttribute("data-id", m.id);
@@ -360,34 +465,65 @@
       g.setAttribute("tabindex", "0");
       g.setAttribute("aria-pressed", m.on ? "true" : "false");
       g.setAttribute("aria-label", m.name + " — tap to " + (m.on ? "hush" : "wake"));
-      var hit = document.createElementNS(SVGNS, "rect");
-      hit.setAttribute("x", "-78"); hit.setAttribute("y", "-215");
-      hit.setAttribute("width", "156"); hit.setAttribute("height", "228");
-      hit.setAttribute("fill", "#ffffff"); hit.setAttribute("opacity", "0");
+      // Generous invisible tap target: an ellipse much bigger than the
+      // visible body, living in the STATIC outer group — the bouncing
+      // inner group can never move it out from under a finger mid-tap.
+      var hit = document.createElementNS(SVGNS, "ellipse");
+      hit.setAttribute("class", "hitarea");
+      hit.setAttribute("cx", "0"); hit.setAttribute("cy", "-92");
+      hit.setAttribute("rx", "88"); hit.setAttribute("ry", "118");
+      hit.setAttribute("fill", "#ffffff"); hit.setAttribute("fill-opacity", "0");
+      hit.setAttribute("pointer-events", "all");
       g.appendChild(hit);
       var shadow = document.createElementNS(SVGNS, "ellipse");
       shadow.setAttribute("cx", "0"); shadow.setAttribute("cy", "4");
-      shadow.setAttribute("rx", "56"); shadow.setAttribute("ry", "9");
-      shadow.setAttribute("fill", "rgba(90,60,20,.18)");
+      shadow.setAttribute("rx", "60"); shadow.setAttribute("ry", "10");
+      shadow.setAttribute("fill", "rgba(90,60,20,.20)");
       g.appendChild(shadow);
+      // Soft gold ring that pulses while a tap is waiting for the bar
+      // line, so a tap never looks ignored. Driven from the rAF loop.
+      var glow = document.createElementNS(SVGNS, "g");
+      glow.setAttribute("class", "glowfx");
+      glow.setAttribute("opacity", "0");
+      glow.innerHTML =
+        '<circle cx="0" cy="-80" r="88" fill="#ffcf4d" opacity=".15"/>' +
+        '<circle cx="0" cy="-80" r="88" fill="none" stroke="#ffcf4d" stroke-width="5" opacity=".85"/>';
+      g.appendChild(glow);
       var bounce = document.createElementNS(SVGNS, "g");
       bounce.setAttribute("class", "bounce");
-      bounce.innerHTML = ART[m.id] +
+      bounce.innerHTML = ART[m.id] + detailSVG(m.id) +
         '<text class="mname" x="0" y="30">' + m.name + "</text>";
       g.appendChild(bounce);
       monstersG.appendChild(g);
 
       m.el = g;
       m.bounceEl = bounce;
+      m.glowEl = glow;
       m.mouthEl = bounce.querySelector(".mouth");
       m.mouthMin = parseFloat(m.mouthEl.getAttribute("ry"));
       m.handL = bounce.querySelector(".hand-l");
       m.handR = bounce.querySelector(".hand-r");
-      m.want = m.on;
-      m.visualOn = m.on;
+      m.want = m.on;          // what the last tap asked for (intent)
+      m.visualOn = m.on;      // what the face shows — follows intent at once
+      m.sounding = false;     // whether the voice is in the current bar
+      m.pending = false;      // intent != sounding: waiting for the bar line
+      m.tapStart = -10;       // wall-clock time of the last accepted tap
+      m.phase = idx * 0.9;    // idle-sway phase, so they don't sway in sync
       byId[m.id] = m;
 
-      g.addEventListener("click", function () { tapMonster(m); });
+      // pointerdown answers on finger-down, not on the slow click that
+      // follows it; the click listener is only a fallback for browsers
+      // without pointer events, guarded so one tap can never count twice.
+      var lastPtr = 0;
+      g.addEventListener("pointerdown", function (e) {
+        e.preventDefault();
+        lastPtr = Date.now();
+        tapMonster(m);
+      });
+      g.addEventListener("click", function () {
+        if (Date.now() - lastPtr < 700) return;
+        tapMonster(m);
+      });
       g.addEventListener("keydown", function (e) {
         if (e.key === "Enter" || e.key === " " || e.key === "Spacebar") {
           e.preventDefault();
@@ -401,9 +537,9 @@
     for (var ni = 0; ni < 14; ni++) {
       var t = document.createElementNS(SVGNS, "text");
       t.setAttribute("class", "noteglyph");
-      t.textContent = ni % 2 ? "♫" : "♪";
+      t.textContent = ["♪", "♫", "♩"][ni % 3];
       notesG.appendChild(t);
-      notePool.push({ el: t, t0: -1, x: 0, y: 0 });
+      notePool.push({ el: t, t0: -1, x: 0, y: 0, drift: 0 });
     }
     var noteIdx = 0;
     function spawnNote(m, when) {
@@ -412,6 +548,8 @@
       n.t0 = when;
       n.x = m.x + (Math.random() * 36 - 18);
       n.y = m.y - 195 * m.s;
+      n.drift = ((noteIdx * 37) % 21) - 10;
+      n.el.setAttribute("font-size", String(22 + (noteIdx % 4) * 3));
       n.el.setAttribute("fill", NOTE_COLORS[m.id] || "#8a5a2b");
     }
 
@@ -469,13 +607,23 @@
       (noteEvents[id] || (noteEvents[id] = [])).push({ t: t, d: d });
     }
 
+    // ---- Humanization: a fixed hash gives every note the same tiny
+    // timing/velocity nudge every loop, so the song grooves like a
+    // band that has rehearsed it instead of wandering randomly. ----
+    function hash(n) {
+      var x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+      return x - Math.floor(x);
+    }
+    function jit(seed) { return (hash(seed) - 0.5) * 0.012; }
+    function hvel(seed) { return 0.92 + hash(seed * 1.7 + 41) * 0.16; }
+
     // ---- Individual voices (all synthesized, no samples) ----
-    function kickAt(t) {
+    function kickAt(t, vel) {
       var o = mkOsc("sine");
       o.frequency.setValueAtTime(160, t);
       o.frequency.exponentialRampToValueAtTime(42, t + 0.11);
       var g = mkGain(0);
-      g.gain.setValueAtTime(0.9, t);
+      g.gain.setValueAtTime(0.9 * (vel || 1), t);
       g.gain.exponentialRampToValueAtTime(0.001, t + 0.26);
       o.connect(g); g.connect(master);
       o.start(t); o.stop(t + 0.3);
@@ -490,39 +638,46 @@
       s.connect(f); f.connect(g); g.connect(master);
       s.start(t); s.stop(t + 0.12);
     }
-    function clapAt(t) {
+    function clapAt(t, vel) {
+      var v = vel || 1;
       var s = mkNoise();
       var f = mkFilter("bandpass", 1300, 1.4);
       var g = mkGain(0);
-      g.gain.setValueAtTime(0.5, t);
+      g.gain.setValueAtTime(0.5 * v, t);
       g.gain.exponentialRampToValueAtTime(0.02, t + 0.018);
-      g.gain.setValueAtTime(0.38, t + 0.022);
+      g.gain.setValueAtTime(0.38 * v, t + 0.022);
       g.gain.exponentialRampToValueAtTime(0.02, t + 0.04);
-      g.gain.setValueAtTime(0.45, t + 0.046);
+      g.gain.setValueAtTime(0.45 * v, t + 0.046);
       g.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
       s.connect(f); f.connect(g); g.connect(master);
       s.start(t); s.stop(t + 0.3);
       ev("clap", t, 0.14);
     }
-    function bassAt(t, midi, dur) {
+    function bassAt(t, midi, dur, vel) {
+      var peak = 0.5 * (vel || 1);
       var o = mkOsc("sine");
       o.frequency.value = mf(midi);
       var o2 = mkOsc("triangle");
       o2.frequency.value = mf(midi);
       var g2 = mkGain(0.32);
+      // A quiet fifth above the root shimmers inside Humbo's hum.
+      var o3 = mkOsc("triangle");
+      o3.frequency.value = mf(midi + 7);
+      var g3 = mkGain(0.10);
       var f = mkFilter("lowpass", 500, 0.5);
       var g = mkGain(0);
       o.connect(f); o2.connect(g2); g2.connect(f);
+      o3.connect(g3); g3.connect(f);
       f.connect(g); g.connect(master);
       g.gain.setValueAtTime(0, t);
-      g.gain.linearRampToValueAtTime(0.5, t + 0.04);
-      g.gain.setValueAtTime(0.5, t + Math.max(0.05, dur - 0.06));
+      g.gain.linearRampToValueAtTime(peak, t + 0.04);
+      g.gain.setValueAtTime(peak, t + Math.max(0.05, dur - 0.06));
       g.gain.linearRampToValueAtTime(0, t + dur);
-      o.start(t); o2.start(t);
-      o.stop(t + dur + 0.05); o2.stop(t + dur + 0.05);
+      o.start(t); o2.start(t); o3.start(t);
+      o.stop(t + dur + 0.05); o2.stop(t + dur + 0.05); o3.stop(t + dur + 0.05);
       ev("bass", t, dur);
     }
-    function voiceAt(t, midi, dur, kind) {
+    function voiceAt(t, midi, dur, kind, vel) {
       var fr = mf(midi);
       var isDoo = kind === "doo";
       var o1 = mkOsc("sawtooth");
@@ -543,91 +698,162 @@
       lfoG.connect(o2.detune);
       var f = mkFilter("lowpass", isDoo ? 1050 : 2000, 0.7);
       var g = mkGain(0);
-      var peak = isDoo ? 0.20 : 0.15;
+      var peak = (isDoo ? 0.18 : 0.15) * (vel || 1);
       o1.connect(f); o2.connect(f); f.connect(g); g.connect(master);
+      var extra = [];
+      if (isDoo) {
+        // Doodle sings with a soft sub voice an octave under him, and
+        // a breath of air noise around the note, like a real "doo".
+        var sub = mkOsc("sine");
+        sub.frequency.setValueAtTime(fr * 0.47, t);
+        sub.frequency.linearRampToValueAtTime(fr / 2, t + 0.06);
+        var subG = mkGain(0.30);
+        sub.connect(subG); subG.connect(f);
+        extra.push(sub);
+        var br = mkNoise();
+        var brF = mkFilter("bandpass", 1000, 0.8);
+        var brG = mkGain(0);
+        brG.gain.setValueAtTime(0, t);
+        brG.gain.linearRampToValueAtTime(0.035, t + 0.05);
+        brG.gain.setValueAtTime(0.035, t + Math.max(0.06, dur - 0.07));
+        brG.gain.linearRampToValueAtTime(0, t + dur);
+        br.connect(brF); brF.connect(brG); brG.connect(master);
+        br.start(t); br.stop(t + dur + 0.05);
+      } else {
+        // Lulu gets a gauzy octave-up shimmer over her "la-la".
+        var shim = mkOsc("sine");
+        shim.frequency.setValueAtTime(fr * 1.88, t);
+        shim.frequency.linearRampToValueAtTime(fr * 2, t + 0.06);
+        var shimG = mkGain(0.10);
+        shim.connect(shimG); shimG.connect(f);
+        extra.push(shim);
+      }
       g.gain.setValueAtTime(0, t);
       g.gain.linearRampToValueAtTime(peak, t + 0.05);
       g.gain.setValueAtTime(peak, t + Math.max(0.06, dur - 0.07));
       g.gain.linearRampToValueAtTime(0, t + dur);
       o1.start(t); o2.start(t); lfo.start(t);
+      extra.forEach(function (n) { n.start(t); n.stop(t + dur + 0.05); });
       o1.stop(t + dur + 0.05); o2.stop(t + dur + 0.05); lfo.stop(t + dur + 0.05);
       ev(kind, t, dur);
     }
-    function pianoAt(t, midi) {
+    function pianoAt(t, midi, vel) {
+      // Two triangles a few cents apart give Plinka a gentle chorus.
       var o = mkOsc("triangle");
       o.frequency.value = mf(midi);
+      o.detune.value = -6;
+      var oc = mkOsc("triangle");
+      oc.frequency.value = mf(midi);
+      oc.detune.value = 6;
+      var gc = mkGain(0.6);
       var o2 = mkOsc("sine");
       o2.frequency.value = mf(midi) * 2;
-      var g2 = mkGain(0.22);
+      var g2 = mkGain(0.20);
       var f = mkFilter("lowpass", 2600, 0.5);
       var g = mkGain(0);
-      o.connect(f); o2.connect(g2); g2.connect(f);
+      o.connect(f); oc.connect(gc); gc.connect(f); o2.connect(g2); g2.connect(f);
       f.connect(g); g.connect(master);
-      g.gain.setValueAtTime(0.22, t);
+      g.gain.setValueAtTime(0.22 * (vel || 1), t);
       g.gain.exponentialRampToValueAtTime(0.001, t + 0.55);
-      o.start(t); o2.start(t);
-      o.stop(t + 0.6); o2.stop(t + 0.6);
+      o.start(t); oc.start(t); o2.start(t);
+      o.stop(t + 0.6); oc.stop(t + 0.6); o2.stop(t + 0.6);
       ev("piano", t, 0.3);
     }
-    function marimbaAt(t, midi) {
+    function marimbaAt(t, midi, vel) {
+      var v = vel || 1;
       var o = mkOsc("sine");
       o.frequency.value = mf(midi);
       var o2 = mkOsc("sine");
       o2.frequency.value = mf(midi) * 4;
       var g2 = mkGain(0.16);
+      var o3 = mkOsc("sine");
+      o3.frequency.value = mf(midi) * 2;
+      var g3 = mkGain(0.08);
       var g = mkGain(0);
-      o.connect(g); o2.connect(g2); g2.connect(g); g.connect(master);
-      g.gain.setValueAtTime(0.26, t);
+      o.connect(g); o2.connect(g2); g2.connect(g); o3.connect(g3); g3.connect(g);
+      g.connect(master);
+      g.gain.setValueAtTime(0.26 * v, t);
       g.gain.exponentialRampToValueAtTime(0.001, t + 0.34);
-      o.start(t); o2.start(t);
-      o.stop(t + 0.4); o2.stop(t + 0.4);
+      o.start(t); o2.start(t); o3.start(t);
+      o.stop(t + 0.4); o2.stop(t + 0.4); o3.stop(t + 0.4);
+      // The woody knock of Tinka's mallet hitting the bar.
+      var kn = mkNoise();
+      var knF = mkFilter("bandpass", 750, 1.5);
+      var knG = mkGain(0);
+      knG.gain.setValueAtTime(0.14 * v, t);
+      knG.gain.exponentialRampToValueAtTime(0.001, t + 0.045);
+      kn.connect(knF); knF.connect(knG); knG.connect(master);
+      kn.start(t); kn.stop(t + 0.06);
       ev("marimba", t, 0.3);
     }
 
     // ---- Parts: one bar of each monster ----
     var PARTS = {
       kick: function (bar, ch, t0) {
-        kickAt(t0);
-        kickAt(t0 + 8 * STEP);
-        if (bar % 4 === 3) kickAt(t0 + 14 * STEP);
+        var steps = [0, 8];
+        if (bar % 4 === 3) steps.push(14);
+        // Drum fill: in the last bar of every second loop Bombo runs
+        // a little staircase into the next loop.
+        if (bar % 8 === 7) steps = steps.concat([12, 13, 15]);
+        steps.forEach(function (s) {
+          var seed = bar * 131 + s * 17 + 3;
+          kickAt(t0 + s * STEP + jit(seed), hvel(seed));
+        });
       },
       shaker: function (bar, ch, t0) {
         for (var s = 0; s < 16; s++) {
-          shakeAt(t0 + s * STEP, s % 4 === 0 ? 1 : (s % 2 === 0 ? 0.55 : 0.3));
+          var seed = bar * 149 + s * 13 + 5;
+          var vel = (s % 4 === 0 ? 1 : (s % 2 === 0 ? 0.55 : 0.3)) * hvel(seed);
+          // Tika answers Bombo's fill with two bright accents.
+          if (bar % 8 === 7 && (s === 13 || s === 15)) vel = 1.05;
+          shakeAt(t0 + s * STEP + jit(seed), vel);
           if (s % 4 === 0) ev("shaker", t0 + s * STEP, 0.1);
         }
       },
       clap: function (bar, ch, t0) {
-        clapAt(t0 + 4 * STEP);
-        clapAt(t0 + 12 * STEP);
+        [4, 12].forEach(function (s) {
+          var seed = bar * 137 + s * 17 + 11;
+          clapAt(t0 + s * STEP + jit(seed), hvel(seed));
+        });
       },
       bass: function (bar, ch, t0) {
-        bassAt(t0, ch.root, 7 * STEP * 0.95);
-        bassAt(t0 + 8 * STEP, ch.root, 3 * STEP * 0.95);
-        bassAt(t0 + 12 * STEP, ch.root + 7, 3 * STEP * 0.95);
+        var seed = bar * 139 + 7;
+        bassAt(t0 + jit(seed), ch.root, 7 * STEP * 0.95, hvel(seed));
+        bassAt(t0 + 8 * STEP + jit(seed + 1), ch.root, 3 * STEP * 0.95, hvel(seed + 1));
+        bassAt(t0 + 12 * STEP + jit(seed + 2), ch.root + 7, 3 * STEP * 0.95, hvel(seed + 2));
       },
       doo: function (bar, ch, t0) {
-        DOO[bar % 4].forEach(function (n) {
-          voiceAt(t0 + n[0] * STEP, n[1], n[2] * STEP * 0.92, "doo");
-          spawnNote(byId.doo, t0 + n[0] * STEP);
+        var ph = (Math.floor(bar / 4) % 2 === 0) ? DOO : DOO_B;
+        ph[bar % 4].forEach(function (n) {
+          var seed = bar * 151 + n[0] * 19 + 13;
+          var t = t0 + n[0] * STEP + jit(seed);
+          voiceAt(t, n[1], n[2] * STEP * 0.92, "doo", hvel(seed));
+          spawnNote(byId.doo, t);
         });
       },
       lala: function (bar, ch, t0) {
-        LALA[bar % 4].forEach(function (n) {
-          voiceAt(t0 + n[0] * STEP, n[1], n[2] * STEP * 0.92, "lala");
-          spawnNote(byId.lala, t0 + n[0] * STEP);
+        var ph = (Math.floor(bar / 4) % 2 === 0) ? LALA : LALA_B;
+        ph[bar % 4].forEach(function (n) {
+          var seed = bar * 157 + n[0] * 19 + 17;
+          var t = t0 + n[0] * STEP + jit(seed);
+          voiceAt(t, n[1], n[2] * STEP * 0.92, "lala", hvel(seed));
+          spawnNote(byId.lala, t);
         });
       },
       piano: function (bar, ch, t0) {
         for (var i = 0; i < PIANO_STEPS.length; i++) {
-          pianoAt(t0 + PIANO_STEPS[i] * STEP, ch.arp[PIANO_IDX[i]]);
-          spawnNote(byId.piano, t0 + PIANO_STEPS[i] * STEP);
+          var seed = bar * 163 + PIANO_STEPS[i] * 13 + 19;
+          var t = t0 + PIANO_STEPS[i] * STEP + jit(seed);
+          pianoAt(t, ch.arp[PIANO_IDX[i]], hvel(seed));
+          spawnNote(byId.piano, t);
         }
       },
       marimba: function (bar, ch, t0) {
         MARIMBA[bar % 4].forEach(function (n) {
-          marimbaAt(t0 + n[0] * STEP, n[1]);
-          spawnNote(byId.marimba, t0 + n[0] * STEP);
+          var seed = bar * 167 + n[0] * 19 + 23;
+          var t = t0 + n[0] * STEP + jit(seed);
+          marimbaAt(t, n[1], hvel(seed));
+          spawnNote(byId.marimba, t);
         });
       }
     };
@@ -674,6 +900,7 @@
       nextBarTime = startTime;
       barSnapshots.length = 0;
       noteEvents = {};
+      MONSTERS.forEach(function (m) { m.sounding = false; m.pending = false; });
       timer = setInterval(tick, 25);
       tick();
       playBtn.textContent = "⏹ Stop the song";
@@ -693,6 +920,9 @@
       noteEvents = {};
       notePool.forEach(function (n) { n.t0 = -1; n.el.setAttribute("opacity", "0"); });
       MONSTERS.forEach(function (m) {
+        m.sounding = false;
+        m.pending = false;
+        m.glowEl.setAttribute("opacity", "0");
         m.bounceEl.removeAttribute("transform");
         m.mouthEl.setAttribute("ry", m.mouthMin);
         if (m.handL) m.handL.removeAttribute("transform");
@@ -706,18 +936,22 @@
 
     function tapMonster(m) {
       m.want = !m.want;
+      m.tapStart = performance.now() / 1000;
+      // The face answers in the same frame as the tap — the monster
+      // perks up or droops NOW, and pulses gold while it waits. Only
+      // the voice waits for the bar line (that is what keeps the song
+      // musical); the picture and the intent never disagree.
+      applyVisual(m);
+      m.pending = playing && m.want !== m.sounding;
       if (!playing) {
         // First tap also starts the island singing (creates the
         // AudioContext inside this user gesture, as browsers require).
-        applyVisual(m, m.want);
         play();
       }
-      // While playing, the change lands on the next bar line — the
-      // scheduler snapshots want-states when it schedules each bar, and
-      // the animation loop flips the monster's face at that same moment.
     }
 
-    function applyVisual(m, on) {
+    function applyVisual(m) {
+      var on = m.want;
       m.visualOn = on;
       m.el.setAttribute("class", "monster " + (on ? "awake" : "sleepy"));
       m.el.setAttribute("aria-pressed", on ? "true" : "false");
@@ -750,36 +984,75 @@
       return p;
     }
 
+    var shimmerEls = Array.prototype.slice.call(document.querySelectorAll(".shimmer"));
+
     function frame() {
       requestAnimationFrame(frame);
-      if (!ctx || !playing) return;
-      var now = ctx.currentTime;
+      var wall = performance.now() / 1000;
 
-      while (barSnapshots.length && barSnapshots[0].time <= now) {
-        var snap = barSnapshots.shift();
-        MONSTERS.forEach(function (m) { applyVisual(m, snap.states[m.id]); });
+      // Ambient water shimmer — sways whether or not the song plays.
+      for (var si = 0; si < shimmerEls.length; si++) {
+        shimmerEls[si].setAttribute("opacity",
+          (0.14 + 0.18 * (0.5 + 0.5 * Math.sin(wall * 1.15 + si * 2.1))).toFixed(2));
       }
 
-      var beatFloat = (now - startTime) / SPB;
+      var now = (ctx && playing) ? ctx.currentTime : -1;
+      if (now >= 0) {
+        // A bar snapshot landing means the voices for that bar are now
+        // sounding; pending taps settle at exactly this moment.
+        while (barSnapshots.length && barSnapshots[0].time <= now) {
+          var snap = barSnapshots.shift();
+          MONSTERS.forEach(function (m) {
+            m.sounding = !!snap.states[m.id];
+            m.pending = m.want !== m.sounding;
+          });
+        }
+      }
+      var beatFloat = now >= 0 ? (now - startTime) / SPB : 0;
+
       MONSTERS.forEach(function (m) {
-        if (!m.visualOn) return;
-        var bounce = Math.abs(Math.sin(beatFloat * Math.PI));
-        var y = -bounce * m.bounce;
-        var sway = Math.sin(beatFloat * Math.PI / 2) * 1.2;
-        if (m.id === "shaker") sway += Math.sin((now - startTime) / STEP * Math.PI) * 1.3;
-        m.bounceEl.setAttribute("transform",
-          "translate(0 " + y.toFixed(1) + ") rotate(" + sway.toFixed(2) + ")");
-        var open = mouthOpen(m.id, now);
-        m.mouthEl.setAttribute("ry",
-          (m.mouthMin + (m.mouth - m.mouthMin) * open).toFixed(1));
-        if (m.handL && m.handR) {
-          var p = pulse("clap", now, 16) * 15;
-          m.handL.setAttribute("transform", "translate(" + p.toFixed(1) + " 0)");
-          m.handR.setAttribute("transform", "translate(" + (-p).toFixed(1) + " 0)");
+        // Gold pulse while this monster's change waits for the bar line.
+        m.glowEl.setAttribute("opacity", m.pending
+          ? (0.45 + 0.3 * Math.sin(wall * 7 + m.phase * 3)).toFixed(2) : "0");
+
+        var parts = [];
+        if (now >= 0 && m.sounding) {
+          // Full dance, locked to the audio clock.
+          var bounce = Math.abs(Math.sin(beatFloat * Math.PI));
+          var y = -bounce * m.bounce;
+          var sway = Math.sin(beatFloat * Math.PI / 2) * 1.2;
+          if (m.id === "shaker") sway += Math.sin((now - startTime) / STEP * Math.PI) * 1.3;
+          parts.push("translate(0 " + y.toFixed(1) + ") rotate(" + sway.toFixed(2) + ")");
+        } else if (m.want) {
+          // Awake but not (yet) singing: a gentle idle sway keeps the
+          // stage alive before the music starts and while a woken
+          // monster waits for its entrance.
+          var iy = Math.sin(wall * 1.4 + m.phase) * 1.1;
+          var ir = Math.sin(wall * 0.9 + m.phase) * 1.1;
+          parts.push("translate(0 " + iy.toFixed(1) + ") rotate(" + ir.toFixed(2) + ")");
+        }
+        // Every accepted tap gets a squash-and-stretch answer.
+        var tk = (wall - m.tapStart) / 0.28;
+        if (tk >= 0 && tk < 1) {
+          var sq = Math.sin(tk * Math.PI);
+          parts.push("scale(" + (1 + 0.13 * sq).toFixed(3) + " " + (1 - 0.16 * sq).toFixed(3) + ")");
+        }
+        if (parts.length) m.bounceEl.setAttribute("transform", parts.join(" "));
+        else m.bounceEl.removeAttribute("transform");
+
+        if (now >= 0) {
+          var open = mouthOpen(m.id, now);
+          m.mouthEl.setAttribute("ry",
+            (m.mouthMin + (m.mouth - m.mouthMin) * open).toFixed(1));
+          if (m.handL && m.handR) {
+            var p = pulse("clap", now, 16) * 15;
+            m.handL.setAttribute("transform", "translate(" + p.toFixed(1) + " 0)");
+            m.handR.setAttribute("transform", "translate(" + (-p).toFixed(1) + " 0)");
+          }
         }
       });
 
-      notePool.forEach(function (n) {
+      if (now >= 0) notePool.forEach(function (n) {
         if (n.t0 < 0) return;
         var age = now - n.t0;
         if (age < 0 || age > 0.9) {
@@ -787,7 +1060,7 @@
           return;
         }
         var k = age / 0.9;
-        n.el.setAttribute("x", n.x.toFixed(1));
+        n.el.setAttribute("x", (n.x + k * n.drift).toFixed(1));
         n.el.setAttribute("y", (n.y - k * 46).toFixed(1));
         n.el.setAttribute("opacity", (1 - k).toFixed(2));
       });
