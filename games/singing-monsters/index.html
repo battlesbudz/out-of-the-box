@@ -93,9 +93,6 @@
      the animation loop, never from CSS transitions. */
   .p-lid { transform-box: fill-box; transform-origin: 50% 0; }
   .p-c { transform-box: fill-box; transform-origin: 50% 50%; }
-  .zoombadge { cursor: pointer; -webkit-tap-highlight-color: transparent; }
-  .zoombadge circle { fill: #8a5a2b; stroke: #fff8e6; stroke-width: 3; }
-  .zoombadge path { stroke: #fff8e6; stroke-width: 2.6; fill: none; stroke-linecap: round; stroke-linejoin: round; }
 
   /* -------- Full-screen performance view -------- */
   #solo {
@@ -289,7 +286,7 @@
 
   <div id="words">
     <h1>🎵 Singing Monsters</h1>
-    <p id="hint">Tap a monster to wake it up or hush it. Tap the little round button on a monster to watch it sing up close.</p>
+    <p id="hint">Tap a monster to wake it up and watch it sing up close.</p>
   </div>
 
   <div id="controls">
@@ -323,10 +320,11 @@
   // by Loyalty Freak Music (CC0 1.0): the four bars where that monster
   // is most itself, looping forever. A monster alone sounds like it is
   // doing its thing; together the loops make the song. Tap a monster
-  // and its loop joins at the start of the next bar; tap it again and
-  // it hushes at the next bar. Tap the little round button on a monster
-  // and it fills the screen for a close-up performance — the song
-  // keeps its grid while you watch. The monsters are drawn in code as
+  // and it wakes up (if it was hushed) and fills the screen for a
+  // close-up performance, its loop joining at the start of the next
+  // bar; in the close-up, tapping the monster or its big button
+  // hushes or wakes it at the next bar. The song keeps its grid
+  // while you watch. The monsters are drawn in code as
   // layered puppet figures — separate eyes, lids, pupils, mouths,
   // arms, feet and instruments — and every part is animated from the
   // same audio clock that plays the music, so what you see is what
@@ -756,12 +754,6 @@
     var soloNotesG = document.getElementById("soloNotes");
     var byId = {};
 
-    // Where each monster's round close-up button sits (local coords).
-    var BADGE = {
-      bass: [84, -196], piano: [70, -216], shaker: [56, -258], kick: [72, -204],
-      doo: [60, -250], lala: [68, -186], clap: [74, -188], marimba: [72, -196]
-    };
-
     function collectParts(root) {
       function q(c) { return root.querySelector("." + c); }
       function qa(c) { return Array.prototype.slice.call(root.querySelectorAll("." + c)); }
@@ -786,8 +778,9 @@
       g.setAttribute("role", "button");
       g.setAttribute("tabindex", "0");
       g.setAttribute("aria-pressed", m.on ? "true" : "false");
-      g.setAttribute("aria-label", m.name + " — tap to " + (m.on ? "hush" : "wake") +
-        "; the little round button watches " + m.name + " sing up close");
+      g.setAttribute("aria-label", m.name + (m.on
+        ? " — tap to watch it sing up close"
+        : " — tap to wake it up and watch it sing up close"));
       // Generous invisible tap target in the STATIC outer group — the
       // bouncing inner group can never move it out from under a finger.
       var hit = document.createElementNS(SVGNS, "ellipse");
@@ -814,16 +807,6 @@
       bounce.innerHTML = ART[m.id]() +
         '<text class="mname" x="0" y="' + (m.nameY || 32) + '">' + m.name + "</text>";
       g.appendChild(bounce);
-      // The round close-up button, steady in the outer group.
-      var bp = BADGE[m.id];
-      var badge = document.createElementNS(SVGNS, "g");
-      badge.setAttribute("class", "zoombadge");
-      badge.setAttribute("transform", "translate(" + bp[0] + " " + bp[1] + ")");
-      badge.setAttribute("role", "button");
-      badge.setAttribute("aria-label", "Watch " + m.name + " sing up close");
-      badge.innerHTML = '<circle r="17"/><circle r="22" fill="#ffffff" fill-opacity="0"/>' +
-        '<path d="M-8,-3 L-8,-8 L-3,-8 M8,3 L8,8 L3,8 M-8,3 L-8,8 L-3,8 M8,-3 L8,-8 L3,-8"/>';
-      g.appendChild(badge);
       monstersG.appendChild(g);
 
       // ----- close-up copy -----
@@ -855,38 +838,35 @@
       m.blinkT0 = -10;
       byId[m.id] = m;
 
-      // Tapping the monster toggles its sound (pointerdown answers on
-      // finger-down; click is only a fallback, guarded against double
-      // counting). Tapping the round button opens the close-up view
-      // instead — it stops the tap from reaching the monster.
+      // Tapping a monster on the island does two things at once: it
+      // wakes the monster if it was hushed (the usual tap-to-wake —
+      // an island tap never hushes; hushing lives in the close-up),
+      // and it opens the monster's close-up performance view. A tap
+      // on a monster that is already singing just opens the close-up.
+      // (pointerdown answers on finger-down; click is only a
+      // fallback, guarded against double counting.)
       var lastPtr = 0;
       g.addEventListener("pointerdown", function (e) {
         e.preventDefault();
         lastPtr = Date.now();
-        tapMonster(m);
+        tapIslandMonster(m);
       });
       g.addEventListener("click", function () {
         if (Date.now() - lastPtr < 700) return;
-        tapMonster(m);
+        tapIslandMonster(m);
       });
       g.addEventListener("keydown", function (e) {
         if (e.key === "Enter" || e.key === " " || e.key === "Spacebar") {
           e.preventDefault();
-          tapMonster(m);
+          tapIslandMonster(m);
         }
       });
-      badge.addEventListener("pointerdown", function (e) {
-        e.preventDefault();
-        e.stopPropagation();
-        lastPtr = Date.now();
-        openSolo(m);
-      });
-      badge.addEventListener("click", function (e) {
-        e.stopPropagation();
-        if (Date.now() - lastPtr < 700) return;
-        openSolo(m);
-      });
     });
+
+    function tapIslandMonster(m) {
+      if (!m.want) tapMonster(m);   // wake it if it was hushed
+      openSolo(m);                   // and bring it up close
+    }
 
     // Floating music notes (pooled <text> elements, animated in the
     // rAF loop) — one pool for the island, a bigger one for close-up.
@@ -918,15 +898,14 @@
       st.setAttribute("class", "solonote");
       st.textContent = ["♪", "♫", "♩"][sni % 3];
       soloNotesG.appendChild(st);
-      soloNotePool.push({ el: st, t0: -1, x: 0, y0: -238, drift: 0 });
+      soloNotePool.push({ el: st, t0: -1, x: 0, drift: 0 });
     }
     var soloNoteIdx = 0;
     function spawnSoloNote(m, when) {
       var n = soloNotePool[soloNoteIdx % soloNotePool.length];
       soloNoteIdx++;
       n.t0 = when;
-      n.x = (Math.random() * 2 - 1) * (m.noteX || 45);
-      n.y0 = soloNoteY0;
+      n.x = (Math.random() * 90 - 45);
       n.drift = ((soloNoteIdx * 41) % 31) - 15;
       n.el.setAttribute("fill", NOTE_COLORS[m.id] || "#8a5a2b");
     }
@@ -1225,8 +1204,9 @@
       m.el.setAttribute("class", cls);
       m.soloEl.setAttribute("class", cls);
       m.el.setAttribute("aria-pressed", on ? "true" : "false");
-      m.el.setAttribute("aria-label", m.name + " — tap to " + (on ? "hush" : "wake") +
-        "; the little round button watches " + m.name + " sing up close");
+      m.el.setAttribute("aria-label", m.name + (on
+        ? " — tap to watch it sing up close"
+        : " — tap to wake it up and watch it sing up close"));
       updateSoloToggle();
     }
 
@@ -1237,55 +1217,6 @@
     var soloRoleEl = document.getElementById("soloRole");
     var soloToggleBtn = document.getElementById("soloToggle");
     var soloM = null;
-    var soloNoteY0 = -238;   // where close-up notes start — refit per monster below
-
-    // Frame the close-up on the monster itself: the viewBox is set
-    // from the monster's own bounds so the monster FILLS the stage —
-    // head near the top, feet near the bottom, instrument inside the
-    // frame. (The old fixed viewBox was sized for the widest shape
-    // the stage could ever show, so every monster sat small in a
-    // sea of sky.)
-    // When a monster is wider than the stage allows, the spare height
-    // is split evenly above the head and below the feet, so it stays
-    // grounded on its patch of grass.
-    // Each monster's full motion envelope, measured in the artwork's
-    // own coordinates over a whole singing loop plus hushed idle
-    // (framing-fix/envelope.js): [x, y, width, height]. Framing the
-    // envelope — not one resting pose — means no swing, rock or
-    // strum in the performance can ever carry a part out of frame.
-    var SOLO_FRAME = {
-      bass: [-124.7, -170.7, 219, 181.6], piano: [-66.6, -200, 133.2, 208.3],
-      shaker: [-87.4, -247.9, 184.6, 256.7], kick: [-85.6, -197.2, 171.3, 205.7],
-      doo: [-72.5, -246.2, 155.5, 254.7], lala: [-59, -175.1, 120.4, 183.2],
-      clap: [-94.5, -151.2, 189.4, 160.2], marimba: [-71.2, -166.5, 141.6, 174.7]
-    };
-
-    function fitSoloView(m) {
-      try {
-        var f = SOLO_FRAME[m.id];
-        var bb = f ? { x: f[0], y: f[1], width: f[2], height: f[3] }
-                   : m.soloEl.getBBox();
-        if (!bb || !bb.width || !bb.height) return;
-        var padX = bb.width * 0.05 + 3;
-        var padT = bb.height * 0.07 + 5;
-        var padB = bb.height * 0.03 + 4;
-        var cw = bb.width + padX * 2;
-        var ch = bb.height + padT + padB;
-        var sw = soloScene.clientWidth, sh = soloScene.clientHeight;
-        if (!sw || !sh) return;
-        var aspect = sw / sh;
-        var vw = cw, vh = ch;
-        if (cw / ch < aspect) vw = ch * aspect; else vh = cw / aspect;
-        var vx = bb.x + bb.width / 2 - vw / 2;
-        var vy = bb.y - padT - (vh - ch) * 0.5;
-        soloScene.setAttribute("viewBox",
-          vx.toFixed(1) + " " + vy.toFixed(1) + " " +
-          vw.toFixed(1) + " " + vh.toFixed(1));
-        // Notes start up by the head and rise beside it, in frame.
-        soloNoteY0 = bb.y + bb.height * 0.16;
-        m.noteX = Math.max(30, bb.width * 0.30);
-      } catch (e) { /* keep the default framing */ }
-    }
 
     function openSolo(m) {
       soloM = m;
@@ -1296,7 +1227,6 @@
       soloRoleEl.textContent = m.name + " plays " + m.role + " in the song.";
       updateSoloToggle();
       soloEl.hidden = false;
-      fitSoloView(m);
       // Replay the zoom-in glide each time the view opens.
       soloScene.style.animation = "none";
       void soloScene.offsetWidth;
@@ -1318,9 +1248,6 @@
     });
     document.addEventListener("keydown", function (e) {
       if (e.key === "Escape" && soloM) closeSolo();
-    });
-    window.addEventListener("resize", function () {
-      if (soloM) fitSoloView(soloM);
     });
 
     // ---------------- Animation (driven by the audio clock) ----------------
@@ -1569,7 +1496,7 @@
         }
         var k = age / 1.1;
         n.el.setAttribute("x", (n.x + k * n.drift).toFixed(1));
-        n.el.setAttribute("y", (n.y0 - k * 56).toFixed(1));
+        n.el.setAttribute("y", (-238 - k * 62).toFixed(1));
         n.el.setAttribute("opacity", (1 - k).toFixed(2));
       });
     }
