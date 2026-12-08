@@ -1,39 +1,148 @@
 Pixel Art — picture credits
 
-Pixel Art by Number for Out of the Box. Every picture below is public
-domain (CC0 1.0): no credit is legally required; these lines are a
-courtesy, following the same convention as the other pages on this box.
-Patterns were converted from the artists' sprites into number grids by
-Out of the Box (scaled and reduced to at most nine colours), except the
-six marked "original", which were drawn for this box.
+677 colour-by-number pictures. Patterns were converted from the
+artists' sprites into number grids by Out of the Box. Round 2: the
+conversion keeps each sprite's shading tones as separate numbers, so
+every colour owns a real share of the picture.
 
-OpenGameArt — Winter Birds, by Refuzzle (CC0)
-  Blue Jay, Cardinal, Bluebird, Chickadee, Robin
+Winter Birds by Refuzzle, OpenGameArt (CC0)
+  Grey Bird, Pink Bird, Baby Chickadee, Blue Jay, Bluebird, Cardinal, Chickadee, Goldfinch, Robin
   https://opengameart.org/content/winter-birds
 
-OpenGameArt — Cute 16x16 Animal Icons, by Julie Damsgaard (CC0)
-  Polar Bear, Deer, Dog, Mouse
+Cute 16x16 Animal Icons by Julie Damsgaard, OpenGameArt (CC0)
+  Deer Face, Donkey, Elephant Face, Goose, Mouse, Pig, Polar Bear, Walrus
   https://opengameart.org/content/cute-16x16-animal-icons
 
-OpenGameArt — 16x16px Food Items, by maruki (CC0)
-  Pizza, Burger, Ice Cream, Donut, Taco, Sushi
+16x16px Food Items by maruki, OpenGameArt (CC0)
+  Burger, Burrito, Cake Slice, Cheese, Chocolate Bar, Chocolate Cake, Cookies, Croissant, Cupcake, Donut, Fried Egg, Hot Dog, Ice Cream, Maki Roll, Nacho Chip, Noodle Cup, Pizza, Popsicle, Rice Ball, Sandwich, Soup Bowl, Strawberry Cake, Sushi, Taco
   https://opengameart.org/content/16x16px-food-items
 
-OpenGameArt — Pixel cat, by scofanogd (CC0)
+Pixel cat by scofanogd, OpenGameArt (CC0)
   Cat
   https://opengameart.org/content/pixel-cat
 
-OpenGameArt — Pixel frog, by scofanogd (CC0)
+Pixel frog by scofanogd, OpenGameArt (CC0)
   Frog
   https://opengameart.org/content/pixel-frog-0
 
-OpenGameArt — Pixel Squirrel, by alizard (CC0)
+Pixel Squirrel by alizard, OpenGameArt (CC0)
   Squirrel
   https://opengameart.org/content/pixel-squirrel
 
-Drawn for Out of the Box (original)
-  Heart, Star, Apple, Balloon, Flower, Fish
+Pixel Animals 16x16, OpenGameArt (CC0)
+  Farm Animal 1
+  https://opengameart.org/content/pixel-animals-16x16
 
-Also consulted: Color Confetti's printable pixel colouring pages
-(CC BY 4.0) — not used in the end, because the sheets are PDFs and the
-grids could not be transcribed exactly.
+isaiah658's Pixel Pack #1 by isaiah658, OpenGameArt (CC0)
+  Blue Apple, Blue Mushroom, Cabbage, Cactus Fruit, Carrot, Cherries, Chili Pepper, Corn, Garlic, Green Beans, Green Pepper, Lemon, Little Pumpkin, Mushroom, Orange, Orange Berries, Orange Pepper, Pear, Potato, Pumpkin, Radish, Squash, Tomato, Turnip, Watermelon Slice, Wheat, Yellow Apple, Beet, Onion, Barrel, Claw Machine, Mailbox, Park Bench, Flower Planter, Flower Pot, Window Box, Berry Bush, Bush, Red Berry Bush, Small Bush, Willow Tree, Pine Tree, Round Tree, Tree, Car Black, Car Blue, Car Green, Car Red, Truck Black, Truck Blue, Truck Green, Truck Red, Van Black, Van Blue, Van Green, Van Red
+  https://opengameart.org/content/isaiah658s-pixel-pack-1
+
+Toys and Candy by sara5822, OpenGameArt (CC0)
+  Green Mint, Gumdrops, Lemon Drop, Lollipop, Mint, Peppermint, Taffy, Doll, Kids Art, Paint Brushes, Paint Pot, Pull Toy, Rubber Duck, Toy Train, Candy Cane
+  https://opengameart.org/content/toys-and-candy
+
+Slime by OpenGameArt contributor (CC0)
+  Green Slime
+  https://opengameart.org/content/slime-0
+
+Superpowers Asset Packs (space shooter) by Pixel-boy / Sparklin Labs (CC0)
+  Starfish, Bubble, Red Ball, Crate, Shield, Dark Rock, Meteor, Moon Rock, Space Rock, Crescent Moon, Galaxy, Pink Planet, Rainbow Planet, Red Meteor, Red Rocket, Alien Ship, Blue Spaceship, Coral Spaceship, Green Spaceship, Mint Spaceship, Orange Spaceship, Pink Spaceship, Purple Spaceship, Teal Spaceship, White Spaceship, Silver Rocket
+  https://github.com/sparklinlabs/superpowers-asset-packs
+
+Twemoji by Twitter, Inc. (CC BY 4.0)
+  Bear, Bird, Blue Fish, Butterfly, Cartoon Bee, Chick, Dog, Duck, Elephant, Happy Frog, Horse, Kitten, Ladybug, Lion, Monkey, Octopus, Owl, Panda, Penguin, Pig Face, Rabbit, Tiger, Turtle, Unicorn, Whale, Banana, Big Apple, Big Burger, Big Carrot, Cake, Candy, Cheesy Pizza, Choc Chip Cookie, Chocolate Donut, Grapes, Soft Serve, Strawberry, Sweet Corn, Swirl Pop, Watermelon, Book, Clock, Crown, Gift, Guitar, House, Key, Light Bulb, Party Balloon, Pencil, Scissors, Soccer Ball, Teddy Bear, Big Pumpkin, Christmas Tree, Snowman, Daisy, Gold Star, Moon, Rainbow, Spotty Mushroom, Sun, Airplane, Bicycle, Boat, Bus, Car, Rocket, Train
+  https://github.com/twitter/twemoji
+
+Cute Pixel Animals by pixelartmaker, OpenGameArt (CC BY 4.0)
+  Chubby Bumblebee, Clownfish, Little Green Parrot, Tiny Penguin, Buffalo, Chubby Orange Cat, Little Brown Owl, Mammoth, Moose In Profile, Pigeon, Siamese Cat, Sleepy Dodo Head, Sturdy Ox, Tiny Monkey, White Rooster, Blue Whale Spouting, Brown Alpaca, Green Frog, Green Serpent Coiled, Little Bee, Little Green Alligator, Little Raccoon, Little Red Crab, Little Squirrel, Little Tiger Cub, Little White Sheep, Peeking Calico Cat, Round Calico Cat, Skeptical Duck, Sleeping Cat, Sleeping Duck, Sleepy Corgi, Swimming Koi Fish
+  https://opengameart.org/content/cute-pixel-animals
+
+Fish (DB32) by ARoachIFoundOnMyPillow, OpenGameArt (CC0)
+  Boxfish, Butterflyfish, Domino Fish, Green Chromis, Pufferfish, Raccoon Butterflyfish, Reef Clownfish, Triggerfish, Yellow Clownfish, Yellow Tang, Manta Ray, Angelfish, Grouper, Lionfish, Red Snapper, Shark, Sunfish
+  https://opengameart.org/content/fish-db32
+
+16x16 Food by ARoachIFoundOnMyPillow, OpenGameArt (CC0)
+  Almonds, Apple Green, Avocado Half, Avocado Whole, Baguette, Bell Pepper Green, Bell Pepper Red, Blue Can, Blue Egg, Breadroll, Breadstick, Brown Octopus, Butter, Cantaloupe Slice, Cheese Puffs, Chestnut, Chicken Drumstick Cooked, Chicken Drumstick Raw, Chicken Nuggets, Chili Pepper Green, Chili Pepper Red, Coconut Half, Coconut Whole, Cookie, Crab Legs, Cranberries, Dumpling, Egg Fried, Falafel, Fig, Flan, Fortune Cookie, French Fries, Garbanzo Beans, Garlic Head, Golden Croissant, Green Can, Gulab Jamun, Ham, Honey Pot, Kale, Kiwi, Leafy Cabbage, Lychee, Mango, Mochi, Moon Cake, Muffin Blueberry, Muffin Plain, Olives Black, Olives Green, Onigiri, Onion Brown, Orange Can, Oyster, Peppermint Swirl, Persimmon, Pie Cherry Whole, Pie Pumpkin Whole, Pistachios, Plum, Pretzel, Purple Popsicle, Raisins, Red Can, Rice Cracker, Rubus Blackberry, Samosa, Sausage, Shrimp, Shrimp Fried, Soup Miso, Soup Mushroom, Sour Lemon, Spinach, Steak Grilled, Striped Squash, Sushi Nigiri, Sushi Roll, Sweet Cherries, Tamale, Tan Mushroom, Taro, Tofu, Umbrella Fruit, Unagi, Vanilla, Vine Tomato, Watermelon Triangle, Asparagus, Bacon, Bagel, Blueberries, Bread Loaf Brown, Bread Loaf White, Broccoli, Cake Slice Plain, Cake Whole Chocolate, Cantaloupe Whole, Cauliflower, Celery, Cheese Slice, Cherry Lollipop, Chocolate, Churro, Cinnamon, Club Sandwich, Corn Maize Blue, Corn in Husk, Crunchy Taco, Cucumber, Cupcake Chocolate, Dango, Doughnut Chocolate, Doughnut Pink Sprinkles, Durian, Eggplant, Fish Fillet, Flatbread, Fruitcake, Ginger, Golden Pear, Grapes Green, Grapes Purple, Hotdog, Icecream Chocolate, Icecream Mint, Jalebi, Jello, Leafy Beet, Leafy Carrot, Leafy Orange, Leafy Radish, Leafy Strawberry, Leafy Turnip, Lettuce, Lettuce Burger, Macaroni, Narutomaki, Onionrings, Pancakes, Pea Pod, Peach, Peanut, Pineapple, Pizza Cheese Whole, Pizza Pepperoni Slice, Pizza Pepperoni Whole, Pizza Vegetable Whole, Pomegranate, Popcorn, Quiche, Scallions, Smooth Potato, Stuffed Pita, Sushi Inari, Ube, Waffle, Watermelon Whole, Wrapped Burrito, Yam, Yellow Banana, Candy Corn, Pumpkin Face, Striped Candy Cane, Gingerbread Man
+  https://opengameart.org/content/16x16-food
+
+16x16 Echinoderms by ARoachIFoundOnMyPillow, OpenGameArt (CC0)
+  Orange Starfish, Sea Urchin, Spiky Starfish
+  https://opengameart.org/content/16x16-echinoderms
+
+Animal Trophy's 16x16 by Koogel, OpenGameArt (CC0)
+  Bear Face, Boar Face, Stag Face, Wolf Face
+  https://opengameart.org/content/animal-trophys-16x16
+
+Random Animals by hdst, OpenGameArt (CC0)
+  Bee, Jellyfish, Fox, Parrot, Spotty Ladybug, Tiger Pig
+  https://opengameart.org/content/random-animals
+
+gb funky fauna by pebonius, OpenGameArt (CC0)
+  Beetle, Leafy Frog, Leafy Mouse, Leafy Squirrel, Leafy Bird, Leafy Cat, Leafy Dog, Leafy Flower, Grass, Round Bush
+  https://opengameart.org/content/gb-funky-fauna
+
+16x16 Pigeon, Shrimp, Bee, Snail Pack by ChickenTeddy, OpenGameArt (CC BY 4.0)
+  Big Bee, Honey Bee, Shrimp Pair
+  https://opengameart.org/content/16x16-pigeon-shrimp-bee-snail-pack
+
+Animated Wild Animals by ScratchIO, OpenGameArt (CC0)
+  Boar, Deer, Wild Fox, Wild Rabbit, Wolf
+  https://opengameart.org/content/animated-wild-animals
+
+Kenney Fish Pack / Animal Pack by Kenney (CC0)
+  Brown Fish, Fish Bones, Fish Skeleton, Giraffe, Green Fish, Grey Fish, Hippo, Little Blue Fish, Long Fish, Round Elephant, Round Monkey, Round Panda, Round Parrot, Round Penguin, Round Pig, Round Rabbit, Snake
+  https://opengameart.org/content/fish-pack-0 and https://kenney.nl/assets/animal-pack
+
+64 16x16 Food Sprites by Sanglorian, OpenGameArt (CC0)
+  Piggy, Bento Box, Brown Potato, Dark Plum, Golden Honey Pot, Kiwi Half, Rice Cooker, Wild Strawberry, Avocado, Bacon Strips, Big Tomato, Cashews, Cheese Wedge, Cheese Wheel, Cheesecake, Cherry, Chicken Wing, Coffee Bean, Corn Pile, Curly Shrimp, Curvy Banana, Dragon Fruit, Drumstick, Fried Eggs, Fuzzy Peach, Green Chili, Honey Jar, Jam Jar, Long Baguette, Melon Slice, Milk Carton, Nachos, Olive, Pickle, Pickle Jar, Pie Slice, Popcorn Chicken, Purple Eggplant, Red Chili, Ribs, Roast Chicken, Roast Turkey, Round Onion, Round Pie, Salami, Salmon, Salty Pretzel, Sausages, Shiny Apple, Spice Bottle, Spiky Pineapple, Spread Jar, Steak, Syrup Bottle, Turnip Bunch, Watermelon Wedge, Whole Fish
+  https://opengameart.org/content/64-16x16-food-sprites
+
+Food Pixel Art (45 Icons) by Luca Pixel, OpenGameArt (CC0)
+  Big Cheese, Brown Coconut, Cheese Block, Crusty Bread, Garlic Bulb, Green Cabbage, Gyoza, Long Eggplant, Purple Grapes, Watermelon Stick, Banana Bunch, Bendy Banana, Big Drumstick, Big Orange, Cherry Pair, Choc Ice, Corn Cob, Curvy Croissant, Fish Tail, Green Pear, Ice Cream Bar, Ice Cream Cone, Lemon Half, Long Carrot, Party Cake, Pretzel Stick, Rosy Apple, Round Pumpkin, Sesame Burger, Sticker Apple, Sundae, Sunny Egg
+  https://opengameart.org/content/food-pixel-art-45-icons
+
+Food Items 16x16 by Red_Voxel, OpenGameArt (CC0)
+  Glossy Apple, Ice Cream Sundae, Loaf, Pizza Slice, Soda Can
+  https://opengameart.org/content/food-items-16x16
+
+Crops CC0 by SnoopethDuckDuck, OpenGameArt (CC0)
+  Bonsai Tree, Pink Plant, Yellow Pepper Plant, Blue Berry Plant, Coconut, Potted Plant, Pumpkin Sprout, Pumpkins, Purple Beet, Purple Onion Plant, Purple Plant, Red Root, Tiny Pumpkin, Yellow Melon
+  https://opengameart.org/content/crops-cc0
+
+Trees & Bushes by ansimuz, OpenGameArt (CC0)
+  Hedge
+  https://opengameart.org/content/trees-bushes
+
+Mushrooms Set 01 by GameArtForge, OpenGameArt (CC BY 3.0)
+  Orange Mushroom, Pink Mushroom, Purple Mushroom, Sky Mushroom, Toadstool
+  https://opengameart.org/content/mushrooms-set-01
+
+Christmas Items by General Devs, OpenGameArt (CC BY 4.0)
+  Blue Bauble, Green Bauble, Little Christmas Tree, Red Bauble, Yellow Bauble, Bells, Christmas Star, Hat, Holly, Purple Sweet, Red Bow, Silver Sweet, Sleigh Bells, Stocking, Wreath
+  https://opengameart.org/content/christmas-items
+
+Kenney Holiday Pack 2016 by Kenney (CC0)
+  Snowy Fir, Snowy Pine, Snowy Spruce, Snowy Tree
+  https://opengameart.org/content/holiday-pack-2016
+
+Emotes Pack by Kenney (CC0)
+  Heart Bubble, Idea Bubble, Music Note, Question Bubble, Sleepy Bubble, Star Bubble, Wow Bubble
+  https://kenney.nl/assets/emotes-pack
+
+Tiny Town by Kenney (CC0)
+  Backpack, Blue Gem, Lamp Post, Target, Beehive, Flower Bush, Flowers, Green Bush, Green Tree, Red Mushrooms, Town Tree
+  https://kenney.nl/assets/tiny-town
+
+Pixel Mart by ghostpixxells, itch.io (CC0)
+  Big Watermelon, Butter Block, Cereal, Chip Bag, Chocolate Bars, Cocoa Box, Cookie Jar, Egg Box, Jam Strawberry, Ketchup, Marshmallows, Milk Gallon, Mustard, Salmon Tray, Salt, Strawberry Ice Cream, Sugar Bag, Tuna Can, Ball Pen, Bandage Box, Basket, Bath Duck, Batteries, Bowl, Bright Light Bulb, Chopping Board, Craft Scissors, Ducktopus, Eraser, Frying Pan, Glue, Glue Stick, Kettle, Paper Bag, Pencil Box, Rolling Pin, Soap, Spatula, Sun Cream Tube, Toothbrush, Toothpaste, Water, Whisk, Toilet Paper
+  https://ghostpixxells.itch.io/pixel-mart
+
+Drawn for Out of the Box (original)
+  Fish, Apple, Balloon, Heart, Star, Flower
+
+Licences: most packs above are CC0 1.0 (public domain). The ones
+marked CC BY are used under the Creative Commons Attribution licence
+(CC BY 4.0: https://creativecommons.org/licenses/by/4.0/ ; Mushrooms
+Set 01 is CC BY 3.0: https://creativecommons.org/licenses/by/3.0/).
+Credit is given for every pack, following the same convention as the
+other pages on this box.
