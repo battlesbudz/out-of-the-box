@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "videos": [
+    {
+      "duration": 381,
+      "kind": "long",
+      "poster": "media/posters/betty-boop-taking-the-blame-ac7e1bd572.jpg",
+      "src": "media/library/Movies/betty-boop-taking-the-blame.webm",
+      "title": "Betty Boop Taking The Blame"
+    },
+    {
+      "duration": 14,
+      "kind": "short",
+      "poster": null,
+      "src": "media/library/Shorts/cat-and-lizard.mp4",
+      "title": "Cat And Lizard"
+    },
+    {
+      "duration": 25,
+      "kind": "short",
+      "poster": null,
+      "src": "media/library/Shorts/dog-and-mirror.mp4",
+      "title": "Dog And Mirror"
+    },
+    {
+      "duration": 10,
+      "kind": "short",
+      "poster": null,
+      "src": "media/library/Shorts/kitten-eating.mp4",
+      "title": "Kitten Eating"
+    },
+    {
+      "duration": 8,
+      "kind": "short",
+      "poster": null,
+      "src": "media/library/Shorts/kitten-playing.mp4",
+      "title": "Kitten Playing"
+    },
+    {
+      "duration": 16,
+      "kind": "short",
+      "poster": null,
+      "src": "media/library/Shorts/volcano-experiment.mp4",
+      "title": "Volcano Experiment"
+    }
+  ]
+}

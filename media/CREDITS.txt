@@ -1,0 +1,49 @@
+Out of the Box — sample videos
+==============================
+
+The clips below came with the box so the Videos and Movies apps have
+something to play on day one. Every one is free to use under the
+license named; the family's own videos take over from here.
+
+SHORTS (in library/Shorts/)
+---------------------------
+Kitten Playing — kitten-playing.mp4
+  Source: "Kitten playing - Tokyo - Jan 7 2020" by Nesnad,
+  Wikimedia Commons. License: CC BY 4.0.
+  https://commons.wikimedia.org/wiki/File:Kitten_playing_-_Tokyo_-_Jan_7_2020.webm
+  (Transcoded to MP4 at 480p for the box.)
+
+Kitten Eating — kitten-eating.mp4
+  Source: "Four Month Old Kitten 1" by FASTILY,
+  Wikimedia Commons. License: CC BY-SA 4.0.
+  https://commons.wikimedia.org/wiki/File:Four_Month_Old_Kitten_1_2014-08-01.ogv
+  (Converted from Ogg Theora to MP4 for the box.)
+
+Cat And Lizard — cat-and-lizard.mp4
+  Source: "Cat playing with a lizard" by Basile Morin,
+  Wikimedia Commons. License: CC BY-SA 4.0.
+  https://commons.wikimedia.org/wiki/File:Cat_playing_with_a_lizard.webm
+  (Transcoded to MP4 at 480p for the box.)
+
+Dog And Mirror — dog-and-mirror.mp4
+  Source: "Dog mirror test" by John E. Lester,
+  Wikimedia Commons. License: CC BY 2.0.
+  https://commons.wikimedia.org/wiki/File:Dog_mirror_test.ogv
+  (A 25-second piece of the original, transcoded to MP4 at 480p.)
+
+Volcano Experiment — volcano-experiment.mp4
+  Source: "Chemical volcano experiment" by Pawaret,
+  Wikimedia Commons. License: CC BY-SA 4.0.
+  https://commons.wikimedia.org/wiki/File:Chemical_volcano_experiment.ogv
+  (Converted from Ogg Theora to MP4 for the box.)
+
+MOVIES (in library/Movies/)
+---------------------------
+Betty Boop Taking The Blame — betty-boop-taking-the-blame.webm
+  "Betty Boop — Taking the Blame" (1935), Fleischer Studios.
+  Public domain. Via Wikimedia Commons:
+  https://commons.wikimedia.org/wiki/File:Betty_Boop_-_Taking_the_blame_(1935).webm
+  (Kept as the original WebM file.)
+
+Posters in media/posters/ are single frames grabbed from the movie
+files themselves by the box's ingest script (ffmpeg).

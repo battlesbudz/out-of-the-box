@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Videos — Out of the Box</title>
+<link rel="stylesheet" href="../../assets/shell.css">
+<style>
+  html, body { height: 100%; }
+  body {
+    background: #14100c;
+    color: #fff;
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+  body.has-homebar { padding-top: 0; }
+  #homebar { background: rgba(20, 16, 12, .82); box-shadow: none; }
+
+  #feed {
+    position: fixed;
+    inset: 0;
+    touch-action: none; /* we handle swipes ourselves */
+  }
+  .stage {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #000;
+    will-change: transform, opacity;
+  }
+  .stage video {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    background: #000;
+  }
+  .stage.entering-next { animation: slideUp .28s ease-out; }
+  .stage.entering-prev { animation: slideDown .28s ease-out; }
+  @keyframes slideUp   { from { transform: translateY(46%);  opacity: .3; } to { transform: none; opacity: 1; } }
+  @keyframes slideDown { from { transform: translateY(-46%); opacity: .3; } to { transform: none; opacity: 1; } }
+
+  #title-chip {
+    position: fixed;
+    left: 14px;
+    bottom: 20px;
+    max-width: 62vw;
+    font-size: 19px;
+    font-weight: 700;
+    line-height: 1.25;
+    color: #fff;
+    text-shadow: 0 2px 8px rgba(0,0,0,.9);
+    pointer-events: none;
+    z-index: 20;
+  }
+
+  .big-btn {
+    position: fixed;
+    z-index: 30;
+    border: none;
+    border-radius: 999px;
+    background: rgba(255,255,255,.92);
+    color: #2b2118;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(0,0,0,.45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .big-btn:active { transform: scale(.94); }
+  #sound-btn {
+    right: 16px;
+    bottom: 96px;
+    width: 76px;
+    height: 76px;
+    font-size: 36px;
+  }
+  #sound-btn .lbl {
+    position: absolute;
+    right: 88px;
+    white-space: nowrap;
+    font-size: 20px;
+    background: rgba(255,255,255,.92);
+    padding: 8px 14px;
+    border-radius: 999px;
+    box-shadow: 0 4px 14px rgba(0,0,0,.45);
+  }
+  .nav-btn {
+    right: 16px;
+    width: 76px;
+    height: 76px;
+    font-size: 34px;
+  }
+  #next-btn { bottom: 188px; }
+  #prev-btn { bottom: 280px; }
+
+  #pause-flash {
+    position: fixed;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    font-size: 110px;
+    color: rgba(255,255,255,.9);
+    text-shadow: 0 4px 24px rgba(0,0,0,.8);
+    pointer-events: none;
+    z-index: 25;
+  }
+  #pause-flash.show { display: flex; }
+
+  #empty, #loading {
+    position: fixed;
+    inset: 0;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    text-align: center;
+    padding: 24px;
+    font-size: 24px;
+    z-index: 10;
+  }
+  #empty .face, #loading .face { font-size: 72px; }
+  #empty .small { font-size: 18px; color: #cbb99f; max-width: 420px; }
+</style>
+</head>
+<body>
+
+<div id="feed" aria-label="Video feed"></div>
+
+<div id="loading"><div class="face">🎬</div><div>Getting your videos…</div></div>
+
+<div id="empty">
+  <div class="face">📭</div>
+  <div>No videos yet!</div>
+  <div class="small">A grown-up can add videos on the Add page. Then they will show up right here, all by themselves.</div>
+</div>
+
+<div id="title-chip"></div>
+<div id="pause-flash">⏸️</div>
+
+<button class="big-btn nav-btn" id="prev-btn" aria-label="Previous video">⬆️</button>
+<button class="big-btn nav-btn" id="next-btn" aria-label="Next video">⬇️</button>
+<button class="big-btn" id="sound-btn" aria-label="Turn sound on or off">🔇<span class="lbl" id="sound-lbl">Tap for sound!</span></button>
+
+<script src="../../assets/homebar.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  // This page lives at <root>/media/shorts/. The catalog and every video
+  // path in it are relative to the content root, so work the root out
+  // from our own address — that keeps the page working on the box
+  // (box.local/) and under the preview's project path alike.
+  var rootUrl = new URL("../../", window.location.href);
+
+  var feedEl = document.getElementById("feed");
+  var titleEl = document.getElementById("title-chip");
+  var soundBtn = document.getElementById("sound-btn");
+  var soundLbl = document.getElementById("sound-lbl");
+  var pauseFlash = document.getElementById("pause-flash");
+
+  var items = [];        // shuffled short-form catalog entries
+  var idx = 0;           // which item is on stage
+  var soundOn = false;   // browsers make us start muted
+  var skipsInARow = 0;   // guards against a feed of broken files
+
+  function catalogUrl() { return new URL("media/catalog.json", rootUrl).href; }
+  function resolveSrc(entry) { return new URL(entry.src, rootUrl).href; }
+
+  function shuffle(a) {
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+
+  // One stage, one <video>, reused for every clip. The slide animation
+  // is a CSS class; the video itself just changes source.
+  var stage = document.createElement("div");
+  stage.className = "stage";
+  var video = document.createElement("video");
+  video.setAttribute("playsinline", "");
+  video.setAttribute("preload", "auto");
+  video.muted = true;
+  stage.appendChild(video);
+  feedEl.appendChild(stage);
+
+  function tryPlay() {
+    try {
+      var p = video.play();
+      if (p && p.catch) { p.catch(function () {}); }
+    } catch (e) { /* an old browser saying no is not an error */ }
+  }
+
+  function show(i, direction) {
+    if (!items.length) { return; }
+    idx = ((i % items.length) + items.length) % items.length;
+    var entry = items[idx];
+    video.src = resolveSrc(entry);
+    video.muted = !soundOn;
+    titleEl.textContent = entry.title || "";
+    stage.classList.remove("entering-next", "entering-prev");
+    // Restart the animation even for the same direction twice in a row.
+    void stage.offsetWidth;
+    if (direction > 0) { stage.classList.add("entering-next"); }
+    if (direction < 0) { stage.classList.add("entering-prev"); }
+    tryPlay();
+  }
+
+  function next() { show(idx + 1, 1); }
+  function prev() { show(idx - 1, -1); }
+
+  // When a clip ends, roll straight into the next one — the feed just
+  // keeps going through the family's own videos, then starts over.
+  video.addEventListener("ended", function () { skipsInARow = 0; next(); });
+  video.addEventListener("playing", function () { skipsInARow = 0; });
+  video.addEventListener("error", function () {
+    // A file that will not play (a USB drive got unplugged, say):
+    // hop to the next one instead of sitting on a black screen.
+    skipsInARow += 1;
+    if (items.length && skipsInARow < items.length) { next(); }
+  }, true);
+
+  // --- moving through the feed --------------------------------------
+  var touchY = null;
+  feedEl.addEventListener("touchstart", function (e) {
+    touchY = e.changedTouches[0].clientY;
+  }, { passive: true });
+  feedEl.addEventListener("touchend", function (e) {
+    if (touchY === null) { return; }
+    var dy = e.changedTouches[0].clientY - touchY;
+    touchY = null;
+    if (dy <= -48) { next(); }
+    else if (dy >= 48) { prev(); }
+    else { togglePause(); }  // a plain tap pauses / plays again
+  });
+  feedEl.addEventListener("click", function () {
+    // Mouse users get the same tap behaviour; touch handled above.
+    if (window.__lastTouch && Date.now() - window.__lastTouch < 500) { return; }
+    togglePause();
+  });
+  feedEl.addEventListener("touchend", function () {
+    window.__lastTouch = Date.now();
+  }, { passive: true });
+  feedEl.addEventListener("wheel", function (e) {
+    if (Math.abs(e.deltaY) < 24) { return; }
+    if (e.deltaY > 0) { next(); } else { prev(); }
+  }, { passive: true });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowDown" || e.key === "PageDown" || e.key === " ") { e.preventDefault(); next(); }
+    if (e.key === "ArrowUp" || e.key === "PageUp") { e.preventDefault(); prev(); }
+  });
+  document.getElementById("next-btn").addEventListener("click", function (e) { e.stopPropagation(); next(); });
+  document.getElementById("prev-btn").addEventListener("click", function (e) { e.stopPropagation(); prev(); });
+
+  var pauseTimer = null;
+  function togglePause() {
+    if (!items.length) { return; }
+    if (video.paused) {
+      tryPlay();
+      pauseFlash.textContent = "▶️";
+    } else {
+      video.pause();
+      pauseFlash.textContent = "⏸️";
+    }
+    pauseFlash.classList.add("show");
+    clearTimeout(pauseTimer);
+    pauseTimer = setTimeout(function () { pauseFlash.classList.remove("show"); }, 650);
+  }
+
+  // --- sound ----------------------------------------------------------
+  soundBtn.addEventListener("click", function (e) {
+    e.stopPropagation();
+    soundOn = !soundOn;
+    video.muted = !soundOn;
+    soundBtn.firstChild.textContent = soundOn ? "🔊" : "🔇";
+    soundLbl.textContent = soundOn ? "Sound is on!" : "Tap for sound!";
+    if (soundOn) {
+      setTimeout(function () { soundLbl.style.display = "none"; }, 1600);
+    } else {
+      soundLbl.style.display = "";
+    }
+    tryPlay();
+  });
+
+  // --- load the catalog ----------------------------------------------
+  document.getElementById("loading").style.display = "flex";
+  fetch(catalogUrl())
+    .then(function (r) {
+      if (!r.ok) { throw new Error("catalog " + r.status); }
+      return r.json();
+    })
+    .then(function (catalog) {
+      document.getElementById("loading").style.display = "none";
+      var all = (catalog && catalog.videos) || [];
+      items = shuffle(all.filter(function (v) { return v.kind === "short"; }).slice());
+      if (!items.length) {
+        document.getElementById("empty").style.display = "flex";
+        return;
+      }
+      show(0, 0);
+    })
+    .catch(function () {
+      document.getElementById("loading").style.display = "none";
+      document.getElementById("empty").style.display = "flex";
+    });
+
+  // Exposed for the box's own page checks (and curious grown-ups).
+  window.__shorts = {
+    items: function () { return items; },
+    index: function () { return idx; },
+    next: next,
+    prev: prev,
+    video: video
+  };
+})();
+</script>
+</body>
+</html>
