@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Singing Monsters — Out of the Box</title>
+<link rel="stylesheet" href="../../assets/shell.css">
+<style>
+  #stage {
+    position: fixed;
+    top: 56px; left: 0; right: 0; bottom: 0;
+    background: linear-gradient(#aee3ff 0%, #cdeffd 42%, #fdf6d8 78%, #f7e3ae 100%);
+    overflow: hidden;
+  }
+  #scene {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  #words {
+    position: absolute;
+    top: 8px; left: 0; right: 0;
+    text-align: center;
+    pointer-events: none;
+    padding: 0 12px;
+  }
+  #words h1 {
+    font-size: clamp(24px, 6vw, 36px);
+    color: #8a5a2b;
+    margin: 0 0 2px;
+    text-shadow: 0 2px 0 rgba(255,255,255,.55);
+  }
+  #words p {
+    font-size: clamp(15px, 4vw, 19px);
+    color: #5b4632;
+    margin: 0;
+  }
+  #controls {
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    display: flex;
+    justify-content: center;
+    padding: 10px 12px 16px;
+    pointer-events: none;
+  }
+  #playBtn {
+    pointer-events: auto;
+    font-size: clamp(19px, 5vw, 24px);
+    font-weight: 700;
+    color: #fff;
+    background: #8a5a2b;
+    border: none;
+    border-radius: 999px;
+    padding: 14px 28px;
+    max-width: 92vw;
+    box-shadow: 0 4px 14px rgba(90, 60, 20, .35);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #playBtn:active { background: #6f4520; }
+
+  .monster { cursor: pointer; -webkit-tap-highlight-color: transparent; outline: none; }
+  .monster .lid {
+    transform-box: fill-box;
+    transform-origin: 50% 0;
+    transform: scaleY(.07);
+    transition: transform .35s ease;
+  }
+  .monster.sleepy { filter: saturate(.35) brightness(.96); }
+  .monster.sleepy .lid { transform: scaleY(.94); }
+  /* Humbo is a heavy-lidded fellow even when he is wide awake and humming. */
+  .monster[data-id="bass"].awake .lid { transform: scaleY(.38); }
+  .monster .mname {
+    font-size: 17px;
+    font-weight: 700;
+    fill: #5b4632;
+    text-anchor: middle;
+    paint-order: stroke;
+    stroke: rgba(255,248,230,.85);
+    stroke-width: 3px;
+  }
+  .noteglyph {
+    font-size: 27px;
+    font-weight: 700;
+    text-anchor: middle;
+    opacity: 0;
+  }
+</style>
+</head>
+<body>
+
+<div id="stage">
+  <svg id="scene" viewBox="0 0 900 640" preserveAspectRatio="xMidYMid meet" aria-label="A little island where eight monsters sing a song together">
+    <!-- sky props -->
+    <circle cx="92" cy="86" r="40" fill="#ffd93d"/>
+    <circle cx="92" cy="86" r="56" fill="#ffd93d" opacity=".25"/>
+    <g fill="#ffffff" opacity=".92">
+      <ellipse cx="300" cy="74" rx="52" ry="20"/>
+      <ellipse cx="338" cy="62" rx="36" ry="17"/>
+      <ellipse cx="655" cy="52" rx="46" ry="17"/>
+      <ellipse cx="688" cy="42" rx="30" ry="14"/>
+      <ellipse cx="800" cy="118" rx="38" ry="14"/>
+    </g>
+    <!-- tree and bush -->
+    <g>
+      <rect x="30" y="336" width="17" height="128" rx="7" fill="#b07a3f"/>
+      <circle cx="38" cy="302" r="47" fill="#58b368"/>
+      <circle cx="6" cy="330" r="30" fill="#6cc477"/>
+      <circle cx="76" cy="326" r="32" fill="#4da75c"/>
+      <circle cx="30" cy="290" r="6" fill="#ff6b5e"/>
+      <circle cx="58" cy="318" r="6" fill="#ff6b5e"/>
+    </g>
+    <ellipse cx="862" cy="512" rx="40" ry="21" fill="#58b368"/>
+    <ellipse cx="852" cy="500" rx="5" ry="5" fill="#ff8fab"/>
+    <ellipse cx="876" cy="514" rx="5" ry="5" fill="#ffd93d"/>
+    <!-- the island -->
+    <ellipse cx="450" cy="548" rx="438" ry="80" fill="#f2d492"/>
+    <ellipse cx="450" cy="522" rx="408" ry="72" fill="#7ecb6f"/>
+    <ellipse cx="450" cy="508" rx="360" ry="58" fill="#8fd67f"/>
+    <g>
+      <circle cx="150" cy="520" r="5" fill="#ff8fab"/><circle cx="152" cy="518" r="2" fill="#fff"/>
+      <circle cx="356" cy="540" r="5" fill="#ffd93d"/><circle cx="358" cy="538" r="2" fill="#fff"/>
+      <circle cx="560" cy="516" r="5" fill="#ffffff"/><circle cx="562" cy="514" r="2" fill="#ffd93d"/>
+      <circle cx="700" cy="544" r="5" fill="#ff8fab"/><circle cx="702" cy="542" r="2" fill="#fff"/>
+      <circle cx="250" cy="556" r="5" fill="#ffffff"/><circle cx="252" cy="554" r="2" fill="#ffd93d"/>
+      <circle cx="640" cy="566" r="5" fill="#ffd93d"/><circle cx="642" cy="564" r="2" fill="#fff"/>
+    </g>
+
+    <g id="monsters"></g>
+    <g id="notes"></g>
+  </svg>
+
+  <div id="words">
+    <h1>🎵 Singing Monsters</h1>
+    <p id="hint">Tap a monster to wake it up or hush it. Every monster sings one part of the song.</p>
+  </div>
+
+  <div id="controls">
+    <button id="playBtn" type="button">▶ Play the song</button>
+  </div>
+</div>
+
+<script src="../../assets/homebar.js"></script>
+<script>
+  // Singing Monsters — an ensemble music toy. Eight original monsters
+  // stand on a little island; every one of them performs exactly one part
+  // of one shared song (kick drum, shaker, claps, a low hum, a "doo"
+  // singer, a "la-la" singer, piano plinks, marimba sparkles). Tap a
+  // monster and it joins the song at the start of the next bar; tap it
+  // again and it hushes at the next bar. All the sound is synthesized
+  // live with WebAudio — there are no samples and no files to load.
+  // No coins, no breeding, no feeding, no timers, no rarity, no scores,
+  // no unlocks. Just the music.
+  //
+  // The song: C major, I–V–vi–IV (C – G – Am – F), one chord per bar,
+  // 4/4 at 100 BPM, looping forever. Melodies stick to the C-major
+  // pentatonic scale plus chord tones, so any subset of monsters, in any
+  // combination, still sounds like the same friendly song.
+
+  (function () {
+    "use strict";
+
+    // ---------------- Song constants ----------------
+    var BPM = 100;
+    var SPB = 60 / BPM;          // seconds per beat
+    var BAR = SPB * 4;           // seconds per bar
+    var STEP = BAR / 16;         // one sixteenth note
+    // Chord per bar: root (MIDI, for the bass) + arpeggio tones (MIDI).
+    var CHORDS = [
+      { root: 36, arp: [60, 64, 67, 72] },  // C
+      { root: 43, arp: [55, 59, 62, 67] },  // G
+      { root: 45, arp: [57, 60, 64, 69] },  // Am
+      { root: 41, arp: [53, 57, 60, 65] }   // F
+    ];
+    function mf(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+
+    // Melodies: [step, midi, length in steps] per bar of the loop.
+    var DOO = [
+      [[0, 64, 3], [4, 67, 3], [8, 69, 3], [12, 67, 4]],
+      [[0, 67, 3], [4, 64, 3], [8, 62, 3], [12, 64, 4]],
+      [[0, 69, 3], [4, 72, 3], [8, 69, 3], [12, 64, 4]],
+      [[0, 69, 3], [4, 65, 3], [8, 64, 3], [12, 62, 4]]
+    ];
+    var LALA = [
+      [[8, 76, 3]],
+      [[8, 71, 3], [12, 74, 3]],
+      [[0, 76, 6]],
+      [[8, 72, 3], [12, 69, 3]]
+    ];
+    var MARIMBA = [
+      [[4, 76], [12, 79]],
+      [[4, 74], [12, 81]],
+      [[4, 76], [12, 84]],
+      [[4, 79], [7, 76], [12, 74]]
+    ];
+    var PIANO_STEPS = [0, 3, 6, 8, 11, 14];
+    var PIANO_IDX = [0, 1, 2, 3, 2, 1];
+
+    // ---------------- Monster roster ----------------
+    // x/y = feet position in scene coordinates, s = scale,
+    // mouth = widest mouth opening (SVG ry), bounce = bounce height.
+    var MONSTERS = [
+      { id: "bass",    name: "Humbo",  x: 185, y: 478, s: 0.82, mouth: 19,  bounce: 3,   on: true  },
+      { id: "piano",   name: "Plinka", x: 455, y: 478, s: 0.82, mouth: 8,   bounce: 3.5, on: false },
+      { id: "shaker",  name: "Tika",   x: 725, y: 478, s: 0.82, mouth: 6.5, bounce: 4,   on: true  },
+      { id: "kick",    name: "Bombo",  x: 100, y: 575, s: 1.0,  mouth: 11,  bounce: 5,   on: true  },
+      { id: "doo",     name: "Doodle", x: 280, y: 575, s: 1.0,  mouth: 14,  bounce: 4,   on: true  },
+      { id: "lala",    name: "Lulu",   x: 455, y: 575, s: 1.0,  mouth: 11,  bounce: 4,   on: false },
+      { id: "clap",    name: "Palma",  x: 625, y: 575, s: 1.0,  mouth: 9,   bounce: 5,   on: false },
+      { id: "marimba", name: "Tinka",  x: 795, y: 575, s: 1.0,  mouth: 9,   bounce: 4,   on: false }
+    ];
+
+    // ---------------- Monster artwork (SVG, drawn in code) ----------------
+    // Local coordinates: feet at (0,0), body grows upward (negative y).
+    var ART = {
+      bass:
+        '<ellipse cx="-34" cy="-2" rx="17" ry="6.5" fill="#7d5fc4"/>' +
+        '<ellipse cx="34" cy="-2" rx="17" ry="6.5" fill="#7d5fc4"/>' +
+        '<ellipse cx="-68" cy="-52" rx="10" ry="16" fill="#7d5fc4" transform="rotate(20 -68 -52)"/>' +
+        '<ellipse cx="68" cy="-52" rx="10" ry="16" fill="#7d5fc4" transform="rotate(-20 68 -52)"/>' +
+        '<ellipse cx="0" cy="-62" rx="70" ry="60" fill="#9b7ede"/>' +
+        '<ellipse cx="0" cy="-34" rx="40" ry="26" fill="#cbb8f5"/>' +
+        '<circle cx="0" cy="-26" r="3.2" fill="#7d5fc4"/>' +
+        '<circle cx="0" cy="-13" r="3.2" fill="#7d5fc4"/>' +
+        '<circle cx="-20" cy="-96" r="10.5" fill="#fff"/><circle cx="20" cy="-96" r="10.5" fill="#fff"/>' +
+        '<circle class="pupil" cx="-20" cy="-95" r="5" fill="#33302e"/><circle class="pupil" cx="20" cy="-95" r="5" fill="#33302e"/>' +
+        '<rect class="lid" x="-32" y="-109" width="24" height="26" rx="9" fill="#9b7ede"/>' +
+        '<rect class="lid" x="8" y="-109" width="24" height="26" rx="9" fill="#9b7ede"/>' +
+        '<ellipse class="mouth" cx="0" cy="-72" rx="24" ry="3" fill="#4a2d6b"/>',
+      piano:
+        '<ellipse cx="-24" cy="-2" rx="14" ry="6" fill="#2f8fdd"/>' +
+        '<ellipse cx="24" cy="-2" rx="14" ry="6" fill="#2f8fdd"/>' +
+        '<rect x="-47" y="-118" width="94" height="112" rx="20" fill="#4dabf7"/>' +
+        '<rect x="-30" y="-56" width="60" height="42" rx="10" fill="#a9d6fc"/>' +
+        '<circle cx="-52" cy="-70" r="9" fill="#2f8fdd"/><circle cx="52" cy="-70" r="9" fill="#2f8fdd"/>' +
+        '<line x1="0" y1="-118" x2="0" y2="-134" stroke="#2f8fdd" stroke-width="4" stroke-linecap="round"/>' +
+        '<polygon points="0,-150 3,-142 11,-142 5,-137 7,-129 0,-133 -7,-129 -5,-137 -11,-142 -3,-142" fill="#ffd93d"/>' +
+        '<circle cx="-19" cy="-94" r="10.5" fill="#fff"/><circle cx="19" cy="-94" r="10.5" fill="#fff"/>' +
+        '<circle class="pupil" cx="-19" cy="-93" r="5" fill="#33302e"/><circle class="pupil" cx="19" cy="-93" r="5" fill="#33302e"/>' +
+        '<rect class="lid" x="-31" y="-107" width="24" height="26" rx="9" fill="#4dabf7"/>' +
+        '<rect class="lid" x="7" y="-107" width="24" height="26" rx="9" fill="#4dabf7"/>' +
+        '<ellipse class="mouth" cx="0" cy="-70" rx="19" ry="2.5" fill="#33506e"/>' +
+        '<g><rect x="-19" y="-77" width="38" height="9" rx="2" fill="#ffffff"/>' +
+        '<rect x="-13" y="-77" width="3" height="6" fill="#33302e"/><rect x="-4" y="-77" width="3" height="6" fill="#33302e"/>' +
+        '<rect x="5" y="-77" width="3" height="6" fill="#33302e"/><rect x="14" y="-77" width="3" height="6" fill="#33302e"/></g>',
+      shaker:
+        '<ellipse cx="-18" cy="-2" rx="13" ry="6" fill="#6ab04c"/>' +
+        '<ellipse cx="18" cy="-2" rx="13" ry="6" fill="#6ab04c"/>' +
+        '<path d="M-25,-104 q-26,4 -34,22" stroke="#6ab04c" stroke-width="9" fill="none" stroke-linecap="round"/>' +
+        '<path d="M25,-104 q26,4 34,22" stroke="#6ab04c" stroke-width="9" fill="none" stroke-linecap="round"/>' +
+        '<rect x="-25" y="-148" width="50" height="142" rx="24" fill="#8ed081"/>' +
+        '<ellipse cx="0" cy="-50" rx="16" ry="25" fill="#cdeec4"/>' +
+        '<circle cx="-16" cy="-152" r="9" fill="#6ab04c"/><circle cx="0" cy="-158" r="10" fill="#6ab04c"/><circle cx="16" cy="-152" r="9" fill="#6ab04c"/>' +
+        '<circle cx="-62" cy="-76" r="14" fill="#ffb84d"/><circle cx="62" cy="-76" r="14" fill="#ffb84d"/>' +
+        '<circle cx="-66" cy="-80" r="2.6" fill="#e07b39"/><circle cx="-58" cy="-71" r="2.6" fill="#e07b39"/>' +
+        '<circle cx="58" cy="-80" r="2.6" fill="#e07b39"/><circle cx="66" cy="-71" r="2.6" fill="#e07b39"/>' +
+        '<circle cx="-13" cy="-126" r="9.5" fill="#fff"/><circle cx="13" cy="-126" r="9.5" fill="#fff"/>' +
+        '<circle class="pupil" cx="-13" cy="-125" r="4.6" fill="#33302e"/><circle class="pupil" cx="13" cy="-125" r="4.6" fill="#33302e"/>' +
+        '<rect class="lid" x="-24" y="-138" width="22" height="24" rx="8" fill="#8ed081"/>' +
+        '<rect class="lid" x="2" y="-138" width="22" height="24" rx="8" fill="#8ed081"/>' +
+        '<ellipse class="mouth" cx="0" cy="-104" rx="10" ry="2.2" fill="#3d6b35"/>',
+      kick:
+        '<ellipse cx="-24" cy="-2" rx="15" ry="6" fill="#e05244"/>' +
+        '<ellipse cx="24" cy="-2" rx="15" ry="6" fill="#e05244"/>' +
+        '<circle cx="-56" cy="-56" r="11" fill="#e05244"/><circle cx="56" cy="-56" r="11" fill="#e05244"/>' +
+        '<circle cx="0" cy="-68" r="56" fill="#ff6b5e"/>' +
+        '<ellipse cx="0" cy="-44" rx="33" ry="25" fill="#ffd9d2"/>' +
+        '<path d="M0,-122 q4,-14 14,-16" stroke="#3e9b4f" stroke-width="4" fill="none" stroke-linecap="round"/>' +
+        '<ellipse cx="19" cy="-139" rx="9" ry="5" fill="#58b368" transform="rotate(-30 19 -139)"/>' +
+        '<circle cx="-20" cy="-92" r="10.5" fill="#fff"/><circle cx="20" cy="-92" r="10.5" fill="#fff"/>' +
+        '<circle class="pupil" cx="-20" cy="-91" r="5" fill="#33302e"/><circle class="pupil" cx="20" cy="-91" r="5" fill="#33302e"/>' +
+        '<circle cx="-22" cy="-95" r="2" fill="#fff"/><circle cx="18" cy="-95" r="2" fill="#fff"/>' +
+        '<rect class="lid" x="-32" y="-105" width="24" height="26" rx="9" fill="#ff6b5e"/>' +
+        '<rect class="lid" x="8" y="-105" width="24" height="26" rx="9" fill="#ff6b5e"/>' +
+        '<ellipse class="mouth" cx="0" cy="-78" rx="12" ry="2.5" fill="#7a3b3b"/>',
+      doo:
+        '<ellipse cx="-22" cy="-2" rx="14" ry="6" fill="#f08c2e"/>' +
+        '<ellipse cx="22" cy="-2" rx="14" ry="6" fill="#f08c2e"/>' +
+        '<ellipse cx="0" cy="-38" rx="46" ry="34" fill="#ffd93d"/>' +
+        '<ellipse cx="0" cy="-30" rx="28" ry="20" fill="#ffec9e"/>' +
+        '<ellipse cx="-46" cy="-44" rx="9" ry="18" fill="#f0b429" transform="rotate(15 -46 -44)"/>' +
+        '<ellipse cx="46" cy="-44" rx="9" ry="18" fill="#f0b429" transform="rotate(-15 46 -44)"/>' +
+        '<rect x="-13" y="-138" width="26" height="88" rx="13" fill="#ffd93d"/>' +
+        '<circle cx="0" cy="-160" r="33" fill="#ffd93d"/>' +
+        '<path d="M-8,-190 q-4,-12 -12,-16 M0,-192 v-16 M8,-190 q4,-12 12,-16" stroke="#f0b429" stroke-width="4" fill="none" stroke-linecap="round"/>' +
+        '<circle cx="-13" cy="-168" r="9.5" fill="#fff"/><circle cx="13" cy="-168" r="9.5" fill="#fff"/>' +
+        '<circle class="pupil" cx="-13" cy="-167" r="4.6" fill="#33302e"/><circle class="pupil" cx="13" cy="-167" r="4.6" fill="#33302e"/>' +
+        '<rect class="lid" x="-24" y="-180" width="22" height="24" rx="8" fill="#ffd93d"/>' +
+        '<rect class="lid" x="2" y="-180" width="22" height="24" rx="8" fill="#ffd93d"/>' +
+        '<ellipse class="mouth" cx="0" cy="-146" rx="15" ry="3" fill="#7a3b3b"/>',
+      lala:
+        '<ellipse cx="-20" cy="-2" rx="13" ry="6" fill="#f06a8a"/>' +
+        '<ellipse cx="20" cy="-2" rx="13" ry="6" fill="#f06a8a"/>' +
+        '<path d="M-38,-30 L38,-30 L50,-2 L-50,-2 Z" fill="#ff6b9d"/>' +
+        '<circle cx="0" cy="-66" r="47" fill="#ff8fab"/>' +
+        '<ellipse cx="0" cy="-48" rx="27" ry="21" fill="#ffd6e2"/>' +
+        '<circle cx="-48" cy="-58" r="9" fill="#f06a8a"/><circle cx="48" cy="-58" r="9" fill="#f06a8a"/>' +
+        '<g><circle cx="30" cy="-120" r="8" fill="#fff5f8"/><circle cx="41" cy="-112" r="8" fill="#fff5f8"/>' +
+        '<circle cx="37" cy="-101" r="8" fill="#fff5f8"/><circle cx="23" cy="-101" r="8" fill="#fff5f8"/>' +
+        '<circle cx="19" cy="-112" r="8" fill="#fff5f8"/><circle cx="30" cy="-111" r="5" fill="#ffd93d"/></g>' +
+        '<circle cx="-17" cy="-90" r="10" fill="#fff"/><circle cx="17" cy="-90" r="10" fill="#fff"/>' +
+        '<circle class="pupil" cx="-17" cy="-89" r="4.8" fill="#33302e"/><circle class="pupil" cx="17" cy="-89" r="4.8" fill="#33302e"/>' +
+        '<path d="M-28,-101 l-5,-5 M-22,-104 l-2,-6 M28,-101 l5,-5 M22,-104 l2,-6" stroke="#33302e" stroke-width="2" stroke-linecap="round"/>' +
+        '<rect class="lid" x="-28" y="-102" width="22" height="24" rx="8" fill="#ff8fab"/>' +
+        '<rect class="lid" x="6" y="-102" width="22" height="24" rx="8" fill="#ff8fab"/>' +
+        '<ellipse class="mouth" cx="0" cy="-68" rx="11" ry="2.5" fill="#8a3b52"/>',
+      clap:
+        '<ellipse cx="-22" cy="-2" rx="14" ry="6" fill="#f08c2e"/>' +
+        '<ellipse cx="22" cy="-2" rx="14" ry="6" fill="#f08c2e"/>' +
+        '<circle cx="0" cy="-64" r="52" fill="#ffa94d"/>' +
+        '<ellipse cx="0" cy="-44" rx="30" ry="23" fill="#ffe3b3"/>' +
+        '<path d="M-10,-112 q10,-13 20,0 q-10,7 -20,0 Z" fill="#f08c2e"/>' +
+        '<g class="hand hand-l"><circle cx="-64" cy="-88" r="21" fill="#ffcf87"/>' +
+        '<path d="M-76,-104 v12 M-64,-107 v13 M-52,-104 v12" stroke="#f08c2e" stroke-width="3" stroke-linecap="round"/></g>' +
+        '<g class="hand hand-r"><circle cx="64" cy="-88" r="21" fill="#ffcf87"/>' +
+        '<path d="M52,-104 v12 M64,-107 v13 M76,-104 v12" stroke="#f08c2e" stroke-width="3" stroke-linecap="round"/></g>' +
+        '<circle cx="-18" cy="-88" r="10" fill="#fff"/><circle cx="18" cy="-88" r="10" fill="#fff"/>' +
+        '<circle class="pupil" cx="-18" cy="-87" r="4.8" fill="#33302e"/><circle class="pupil" cx="18" cy="-87" r="4.8" fill="#33302e"/>' +
+        '<rect class="lid" x="-29" y="-100" width="22" height="24" rx="8" fill="#ffa94d"/>' +
+        '<rect class="lid" x="7" y="-100" width="22" height="24" rx="8" fill="#ffa94d"/>' +
+        '<ellipse class="mouth" cx="0" cy="-64" rx="11" ry="2.5" fill="#7a4a21"/>',
+      marimba:
+        '<ellipse cx="-22" cy="-2" rx="14" ry="6" fill="#20b386"/>' +
+        '<ellipse cx="22" cy="-2" rx="14" ry="6" fill="#20b386"/>' +
+        '<circle cx="0" cy="-62" r="50" fill="#38d9a9"/>' +
+        '<ellipse cx="0" cy="-42" rx="29" ry="22" fill="#b8f4e2"/>' +
+        '<path d="M-44,-92 L-62,-114" stroke="#b07a3f" stroke-width="4" stroke-linecap="round"/>' +
+        '<circle cx="-65" cy="-117" r="6.5" fill="#ff8fab"/>' +
+        '<path d="M44,-92 L62,-114" stroke="#b07a3f" stroke-width="4" stroke-linecap="round"/>' +
+        '<circle cx="65" cy="-117" r="6.5" fill="#ff8fab"/>' +
+        '<g transform="rotate(-6)">' +
+        '<rect x="-40" y="-134" width="15" height="30" rx="3" fill="#ff6b5e"/>' +
+        '<rect x="-19" y="-130" width="15" height="26" rx="3" fill="#ffa94d"/>' +
+        '<rect x="2" y="-126" width="15" height="22" rx="3" fill="#ffd93d"/>' +
+        '<rect x="23" y="-122" width="15" height="18" rx="3" fill="#4dabf7"/></g>' +
+        '<circle cx="-18" cy="-86" r="10" fill="#fff"/><circle cx="18" cy="-86" r="10" fill="#fff"/>' +
+        '<circle class="pupil" cx="-18" cy="-85" r="4.8" fill="#33302e"/><circle class="pupil" cx="18" cy="-85" r="4.8" fill="#33302e"/>' +
+        '<rect class="lid" x="-29" y="-98" width="22" height="24" rx="8" fill="#38d9a9"/>' +
+        '<rect class="lid" x="7" y="-98" width="22" height="24" rx="8" fill="#38d9a9"/>' +
+        '<ellipse class="mouth" cx="0" cy="-60" rx="11" ry="2.5" fill="#1f6b52"/>'
+    };
+    var NOTE_COLORS = {
+      doo: "#e8a10c", lala: "#f06a8a", piano: "#2f8fdd", marimba: "#12b886"
+    };
+
+    // ---------------- Build the monster DOM ----------------
+    var SVGNS = "http://www.w3.org/2000/svg";
+    var monstersG = document.getElementById("monsters");
+    var notesG = document.getElementById("notes");
+    var byId = {};
+
+    MONSTERS.forEach(function (m) {
+      var g = document.createElementNS(SVGNS, "g");
+      g.setAttribute("class", "monster " + (m.on ? "awake" : "sleepy"));
+      g.setAttribute("data-id", m.id);
+      g.setAttribute("transform", "translate(" + m.x + " " + m.y + ") scale(" + m.s + ")");
+      g.setAttribute("role", "button");
+      g.setAttribute("tabindex", "0");
+      g.setAttribute("aria-pressed", m.on ? "true" : "false");
+      g.setAttribute("aria-label", m.name + " — tap to " + (m.on ? "hush" : "wake"));
+      var hit = document.createElementNS(SVGNS, "rect");
+      hit.setAttribute("x", "-78"); hit.setAttribute("y", "-215");
+      hit.setAttribute("width", "156"); hit.setAttribute("height", "228");
+      hit.setAttribute("fill", "#ffffff"); hit.setAttribute("opacity", "0");
+      g.appendChild(hit);
+      var shadow = document.createElementNS(SVGNS, "ellipse");
+      shadow.setAttribute("cx", "0"); shadow.setAttribute("cy", "4");
+      shadow.setAttribute("rx", "56"); shadow.setAttribute("ry", "9");
+      shadow.setAttribute("fill", "rgba(90,60,20,.18)");
+      g.appendChild(shadow);
+      var bounce = document.createElementNS(SVGNS, "g");
+      bounce.setAttribute("class", "bounce");
+      bounce.innerHTML = ART[m.id] +
+        '<text class="mname" x="0" y="30">' + m.name + "</text>";
+      g.appendChild(bounce);
+      monstersG.appendChild(g);
+
+      m.el = g;
+      m.bounceEl = bounce;
+      m.mouthEl = bounce.querySelector(".mouth");
+      m.mouthMin = parseFloat(m.mouthEl.getAttribute("ry"));
+      m.handL = bounce.querySelector(".hand-l");
+      m.handR = bounce.querySelector(".hand-r");
+      m.want = m.on;
+      m.visualOn = m.on;
+      byId[m.id] = m;
+
+      g.addEventListener("click", function () { tapMonster(m); });
+      g.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" || e.key === " " || e.key === "Spacebar") {
+          e.preventDefault();
+          tapMonster(m);
+        }
+      });
+    });
+
+    // Floating music notes (pooled <text> elements, animated in the rAF loop).
+    var notePool = [];
+    for (var ni = 0; ni < 14; ni++) {
+      var t = document.createElementNS(SVGNS, "text");
+      t.setAttribute("class", "noteglyph");
+      t.textContent = ni % 2 ? "♫" : "♪";
+      notesG.appendChild(t);
+      notePool.push({ el: t, t0: -1, x: 0, y: 0 });
+    }
+    var noteIdx = 0;
+    function spawnNote(m, when) {
+      var n = notePool[noteIdx % notePool.length];
+      noteIdx++;
+      n.t0 = when;
+      n.x = m.x + (Math.random() * 36 - 18);
+      n.y = m.y - 195 * m.s;
+      n.el.setAttribute("fill", NOTE_COLORS[m.id] || "#8a5a2b");
+    }
+
+    // ---------------- Audio engine ----------------
+    var ctx = null, master = null, noiseBuf = null;
+    var playing = false;
+    var startTime = 0, nextBar = 0, nextBarTime = 0, timer = null;
+    var barSnapshots = [];   // {time, states:{id:bool}} waiting to be shown
+    var noteEvents = {};     // id -> [{t, d}] sounding notes, for mouths/hands
+    var PART_TAG = null;     // tags synthesized nodes with their part (test hook)
+
+    function ensureCtx() {
+      if (ctx) return;
+      var AC = window.AudioContext || window.webkitAudioContext;
+      ctx = new AC();
+      master = ctx.createGain();
+      master.gain.value = 0.9;
+      var comp = ctx.createDynamicsCompressor();
+      comp.threshold.value = -16;
+      comp.knee.value = 18;
+      comp.ratio.value = 5;
+      comp.attack.value = 0.004;
+      comp.release.value = 0.18;
+      master.connect(comp);
+      comp.connect(ctx.destination);
+      noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+      var data = noiseBuf.getChannelData(0);
+      for (var i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    }
+    function mkOsc(type) {
+      var o = ctx.createOscillator();
+      o.type = type;
+      o.__part = PART_TAG;
+      return o;
+    }
+    function mkGain(v) {
+      var g = ctx.createGain();
+      g.gain.value = v;
+      return g;
+    }
+    function mkFilter(type, freq, q) {
+      var f = ctx.createBiquadFilter();
+      f.type = type;
+      f.frequency.value = freq;
+      f.Q.value = q;
+      return f;
+    }
+    function mkNoise() {
+      var s = ctx.createBufferSource();
+      s.buffer = noiseBuf;
+      s.__part = PART_TAG;
+      return s;
+    }
+    function ev(id, t, d) {
+      (noteEvents[id] || (noteEvents[id] = [])).push({ t: t, d: d });
+    }
+
+    // ---- Individual voices (all synthesized, no samples) ----
+    function kickAt(t) {
+      var o = mkOsc("sine");
+      o.frequency.setValueAtTime(160, t);
+      o.frequency.exponentialRampToValueAtTime(42, t + 0.11);
+      var g = mkGain(0);
+      g.gain.setValueAtTime(0.9, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.26);
+      o.connect(g); g.connect(master);
+      o.start(t); o.stop(t + 0.3);
+      ev("kick", t, 0.16);
+    }
+    function shakeAt(t, vel) {
+      var s = mkNoise();
+      var f = mkFilter("bandpass", 6500, 0.9);
+      var g = mkGain(0);
+      g.gain.setValueAtTime(0.22 * vel, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + (vel > 0.9 ? 0.09 : 0.055));
+      s.connect(f); f.connect(g); g.connect(master);
+      s.start(t); s.stop(t + 0.12);
+    }
+    function clapAt(t) {
+      var s = mkNoise();
+      var f = mkFilter("bandpass", 1300, 1.4);
+      var g = mkGain(0);
+      g.gain.setValueAtTime(0.5, t);
+      g.gain.exponentialRampToValueAtTime(0.02, t + 0.018);
+      g.gain.setValueAtTime(0.38, t + 0.022);
+      g.gain.exponentialRampToValueAtTime(0.02, t + 0.04);
+      g.gain.setValueAtTime(0.45, t + 0.046);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
+      s.connect(f); f.connect(g); g.connect(master);
+      s.start(t); s.stop(t + 0.3);
+      ev("clap", t, 0.14);
+    }
+    function bassAt(t, midi, dur) {
+      var o = mkOsc("sine");
+      o.frequency.value = mf(midi);
+      var o2 = mkOsc("triangle");
+      o2.frequency.value = mf(midi);
+      var g2 = mkGain(0.32);
+      var f = mkFilter("lowpass", 500, 0.5);
+      var g = mkGain(0);
+      o.connect(f); o2.connect(g2); g2.connect(f);
+      f.connect(g); g.connect(master);
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(0.5, t + 0.04);
+      g.gain.setValueAtTime(0.5, t + Math.max(0.05, dur - 0.06));
+      g.gain.linearRampToValueAtTime(0, t + dur);
+      o.start(t); o2.start(t);
+      o.stop(t + dur + 0.05); o2.stop(t + dur + 0.05);
+      ev("bass", t, dur);
+    }
+    function voiceAt(t, midi, dur, kind) {
+      var fr = mf(midi);
+      var isDoo = kind === "doo";
+      var o1 = mkOsc("sawtooth");
+      var o2 = mkOsc(isDoo ? "sawtooth" : "triangle");
+      o1.frequency.setValueAtTime(fr * 0.94, t);
+      o1.frequency.linearRampToValueAtTime(fr, t + 0.06);
+      o2.frequency.setValueAtTime(fr * 0.94, t);
+      o2.frequency.linearRampToValueAtTime(fr, t + 0.06);
+      o1.detune.value = -5;
+      o2.detune.value = 7;
+      var lfo = mkOsc("sine");
+      lfo.frequency.value = 5.4;
+      var lfoG = mkGain(0);
+      lfoG.gain.setValueAtTime(0, t);
+      lfoG.gain.linearRampToValueAtTime(6, t + Math.min(0.25, dur * 0.5));
+      lfo.connect(lfoG);
+      lfoG.connect(o1.detune);
+      lfoG.connect(o2.detune);
+      var f = mkFilter("lowpass", isDoo ? 1050 : 2000, 0.7);
+      var g = mkGain(0);
+      var peak = isDoo ? 0.20 : 0.15;
+      o1.connect(f); o2.connect(f); f.connect(g); g.connect(master);
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(peak, t + 0.05);
+      g.gain.setValueAtTime(peak, t + Math.max(0.06, dur - 0.07));
+      g.gain.linearRampToValueAtTime(0, t + dur);
+      o1.start(t); o2.start(t); lfo.start(t);
+      o1.stop(t + dur + 0.05); o2.stop(t + dur + 0.05); lfo.stop(t + dur + 0.05);
+      ev(kind, t, dur);
+    }
+    function pianoAt(t, midi) {
+      var o = mkOsc("triangle");
+      o.frequency.value = mf(midi);
+      var o2 = mkOsc("sine");
+      o2.frequency.value = mf(midi) * 2;
+      var g2 = mkGain(0.22);
+      var f = mkFilter("lowpass", 2600, 0.5);
+      var g = mkGain(0);
+      o.connect(f); o2.connect(g2); g2.connect(f);
+      f.connect(g); g.connect(master);
+      g.gain.setValueAtTime(0.22, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.55);
+      o.start(t); o2.start(t);
+      o.stop(t + 0.6); o2.stop(t + 0.6);
+      ev("piano", t, 0.3);
+    }
+    function marimbaAt(t, midi) {
+      var o = mkOsc("sine");
+      o.frequency.value = mf(midi);
+      var o2 = mkOsc("sine");
+      o2.frequency.value = mf(midi) * 4;
+      var g2 = mkGain(0.16);
+      var g = mkGain(0);
+      o.connect(g); o2.connect(g2); g2.connect(g); g.connect(master);
+      g.gain.setValueAtTime(0.26, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.34);
+      o.start(t); o2.start(t);
+      o.stop(t + 0.4); o2.stop(t + 0.4);
+      ev("marimba", t, 0.3);
+    }
+
+    // ---- Parts: one bar of each monster ----
+    var PARTS = {
+      kick: function (bar, ch, t0) {
+        kickAt(t0);
+        kickAt(t0 + 8 * STEP);
+        if (bar % 4 === 3) kickAt(t0 + 14 * STEP);
+      },
+      shaker: function (bar, ch, t0) {
+        for (var s = 0; s < 16; s++) {
+          shakeAt(t0 + s * STEP, s % 4 === 0 ? 1 : (s % 2 === 0 ? 0.55 : 0.3));
+          if (s % 4 === 0) ev("shaker", t0 + s * STEP, 0.1);
+        }
+      },
+      clap: function (bar, ch, t0) {
+        clapAt(t0 + 4 * STEP);
+        clapAt(t0 + 12 * STEP);
+      },
+      bass: function (bar, ch, t0) {
+        bassAt(t0, ch.root, 7 * STEP * 0.95);
+        bassAt(t0 + 8 * STEP, ch.root, 3 * STEP * 0.95);
+        bassAt(t0 + 12 * STEP, ch.root + 7, 3 * STEP * 0.95);
+      },
+      doo: function (bar, ch, t0) {
+        DOO[bar % 4].forEach(function (n) {
+          voiceAt(t0 + n[0] * STEP, n[1], n[2] * STEP * 0.92, "doo");
+          spawnNote(byId.doo, t0 + n[0] * STEP);
+        });
+      },
+      lala: function (bar, ch, t0) {
+        LALA[bar % 4].forEach(function (n) {
+          voiceAt(t0 + n[0] * STEP, n[1], n[2] * STEP * 0.92, "lala");
+          spawnNote(byId.lala, t0 + n[0] * STEP);
+        });
+      },
+      piano: function (bar, ch, t0) {
+        for (var i = 0; i < PIANO_STEPS.length; i++) {
+          pianoAt(t0 + PIANO_STEPS[i] * STEP, ch.arp[PIANO_IDX[i]]);
+          spawnNote(byId.piano, t0 + PIANO_STEPS[i] * STEP);
+        }
+      },
+      marimba: function (bar, ch, t0) {
+        MARIMBA[bar % 4].forEach(function (n) {
+          marimbaAt(t0 + n[0] * STEP, n[1]);
+          spawnNote(byId.marimba, t0 + n[0] * STEP);
+        });
+      }
+    };
+
+    function scheduleBar(bar, t0) {
+      var ch = CHORDS[bar % 4];
+      var states = {};
+      MONSTERS.forEach(function (m) {
+        states[m.id] = m.want;
+        if (m.want) {
+          PART_TAG = m.id;
+          PARTS[m.id](bar, ch, t0);
+        }
+      });
+      PART_TAG = null;
+      barSnapshots.push({ time: t0, states: states });
+    }
+
+    function tick() {
+      if (!playing) return;
+      while (nextBarTime < ctx.currentTime + 0.14) {
+        scheduleBar(nextBar, nextBarTime);
+        nextBar++;
+        nextBarTime += BAR;
+      }
+      // Prune anything the animation loop can no longer need.
+      var horizon = ctx.currentTime - 1;
+      while (barSnapshots.length && barSnapshots[0].time < horizon) barSnapshots.shift();
+      for (var id in noteEvents) {
+        noteEvents[id] = noteEvents[id].filter(function (e) { return e.t + e.d > horizon; });
+      }
+    }
+
+    // ---------------- Transport ----------------
+    var playBtn = document.getElementById("playBtn");
+    function play() {
+      ensureCtx();
+      if (ctx.state === "suspended") ctx.resume();
+      master.gain.cancelScheduledValues(ctx.currentTime);
+      master.gain.setValueAtTime(0.9, ctx.currentTime);
+      playing = true;
+      startTime = ctx.currentTime + 0.08;
+      nextBar = 0;
+      nextBarTime = startTime;
+      barSnapshots.length = 0;
+      noteEvents = {};
+      timer = setInterval(tick, 25);
+      tick();
+      playBtn.textContent = "⏹ Stop the song";
+    }
+    function stop() {
+      if (!playing) return;
+      playing = false;
+      clearInterval(timer);
+      timer = null;
+      var now = ctx.currentTime;
+      master.gain.cancelScheduledValues(now);
+      master.gain.setValueAtTime(master.gain.value, now);
+      master.gain.linearRampToValueAtTime(0.0001, now + 0.22);
+      var c = ctx;
+      setTimeout(function () { if (!playing && c.state === "running") c.suspend(); }, 260);
+      barSnapshots.length = 0;
+      noteEvents = {};
+      notePool.forEach(function (n) { n.t0 = -1; n.el.setAttribute("opacity", "0"); });
+      MONSTERS.forEach(function (m) {
+        m.bounceEl.removeAttribute("transform");
+        m.mouthEl.setAttribute("ry", m.mouthMin);
+        if (m.handL) m.handL.removeAttribute("transform");
+        if (m.handR) m.handR.removeAttribute("transform");
+      });
+      playBtn.textContent = "▶ Play the song";
+    }
+    playBtn.addEventListener("click", function () {
+      if (playing) stop(); else play();
+    });
+
+    function tapMonster(m) {
+      m.want = !m.want;
+      if (!playing) {
+        // First tap also starts the island singing (creates the
+        // AudioContext inside this user gesture, as browsers require).
+        applyVisual(m, m.want);
+        play();
+      }
+      // While playing, the change lands on the next bar line — the
+      // scheduler snapshots want-states when it schedules each bar, and
+      // the animation loop flips the monster's face at that same moment.
+    }
+
+    function applyVisual(m, on) {
+      m.visualOn = on;
+      m.el.setAttribute("class", "monster " + (on ? "awake" : "sleepy"));
+      m.el.setAttribute("aria-pressed", on ? "true" : "false");
+      m.el.setAttribute("aria-label", m.name + " — tap to " + (on ? "hush" : "wake"));
+    }
+
+    // ---------------- Animation (driven by the audio clock) ----------------
+    function mouthOpen(id, now) {
+      var list = noteEvents[id];
+      if (!list) return 0;
+      var open = 0;
+      for (var i = 0; i < list.length; i++) {
+        var e = list[i];
+        if (now >= e.t && now <= e.t + e.d) {
+          var a = Math.min(1, (now - e.t) / 0.03);
+          var r = Math.min(1, (e.t + e.d - now) / 0.05);
+          open = Math.max(open, Math.min(a, r));
+        }
+      }
+      return open;
+    }
+    function pulse(id, now, tau) {
+      var list = noteEvents[id];
+      if (!list) return 0;
+      var p = 0;
+      for (var i = 0; i < list.length; i++) {
+        var dt = now - list[i].t;
+        if (dt >= 0 && dt < 0.3) p = Math.max(p, Math.exp(-dt * tau));
+      }
+      return p;
+    }
+
+    function frame() {
+      requestAnimationFrame(frame);
+      if (!ctx || !playing) return;
+      var now = ctx.currentTime;
+
+      while (barSnapshots.length && barSnapshots[0].time <= now) {
+        var snap = barSnapshots.shift();
+        MONSTERS.forEach(function (m) { applyVisual(m, snap.states[m.id]); });
+      }
+
+      var beatFloat = (now - startTime) / SPB;
+      MONSTERS.forEach(function (m) {
+        if (!m.visualOn) return;
+        var bounce = Math.abs(Math.sin(beatFloat * Math.PI));
+        var y = -bounce * m.bounce;
+        var sway = Math.sin(beatFloat * Math.PI / 2) * 1.2;
+        if (m.id === "shaker") sway += Math.sin((now - startTime) / STEP * Math.PI) * 1.3;
+        m.bounceEl.setAttribute("transform",
+          "translate(0 " + y.toFixed(1) + ") rotate(" + sway.toFixed(2) + ")");
+        var open = mouthOpen(m.id, now);
+        m.mouthEl.setAttribute("ry",
+          (m.mouthMin + (m.mouth - m.mouthMin) * open).toFixed(1));
+        if (m.handL && m.handR) {
+          var p = pulse("clap", now, 16) * 15;
+          m.handL.setAttribute("transform", "translate(" + p.toFixed(1) + " 0)");
+          m.handR.setAttribute("transform", "translate(" + (-p).toFixed(1) + " 0)");
+        }
+      });
+
+      notePool.forEach(function (n) {
+        if (n.t0 < 0) return;
+        var age = now - n.t0;
+        if (age < 0 || age > 0.9) {
+          if (age > 0.9) { n.t0 = -1; n.el.setAttribute("opacity", "0"); }
+          return;
+        }
+        var k = age / 0.9;
+        n.el.setAttribute("x", n.x.toFixed(1));
+        n.el.setAttribute("y", (n.y - k * 46).toFixed(1));
+        n.el.setAttribute("opacity", (1 - k).toFixed(2));
+      });
+    }
+    requestAnimationFrame(frame);
+
+    // Small handle for the box's own test harness (and curious grown-ups).
+    window.SingingMonsters = {
+      monsters: MONSTERS,
+      play: play,
+      stop: stop,
+      isPlaying: function () { return playing; },
+      context: function () { return ctx; }
+    };
+  })();
+</script>
+</body>
+</html>
