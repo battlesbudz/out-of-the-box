@@ -340,9 +340,11 @@
   // itself: sparkly ones, see-through ones with little things inside,
   // and dressed-up ones (Santa, snowman, unicorn, shark...). There is
   // NO rarity, no labels, no collecting, no counts, no scores, no
-  // timers, and nothing is saved between visits — every wrapped
-  // package in a basket holds a different dumpling from its set, all
-  // of them equals. The fun is opening and squishing. The dumplings
+  // timers, and nothing is saved between page visits. Each set's
+  // basket is dealt once per page visit and holds all four of its
+  // dumplings, one per wrapped package; an opened package stays
+  // opened, so the four packages always reveal four different
+  // dumplings, all of them equals. The fun is opening and squishing. The dumplings
   // sit in bamboo steamers; there is no steam. Squish play is the
   // bao-10 clay engine, unchanged: heavy dough springs, a dent where
   // the finger presses, and hard extent floors so the face always
@@ -703,26 +705,32 @@
     // never one eye bigger (the old blue "wink" face Battles flagged:
     // one huge open eye, one winked shut, crooked mouth — gone).
     function makeFaceTexture(p) {
+      // Painted at 1024x512 (all painters work in 512x256 space via a
+      // 2x context scale) so faces and decorations stay crisp on the
+      // render instead of smearing across the dome.
       var cvs = document.createElement("canvas");
-      cvs.width = 512; cvs.height = 256;
+      cvs.width = 1024; cvs.height = 512;
       var tex = new THREE.CanvasTexture(cvs);
       tex.encoding = THREE.sRGBEncoding;
       var ctx = null;
       try { ctx = cvs.getContext("2d"); } catch (e) { ctx = null; }
       if (!ctx) return tex; // nowhere to paint (test harness) — plain bun
+      ctx.scale(2, 2);
 
       var dark = "#402a22";
 
       // ----- the dough layer (drawn offscreen so see-through designs
       // can lay it down at partial alpha while the face stays solid)
       var dough = document.createElement("canvas");
-      dough.width = 512; dough.height = 256;
+      dough.width = 1024; dough.height = 512;
       var dctx = dough.getContext("2d");
+      dctx.scale(2, 2);
       paintDough(dctx, p);
 
       ctx.save();
-      ctx.globalAlpha = (p.jelly != null) ? 0.52 : 1;
-      ctx.drawImage(dough, 0, 0);
+      ctx.globalAlpha = (p.jelly != null)
+        ? (p.jellyAlpha != null ? p.jellyAlpha : 0.52) : 1;
+      ctx.drawImage(dough, 0, 0, 512, 256);
       ctx.restore();
 
       paintFace(ctx, p, dark);
@@ -759,24 +767,204 @@
 
       var rng = mulberry32(p.seed || 7);
 
-      // pumpkin ribs: soft vertical bands all the way around
+      // pumpkin ribs: deep grooves with a lit ridge between them,
+      // all the way around — the pumpkin's lobes, not a stripe print
       if (p.ribs) {
         for (var rx = 0; rx < 512; rx += 64) {
           var rg = ctx.createLinearGradient(rx, 0, rx + 64, 0);
-          rg.addColorStop(0, "rgba(160,70,10,0)");
-          rg.addColorStop(0.5, "rgba(160,70,10,0.28)");
-          rg.addColorStop(1, "rgba(160,70,10,0)");
+          rg.addColorStop(0, "rgba(146,58,4,0.50)");
+          rg.addColorStop(0.28, "rgba(146,58,4,0.06)");
+          rg.addColorStop(0.5, "rgba(255,196,96,0.30)");
+          rg.addColorStop(0.72, "rgba(146,58,4,0.06)");
+          rg.addColorStop(1, "rgba(146,58,4,0.50)");
           ctx.fillStyle = rg;
           ctx.fillRect(rx, 0, 64, 256);
         }
+        // speckled pumpkin skin
+        ctx.fillStyle = "rgba(170,80,16,0.20)";
+        for (var rp = 0; rp < 46; rp++) {
+          ctx.beginPath();
+          ctx.ellipse(rng() * 512, rng() * 256, 2 + rng() * 3.4, 1.2 + rng() * 2, rng() * 3, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
 
-      // shark belly: a pale oval low on the front
+      // shark belly: a big pale front that rises high, with a soft edge
       if (p.belly) {
-        ctx.fillStyle = "rgba(255,252,244,0.92)";
+        ctx.fillStyle = "rgba(255,252,244,0.45)";
         ctx.beginPath();
-        ctx.ellipse(128, 196, 88, 62, 0, 0, Math.PI * 2);
+        ctx.ellipse(128, 188, 98, 72, 0, 0, Math.PI * 2);
         ctx.fill();
+        ctx.fillStyle = "rgba(255,252,244,0.95)";
+        ctx.beginPath();
+        ctx.ellipse(128, 192, 86, 62, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // shark gills: three curved slits on each side of the face,
+      // bowed like parentheses around it
+      if (p.gills) {
+        ctx.strokeStyle = "rgba(24,52,84,0.42)";
+        ctx.lineWidth = 4;
+        ctx.lineCap = "round";
+        [-1, 1].forEach(function (side) {
+          for (var gl = 0; gl < 3; gl++) {
+            var gx = 128 + side * (88 + gl * 16);
+            ctx.beginPath();
+            ctx.moveTo(gx, 98 + gl * 2);
+            ctx.quadraticCurveTo(gx + side * 13, 130, gx, 162 - gl * 2);
+            ctx.stroke();
+          }
+        });
+      }
+
+      // halloween sky: little bats and a crescent moon around the front
+      if (p.batty) {
+        ctx.fillStyle = "rgba(46,26,64,0.88)";
+        function bat(bx, by, bs) {
+          ctx.beginPath();
+          ctx.moveTo(bx - bs, by);
+          ctx.quadraticCurveTo(bx - bs * 0.55, by - bs * 0.75, bx - bs * 0.16, by - bs * 0.18);
+          ctx.quadraticCurveTo(bx, by - bs * 0.5, bx + bs * 0.16, by - bs * 0.18);
+          ctx.quadraticCurveTo(bx + bs * 0.55, by - bs * 0.75, bx + bs, by);
+          ctx.quadraticCurveTo(bx + bs * 0.5, by + bs * 0.28, bx, by + bs * 0.1);
+          ctx.quadraticCurveTo(bx - bs * 0.5, by + bs * 0.28, bx - bs, by);
+          ctx.fill();
+        }
+        bat(46, 66, 15); bat(214, 48, 12); bat(66, 168, 11); bat(196, 176, 14);
+        bat(330, 60, 13); bat(452, 120, 15);
+        // crescent moon, upper right of the front
+        ctx.fillStyle = "rgba(255,222,120,0.95)";
+        ctx.beginPath(); ctx.arc(222, 26, 13, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = stops[1];
+        ctx.beginPath(); ctx.arc(228, 22, 11, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // witch's night sky: gold moons and four-point stars on the dough
+      if (p.moonStars) {
+        function spark4(sx, sy, sr, col) {
+          ctx.fillStyle = col;
+          ctx.beginPath();
+          ctx.moveTo(sx, sy - sr);
+          ctx.quadraticCurveTo(sx, sy, sx + sr, sy);
+          ctx.quadraticCurveTo(sx, sy, sx, sy + sr);
+          ctx.quadraticCurveTo(sx, sy, sx - sr, sy);
+          ctx.quadraticCurveTo(sx, sy, sx, sy - sr);
+          ctx.fill();
+        }
+        var msCols = ["#ffd94d", "#ffe98a", "#ffffff"];
+        for (var ms = 0; ms < 22; ms++) {
+          spark4(rng() * 512, rng() * 256, 3.5 + rng() * 4.5, msCols[ms % 3]);
+        }
+        ctx.fillStyle = "rgba(255,217,77,0.9)";
+        [[36, 44], [228, 150], [420, 60]].forEach(function (mp) {
+          ctx.beginPath(); ctx.arc(mp[0], mp[1], 9, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = stops[1];
+          ctx.beginPath(); ctx.arc(mp[0] + 4.5, mp[1] - 3, 7.6, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "rgba(255,217,77,0.9)";
+        });
+      }
+
+      // deep-sea glow: bioluminescent dots that shine in the dark blue
+      if (p.glowDots) {
+        for (var gd = 0; gd < 30; gd++) {
+          var gdx = rng() * 512, gdy = rng() * 256, gdr = 1.8 + rng() * 2.4;
+          ctx.fillStyle = "rgba(140,220,255,0.28)";
+          ctx.beginPath(); ctx.arc(gdx, gdy, gdr * 2.6, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "rgba(190,240,255,0.95)";
+          ctx.beginPath(); ctx.arc(gdx, gdy, gdr, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+
+      // boba tea: the drink darkens toward the pearls at the bottom
+      if (p.tea) {
+        var tg = ctx.createLinearGradient(0, 130, 0, 256);
+        tg.addColorStop(0, "rgba(150,96,40,0)");
+        tg.addColorStop(1, "rgba(146,92,38,0.55)");
+        ctx.fillStyle = tg;
+        ctx.fillRect(0, 130, 512, 126);
+      }
+
+      // snow resting on the tree's branches: soft white drifts up top
+      if (p.snowTop) {
+        ctx.fillStyle = "rgba(255,255,255,0.55)";
+        for (var st2 = 0; st2 < 16; st2++) {
+          ctx.beginPath();
+          ctx.ellipse(rng() * 512, 4 + rng() * 52, 14 + rng() * 20, 5 + rng() * 6, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // a rainbow arcing over the top of the head
+      if (p.rainbowArc) {
+        var arcCols = ["#ff5d5d", "#ff9c3f", "#ffd94d", "#8fd45e", "#57b8e8", "#c58aff"];
+        ctx.lineWidth = 8;
+        for (var ac = 0; ac < arcCols.length; ac++) {
+          ctx.strokeStyle = arcCols[ac];
+          ctx.beginPath();
+          ctx.arc(128, 168, 128 - ac * 8.5, Math.PI * 1.13, Math.PI * 1.87);
+          ctx.stroke();
+        }
+      }
+
+      // golden shine: a soft light streak across the upper front
+      if (p.shine) {
+        ctx.save();
+        ctx.translate(108, 66);
+        ctx.rotate(-0.5);
+        var sg2 = ctx.createLinearGradient(-70, 0, 70, 0);
+        sg2.addColorStop(0, "rgba(255,255,255,0)");
+        sg2.addColorStop(0.5, "rgba(255,255,255,0.34)");
+        sg2.addColorStop(1, "rgba(255,255,255,0)");
+        ctx.fillStyle = sg2;
+        ctx.fillRect(-70, -60, 140, 120);
+        ctx.restore();
+      }
+
+      // the monster's forehead scar: one stitched line across the top
+      if (p.foreheadStitch) {
+        ctx.strokeStyle = "rgba(58,38,28,0.85)";
+        ctx.lineWidth = 3.4;
+        ctx.beginPath();
+        ctx.moveTo(82, 40);
+        ctx.quadraticCurveTo(128, 30, 176, 42);
+        ctx.stroke();
+        ctx.lineWidth = 3;
+        for (var fs = 0; fs < 6; fs++) {
+          var fx = 90 + fs * 15, fy = 37 - Math.sin(fs / 5 * Math.PI) * 4;
+          ctx.beginPath();
+          ctx.moveTo(fx - 4, fy - 6); ctx.lineTo(fx + 4, fy + 6);
+          ctx.moveTo(fx + 4, fy - 6); ctx.lineTo(fx - 4, fy + 6);
+          ctx.stroke();
+        }
+      }
+
+      // snowman buttons: three coal dots down the front
+      if (p.coalButtons) {
+        ctx.fillStyle = "#33302e";
+        [[128, 152], [128, 182], [128, 212]].forEach(function (bp) {
+          ctx.beginPath(); ctx.arc(bp[0], bp[1], 6.5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "rgba(255,255,255,0.5)";
+          ctx.beginPath(); ctx.arc(bp[0] - 2, bp[1] - 2, 2, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#33302e";
+        });
+      }
+
+      // unicorn cheek stars: a little gold star on each cheek
+      if (p.cheekStars) {
+        [-1, 1].forEach(function (side) {
+          var ux = 128 + side * 76, uy = 110;
+          ctx.fillStyle = "#ffb52e";
+          ctx.beginPath();
+          for (var us = 0; us < 10; us++) {
+            var ur = us % 2 === 0 ? 8.5 : 3.8;
+            var ua = us * Math.PI / 5 - Math.PI / 2;
+            var px = ux + Math.cos(ua) * ur, py = uy + Math.sin(ua) * ur;
+            if (us === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+          ctx.fill();
+        });
       }
 
       // snowman scarf: a striped band around the neck line
@@ -805,7 +993,7 @@
       // christmas-tree ornaments + garland swags on the front
       if (p.ornaments) {
         ctx.strokeStyle = "rgba(255,214,90,0.9)";
-        ctx.lineWidth = 5;
+        ctx.lineWidth = 6.5;
         for (var gLine = 0; gLine < 3; gLine++) {
           ctx.beginPath();
           ctx.moveTo(28, 66 + gLine * 52);
@@ -813,10 +1001,10 @@
           ctx.stroke();
         }
         var ornCols = ["#ff5d5d", "#ffd94d", "#8ec9ff", "#ff8fb8", "#ffffff"];
-        for (var o = 0; o < 26; o++) {
+        for (var o = 0; o < 30; o++) {
           ctx.fillStyle = ornCols[o % ornCols.length];
           ctx.beginPath();
-          ctx.arc(24 + rng() * 208, 40 + rng() * 150, 5.5, 0, Math.PI * 2);
+          ctx.arc(24 + rng() * 208, 40 + rng() * 150, 7, 0, Math.PI * 2);
           ctx.fill();
           ctx.fillStyle = "rgba(255,255,255,0.75)";
           ctx.beginPath();
@@ -828,8 +1016,8 @@
       // sesame speckle patch across the top (classic bao signature)
       if (p.speckles) {
         var srng = mulberry32(99);
-        ctx.fillStyle = "rgba(96,66,38,0.75)";
-        for (var s = 0; s < 30; s++) {
+        ctx.fillStyle = "rgba(96,66,38,0.8)";
+        for (var s = 0; s < 46; s++) {
           ctx.beginPath();
           ctx.ellipse(srng() * 512, 6 + srng() * 34, 2.6, 1.5, srng() * 3, 0, Math.PI * 2);
           ctx.fill();
@@ -854,13 +1042,13 @@
       // rainbow sprinkles scattered over the dough
       if (p.sprinkles) {
         var spCols = ["#ff5d8f", "#ffd94d", "#57b8e8", "#8fd45e", "#c58aff", "#ff8a5c"];
-        for (var sp = 0; sp < 90; sp++) {
+        for (var sp = 0; sp < 140; sp++) {
           ctx.save();
           ctx.translate(rng() * 512, rng() * 256);
           ctx.rotate(rng() * Math.PI);
           ctx.fillStyle = spCols[sp % spCols.length];
           ctx.beginPath();
-          ctx.ellipse(0, 0, 6.5, 2.4, 0, 0, Math.PI * 2);
+          ctx.ellipse(0, 0, 8, 2.9, 0, 0, Math.PI * 2);
           ctx.fill();
           ctx.restore();
         }
@@ -880,7 +1068,7 @@
       // specks with a cross sparkle on the biggest ones
       if (p.glitter) {
         var gCols = ["#ffffff", "#ffe98a", p.glitter, "#fff6c8"];
-        for (var gi = 0; gi < 210; gi++) {
+        for (var gi = 0; gi < 320; gi++) {
           var gx = rng() * 512, gy = rng() * 256;
           ctx.fillStyle = gCols[gi % gCols.length];
           ctx.globalAlpha = 0.5 + rng() * 0.5;
@@ -908,6 +1096,56 @@
       ctx.strokeStyle = dark;
       ctx.lineCap = "round";
 
+      // THE PUMPKIN'S CARVED FACE: glowing triangle eyes and nose and
+      // a wide jagged grin, cut into the pumpkin like a real
+      // jack-o'-lantern — no cute face printed on an orange ball.
+      if (p.faceStyle === "carved") {
+        function glowPath(draw) {
+          var grd = ctx.createRadialGradient(cx, 96, 8, cx, 96, 120);
+          grd.addColorStop(0, "#ffe27a");
+          grd.addColorStop(0.55, "#ffb52e");
+          grd.addColorStop(1, "#e07b1f");
+          ctx.beginPath();
+          draw();
+          ctx.fillStyle = grd;
+          ctx.fill();
+          ctx.strokeStyle = "rgba(96,42,4,0.95)";
+          ctx.lineWidth = 4;
+          ctx.lineJoin = "round";
+          ctx.stroke();
+        }
+        [-46, 46].forEach(function (off) {
+          glowPath(function () {
+            ctx.moveTo(cx + off, 58);
+            ctx.lineTo(cx + off + 21, 94);
+            ctx.lineTo(cx + off - 21, 94);
+            ctx.closePath();
+          });
+        });
+        glowPath(function () { // the triangle nose, dead centre
+          ctx.moveTo(cx, 92);
+          ctx.lineTo(cx + 11, 110);
+          ctx.lineTo(cx - 11, 110);
+          ctx.closePath();
+        });
+        glowPath(function () { // the jagged grin, tooth by tooth
+          var gx0 = cx - 54, gx1 = cx + 54, gy = 120, tw = (gx1 - gx0) / 6;
+          ctx.moveTo(gx0, gy);
+          for (var gt = 0; gt < 6; gt++) { // top teeth point down
+            ctx.lineTo(gx0 + tw * gt + tw * 0.5, gy + 15);
+            ctx.lineTo(gx0 + tw * (gt + 1), gy);
+          }
+          ctx.lineTo(gx1 - 4, gy + 16);   // right cheek down
+          ctx.lineTo(cx + 26, gy + 11);   // a bottom tooth points up
+          ctx.lineTo(cx + 13, gy + 22);
+          ctx.lineTo(cx - 13, gy + 22);   // the grin floor
+          ctx.lineTo(cx - 26, gy + 11);   // a bottom tooth points up
+          ctx.lineTo(gx0 + 4, gy + 16);   // left cheek down
+          ctx.closePath();
+        });
+        return;
+      }
+
       function openEye(x) {
         ctx.beginPath();
         ctx.ellipse(x, ey, 20, 26, 0, 0, Math.PI * 2);
@@ -918,6 +1156,28 @@
         ctx.fill();
         ctx.beginPath();
         ctx.arc(x + 5.5, ey + 4.5, 3.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = dark;
+        if (p.lashes) { // three little lashes at the outer top corner
+          var dir = x < cx ? -1 : 1;
+          ctx.strokeStyle = dark;
+          ctx.lineWidth = 4;
+          [[13, -21], [17.5, -14], [19.5, -5]].forEach(function (lp) {
+            ctx.beginPath();
+            ctx.moveTo(x + dir * lp[0], ey + lp[1]);
+            ctx.lineTo(x + dir * (lp[0] + 7), ey + lp[1] - 6.5);
+            ctx.stroke();
+          });
+        }
+      }
+      function coalEye(x) { // the snowman's coal eyes: round, glossy
+        ctx.beginPath();
+        ctx.arc(x, ey, 12, 0, Math.PI * 2);
+        ctx.fillStyle = "#2b2724";
+        ctx.fill();
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.arc(x - 4, ey - 4.5, 3.6, 0, Math.PI * 2);
         ctx.fill();
         ctx.fillStyle = dark;
       }
@@ -983,7 +1243,7 @@
         }
         ctx.fillStyle = dark;
       }
-      function grinTeeth(r) { // a big grin with a row of little teeth (shark)
+      function grinTeeth(r) { // a shark grin: rows of TRIANGLE teeth
         openSmile(r, false);
         ctx.save();
         ctx.beginPath();
@@ -991,16 +1251,39 @@
         ctx.closePath();
         ctx.clip();
         ctx.fillStyle = "#ffffff";
-        ctx.fillRect(cx - r, my - 3, r * 2, r * 0.42);
-        ctx.strokeStyle = "rgba(122,59,46,0.6)";
-        ctx.lineWidth = 2;
-        for (var tx = -3; tx <= 3; tx++) {
+        var tw2 = r * 0.30;
+        for (var tx = -3; tx <= 3; tx++) { // top teeth point down
+          var txx = cx + tx * tw2;
           ctx.beginPath();
-          ctx.moveTo(cx + tx * r * 0.28, my - 3);
-          ctx.lineTo(cx + tx * r * 0.28, my - 3 + r * 0.42);
-          ctx.stroke();
+          ctx.moveTo(txx - tw2 * 0.52, my - 4);
+          ctx.lineTo(txx + tw2 * 0.52, my - 4);
+          ctx.lineTo(txx, my - 4 + r * 0.46);
+          ctx.closePath();
+          ctx.fill();
+        }
+        for (var bx = -2; bx <= 2; bx++) { // bottom teeth point up
+          var bxx = cx + bx * tw2 + tw2 * 0.5;
+          ctx.beginPath();
+          ctx.moveTo(bxx - tw2 * 0.46, my - 3 + r * 0.94);
+          ctx.lineTo(bxx + tw2 * 0.46, my - 3 + r * 0.94);
+          ctx.lineTo(bxx, my - 3 + r * 0.60);
+          ctx.closePath();
+          ctx.fill();
         }
         ctx.restore();
+        ctx.fillStyle = dark;
+      }
+      function fangSmile(r) { // an open grin with two white fangs (monster)
+        openSmile(r, false);
+        ctx.fillStyle = "#ffffff";
+        [-0.62, 0.62].forEach(function (fx) {
+          ctx.beginPath();
+          ctx.moveTo(cx + fx * r - 6, my - 2);
+          ctx.lineTo(cx + fx * r + 6, my - 2);
+          ctx.lineTo(cx + fx * r, my - 2 + r * 0.52);
+          ctx.closePath();
+          ctx.fill();
+        });
         ctx.fillStyle = dark;
       }
       function smallSmile() {
@@ -1067,8 +1350,29 @@
       [-46, 46].forEach(function (off) {
         if (eyes === "happy") happyEye(cx + off);
         else if (eyes === "sleepy") sleepyEye(cx + off);
+        else if (eyes === "coal") coalEye(cx + off);
         else openEye(cx + off);
       });
+
+      // Santa's round spectacles, sitting on the eyes
+      if (p.glasses) {
+        ctx.strokeStyle = "#b9822e";
+        ctx.lineWidth = 4.5;
+        [-46, 46].forEach(function (off) {
+          ctx.beginPath();
+          ctx.arc(cx + off, ey, 27, 0, Math.PI * 2);
+          ctx.stroke();
+        });
+        ctx.beginPath();
+        ctx.moveTo(cx - 19, ey - 4);
+        ctx.quadraticCurveTo(cx, ey - 12, cx + 19, ey - 4);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(cx - 73, ey - 2); ctx.lineTo(cx - 92, ey - 10);
+        ctx.moveTo(cx + 73, ey - 2); ctx.lineTo(cx + 92, ey - 10);
+        ctx.stroke();
+        ctx.strokeStyle = dark;
+      }
 
       // reindeer nose: one glossy red ball, dead centre between the
       // eyes and the mouth
@@ -1084,9 +1388,20 @@
         ctx.fillStyle = dark;
       }
 
+      // the reindeer's pale muzzle: a soft oval the nose and mouth
+      // sit on, like a real deer's muzzle patch
+      if (p.muzzle) {
+        ctx.fillStyle = "rgba(255,241,216,0.9)";
+        ctx.beginPath();
+        ctx.ellipse(cx, my + 6, 46, 27, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = dark;
+      }
+
       switch (p.mouth || "smile") {
         case "happy": openSmile(17); break;
         case "grin": openSmile(23, false); break;
+        case "fang": fangSmile(22); break;
         case "teeth": grinTeeth(22); break;
         case "cat": catMouth(); break;
         case "tiny": smallSmile(); break;
@@ -1123,17 +1438,17 @@
         name: "Christmas", band: "#3f9e4d", bandDark: "#2c7038", lid: "#e2452f",
         designs: [
           Object.assign(geo({ squashY: 0.82, plump: 1.04 }),
-            { name: "Santa", tint: "#ffd9b8", eyes: "open", mouth: "tiny", beard: true,
+            { name: "Santa", tint: "#ffd9b8", eyes: "open", mouth: "tiny", beard: true, glasses: true,
               props: ["santaHat"], blushScale: 1.2, seed: 101 }),
           Object.assign(geo({ squashY: 0.86, plump: 1.0 }),
-            { name: "Snowman", tint: "#ffffff", eyes: "open", mouth: "tiny", scarf: "#e2452f",
-              props: ["carrot"], snowDots: true, seed: 102 }),
+            { name: "Snowman", tint: "#ffffff", eyes: "coal", mouth: "tiny", scarf: "#e2452f",
+              coalButtons: true, props: ["carrot", "stickArms"], snowDots: true, seed: 102 }),
           Object.assign(geo({ squashY: 0.80, plump: 1.06 }),
             { name: "Reindeer", tint: "#d29a66", eyes: "open", mouth: "tiny", redNose: true, mouthDY: 10,
-              props: ["antlers"], seed: 103 }),
+              muzzle: true, freckles: true, props: ["antlers"], seed: 103 }),
           Object.assign(geo({ squashY: 0.92, plump: 0.98, knotH: 0.03 }),
             { name: "Tree", tint: "#57a85e", eyes: "happy", mouth: "happy", ornaments: true,
-              props: ["star"], seed: 104 })
+              snowTop: true, props: ["star"], seed: 104 })
         ]
       },
       {
@@ -1147,7 +1462,7 @@
               seed: 202 }),
           Object.assign(geo({ squashY: 0.80, plump: 1.05 }),
             { name: "Glitter Gold", tint: "#ffd94d", eyes: "open", mouth: "grin", glitter: "#fff3a0",
-              metal: 0.55, rough: 0.3, seed: 203 }),
+              shine: true, metal: 0.55, rough: 0.3, seed: 203 }),
           Object.assign(geo({ squashY: 0.82, plump: 1.03 }),
             { name: "Glitter Grape", tint: "#cdb2ff", eyes: "open", mouth: "ooh", glitter: "#e3ccff",
               seed: 204 })
@@ -1157,16 +1472,16 @@
         name: "Unicorn Rainbow", band: "#ff9ecb", bandDark: "#e56ba2", lid: "#cdb2ff",
         designs: [
           Object.assign(geo({ squashY: 0.80, plump: 1.03 }),
-            { name: "Unicorn", tint: "#ffeef6", eyes: "open", mouth: "cat", mane: true,
-              props: ["horn", "ears"], blushScale: 1.25, seed: 301 }),
+            { name: "Unicorn", tint: "#ffeef6", eyes: "open", mouth: "cat", mane: true, lashes: true,
+              cheekStars: true, props: ["horn", "ears"], blushScale: 1.25, seed: 301 }),
           Object.assign(geo({ squashY: 0.78, plump: 1.08 }),
-            { name: "Rainbow Swirl", tint: "#ffffff", rainbow: true, eyes: "open", mouth: "smile",
+            { name: "Rainbow Swirl", tint: "#ffffff", rainbow: true, rainbowArc: true, eyes: "open", mouth: "smile",
               sprinkles: true, seed: 302 }),
           Object.assign(geo({ squashY: 0.80, plump: 1.05 }),
-            { name: "Star Jelly", tint: "#cdeef2", eyes: "open", mouth: "ooh", jelly: 0.5,
+            { name: "Star Jelly", tint: "#cdeef2", eyes: "open", mouth: "ooh", jelly: 0.5, jellyAlpha: 0.40,
               inside: "stars", seed: 303 }),
           Object.assign(geo({ squashY: 0.76, plump: 1.1 }),
-            { name: "Heart Jelly", tint: "#ffd3e4", eyes: "open", mouth: "cat", jelly: 0.5,
+            { name: "Heart Jelly", tint: "#ffd3e4", eyes: "open", mouth: "cat", jelly: 0.5, jellyAlpha: 0.40,
               inside: "hearts", seed: 304 })
         ]
       },
@@ -1174,16 +1489,16 @@
         name: "Halloween", band: "#f28c28", bandDark: "#b85f14", lid: "#4a3566",
         designs: [
           Object.assign(geo({ squashY: 0.76, plump: 1.12, knotH: 0.02 }),
-            { name: "Pumpkin", tint: "#ff9c3f", eyes: "open", mouth: "grin", ribs: true,
+            { name: "Pumpkin", tint: "#ff9c3f", faceStyle: "carved", ribs: true, batty: true,
               props: ["stemTop"], seed: 401 }),
           Object.assign(geo({ squashY: 0.88, plump: 0.98 }),
-            { name: "Ghost", tint: "#f6f4ff", eyes: "open", mouth: "ooh", jelly: 0.45,
-              inside: "stars", seed: 402 }),
+            { name: "Ghost", tint: "#f6f4ff", eyes: "open", mouth: "ooh", jelly: 0.45, jellyAlpha: 0.42,
+              snowDots: true, inside: "stars", seed: 402 }),
           Object.assign(geo({ squashY: 0.80, plump: 1.06 }),
-            { name: "Monster", tint: "#8fd45e", eyes: "open", mouth: "grin", stitches: true,
-              props: ["horns"], seed: 403 }),
+            { name: "Monster", tint: "#8fd45e", eyes: "open", mouth: "fang", stitches: true,
+              foreheadStitch: true, props: ["horns"], seed: 403 }),
           Object.assign(geo({ squashY: 0.81, plump: 1.02 }),
-            { name: "Witch", tint: "#b18ce8", eyes: "open", mouth: "cat",
+            { name: "Witch", tint: "#b18ce8", eyes: "open", mouth: "cat", moonStars: true,
               props: ["witchHat"], blushColor: "rgba(255,150,80,0.55)", seed: 404 })
         ]
       },
@@ -1191,17 +1506,17 @@
         name: "Shark", band: "#3f8fd2", bandDark: "#2a6396", lid: "#8ec9ff",
         designs: [
           Object.assign(geo({ squashY: 0.78, plump: 1.06 }),
-            { name: "Shark", tint: "#7fb2d9", eyes: "open", mouth: "teeth", belly: true,
-              props: ["fin"], seed: 501 }),
+            { name: "Shark", tint: "#7fb2d9", eyes: "open", mouth: "teeth", belly: true, gills: true,
+              brows: true, props: ["fin", "sideFins"], seed: 501 }),
           Object.assign(geo({ squashY: 0.80, plump: 1.05 }),
-            { name: "Reef Jelly", tint: "#bfe8dd", eyes: "open", mouth: "smile", jelly: 0.5,
+            { name: "Reef Jelly", tint: "#bfe8dd", eyes: "open", mouth: "smile", jelly: 0.5, jellyAlpha: 0.38,
               inside: "fish", seed: 502 }),
           Object.assign(geo({ squashY: 0.77, plump: 1.08 }),
-            { name: "Coral Shark", tint: "#ff9d8a", eyes: "open", mouth: "cat", belly: true,
-              props: ["fin"], seed: 503 }),
+            { name: "Coral Shark", tint: "#ff9d8a", eyes: "open", mouth: "cat", belly: true, gills: true,
+              props: ["fin", "sideFins"], seed: 503 }),
           Object.assign(geo({ squashY: 0.82, plump: 1.0 }),
             { name: "Deep Sea", tint: "#4a6fd4", eyes: "sleepy", mouth: "yawn", glitter: "#bcd2ff",
-              props: ["fin"], seed: 504 })
+              glowDots: true, props: ["fin", "lure"], seed: 504 })
         ]
       },
       {
@@ -1209,16 +1524,16 @@
         designs: [
           Object.assign(geo({}),
             { name: "Classic Bao", tint: "#fff6ea", eyes: "open", mouth: "smile", speckles: true,
-              seed: 601 }),
+              props: ["leaf", "bow"], seed: 601 }),
           Object.assign(geo({ squashY: 0.74, plump: 1.15 }),
             { name: "Sprinkle Party", tint: "#fff1d6", eyes: "happy", mouth: "happy", sprinkles: true,
               seed: 602 }),
           Object.assign(geo({ squashY: 0.80, plump: 1.05 }),
-            { name: "Gold Bao", tint: "#ffcf3f", eyes: "open", mouth: "smile",
-              metal: 0.6, rough: 0.28, seed: 603 }),
+            { name: "Gold Bao", tint: "#ffcf3f", eyes: "open", mouth: "smile", shine: true,
+              metal: 0.6, rough: 0.28, props: ["crown"], seed: 603 }),
           Object.assign(geo({ squashY: 0.84, plump: 1.02 }),
-            { name: "Boba Pearl", tint: "#f3d9b0", eyes: "open", mouth: "tiny", jelly: 0.55,
-              inside: "pearls", props: ["straw"], seed: 604 })
+            { name: "Boba Pearl", tint: "#f3d9b0", eyes: "open", mouth: "tiny", jelly: 0.55, jellyAlpha: 0.45,
+              tea: true, inside: "pearls", props: ["straw"], seed: 604 })
         ]
       }
     ];
@@ -1232,7 +1547,7 @@
         color: color, roughness: rough == null ? 0.55 : rough, metalness: metal || 0
       });
     }
-    function buildProp(name, topY) {
+    function buildProp(name, topY, p) {
       var g = new THREE.Group();
       if (name === "leaf") {
         var leaf = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 6), stdMat(0x58b368, 0.6));
@@ -1311,10 +1626,81 @@
         finShape.quadraticCurveTo(0.10, 0.10, 0.16, 0);
         finShape.lineTo(-0.24, 0);
         var finGeo = new THREE.ExtrudeGeometry(finShape, { depth: 0.07, bevelEnabled: false });
-        var fin = new THREE.Mesh(finGeo, stdMat(0x5d94c4, 0.5));
-        fin.position.set(0, topY - 0.10, -0.16);
+        var finCol = (p && p.tint) ? new THREE.Color(p.tint).multiplyScalar(0.8) : 0x5d94c4;
+        var fin = new THREE.Mesh(finGeo, stdMat(finCol, 0.5));
+        fin.scale.setScalar(1.35);
+        fin.position.set(0, topY - 0.10, -0.20);
         fin.rotation.x = -0.35;
         g.add(fin);
+      } else if (name === "sideFins") {
+        // pectoral fins at the body's front sides, swept back
+        var sfCol = (p && p.tint) ? new THREE.Color(p.tint).multiplyScalar(0.8) : 0x5d94c4;
+        [-1, 1].forEach(function (s) {
+          var sfShape = new THREE.Shape();
+          sfShape.moveTo(0, 0);
+          sfShape.quadraticCurveTo(0.30, 0.10, 0.38, -0.16);
+          sfShape.quadraticCurveTo(0.16, -0.20, 0, -0.10);
+          sfShape.lineTo(0, 0);
+          var sf = new THREE.Mesh(
+            new THREE.ExtrudeGeometry(sfShape, { depth: 0.05, bevelEnabled: false }),
+            stdMat(sfCol, 0.5));
+          sf.position.set(s * 0.86, 0.66, 0.30);
+          sf.rotation.set(0.2, s * 0.85, s * -0.5);
+          if (s < 0) sf.scale.x = -1;
+          g.add(sf);
+        });
+      } else if (name === "lure") {
+        // the deep-sea angler's lure: a curved stalk with a glowing ball
+        var stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.020, 0.028, 0.42, 6), stdMat(0x33507e, 0.6));
+        stalk.position.set(0.16, topY + 0.16, 0.22);
+        stalk.rotation.z = -0.5;
+        stalk.rotation.x = 0.35;
+        g.add(stalk);
+        var bulb = new THREE.Mesh(new THREE.SphereGeometry(0.062, 10, 8),
+          new THREE.MeshBasicMaterial({ color: 0xcdf2ff }));
+        bulb.position.set(0.27, topY + 0.33, 0.34);
+        g.add(bulb);
+        var halo = new THREE.Mesh(new THREE.SphereGeometry(0.115, 10, 8),
+          new THREE.MeshBasicMaterial({ color: 0x9fd8ff, transparent: true, opacity: 0.30 }));
+        halo.position.copy(bulb.position);
+        g.add(halo);
+      } else if (name === "stickArms") {
+        // the snowman's twig arms, waving up from its sides — thick
+        // enough to read at render size, angled up past the silhouette
+        var twigMat = stdMat(0x6d4a2f, 0.8);
+        [-1, 1].forEach(function (s) {
+          var arm = new THREE.Group();
+          var main = new THREE.Mesh(new THREE.CylinderGeometry(0.027, 0.038, 0.72, 6), twigMat);
+          main.position.y = 0.32;
+          arm.add(main);
+          [[0.56, 0.12], [0.64, -0.08]].forEach(function (fg) {
+            var finger = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.018, 0.26, 5), twigMat);
+            finger.position.set(fg[1], fg[0], 0);
+            finger.rotation.z = fg[1] > 0 ? -0.7 : 0.7;
+            arm.add(finger);
+          });
+          arm.position.set(s * 0.80, 0.70, 0.10);
+          arm.rotation.z = s * -1.08;
+          g.add(arm);
+        });
+      } else if (name === "crown") {
+        // a little gold crown for the Gold Bao
+        var crownG = new THREE.Group();
+        var goldMat = stdMat(0xffc93f, 0.28, 0.65);
+        var band2 = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.31, 0.15, 14), goldMat);
+        crownG.add(band2);
+        for (var ci = 0; ci < 5; ci++) {
+          var ca = ci / 5 * Math.PI * 2;
+          var spike = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.16, 6), goldMat);
+          spike.position.set(Math.cos(ca) * 0.26, 0.14, Math.sin(ca) * 0.26);
+          crownG.add(spike);
+        }
+        var jewel = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 8), stdMat(0xe33e6e, 0.3));
+        jewel.position.set(0, 0.01, 0.30);
+        crownG.add(jewel);
+        crownG.position.set(0.10, topY + 0.10, 0);
+        crownG.rotation.z = -0.14;
+        g.add(crownG);
       } else if (name === "star") {
         var starShape = new THREE.Shape();
         for (var si = 0; si < 10; si++) {
@@ -1358,9 +1744,12 @@
           g.add(hn);
         });
       } else if (name === "carrot") {
-        var car = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.36, 10), stdMat(0xf28c28, 0.5));
-        car.rotation.x = Math.PI / 2 + 0.15;
-        car.position.set(0, 1.02, 0.86);
+        // a proper carrot nose: long and thick, centred well proud
+        // of the face so most of the cone is outside the body (a cone
+        // centred on the surface shows only its tip — an orange dot)
+        var car = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.85, 12), stdMat(0xf28c28, 0.5));
+        car.rotation.x = Math.PI / 2 + 0.18;
+        car.position.set(0, 1.01, 1.06);
         g.add(car);
       } else if (name === "straw") {
         var straw = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.72, 10), stdMat(0xff8fb8, 0.45));
@@ -1396,65 +1785,65 @@
       var cols = [0xff5d8f, 0xffd94d, 0x57b8e8, 0x8fd45e, 0xc58aff, 0xff8a5c];
       function scatterPos(bottomBand) {
         for (var tries = 0; tries < 20; tries++) {
-          var x = (rng() * 2 - 1) * 0.52;
-          var y = bottomBand ? 0.18 + rng() * 0.3 : 0.60 + (rng() * 2 - 1) * 0.34;
-          var z = (rng() * 2 - 1) * 0.52;
+          var x = (rng() * 2 - 1) * 0.56;
+          var y = bottomBand ? 0.18 + rng() * 0.3 : 0.60 + (rng() * 2 - 1) * 0.36;
+          var z = (rng() * 2 - 1) * 0.56;
           var rr = Math.sqrt(x * x + Math.pow((y - 0.60) * 1.25, 2) + z * z);
-          if (rr < 0.58) return new THREE.Vector3(x, y, z);
+          if (rr < 0.62) return new THREE.Vector3(x, y, z);
         }
         return new THREE.Vector3(0, 0.6, 0);
       }
       var i, m;
       if (kind === "stars") {
-        var sg = starShapeGeo(0.11, 0.05, 0.045);
-        for (i = 0; i < 14; i++) {
+        var sg = starShapeGeo(0.155, 0.072, 0.05);
+        for (i = 0; i < 17; i++) {
           m = new THREE.Mesh(sg, new THREE.MeshBasicMaterial({ color: cols[i % cols.length] }));
           m.position.copy(scatterPos(false));
           m.rotation.set(rng() * 3, rng() * 3, rng() * 3);
           group.add(m);
         }
       } else if (kind === "hearts") {
-        var hg = heartShapeGeo(0.13);
-        for (i = 0; i < 12; i++) {
+        var hg = heartShapeGeo(0.165);
+        for (i = 0; i < 14; i++) {
           m = new THREE.Mesh(hg, new THREE.MeshBasicMaterial({ color: i % 2 ? 0xff5d8f : 0xff8fb8 }));
           m.position.copy(scatterPos(false));
           m.rotation.set(rng() * 0.8 - 0.4, rng() * 3, rng() * 0.8 - 0.4);
           group.add(m);
         }
       } else if (kind === "sprinkles") {
-        var cg = new THREE.CylinderGeometry(0.022, 0.022, 0.11, 6);
-        for (i = 0; i < 26; i++) {
+        var cg = new THREE.CylinderGeometry(0.026, 0.026, 0.13, 6);
+        for (i = 0; i < 30; i++) {
           m = new THREE.Mesh(cg, new THREE.MeshBasicMaterial({ color: cols[i % cols.length] }));
           m.position.copy(scatterPos(false));
           m.rotation.set(rng() * 3, rng() * 3, rng() * 3);
           group.add(m);
         }
       } else if (kind === "pearls") { // boba pearls settle at the bottom
-        var pg = new THREE.SphereGeometry(0.085, 10, 8);
+        var pg = new THREE.SphereGeometry(0.102, 10, 8);
         var pm = new THREE.MeshStandardMaterial({ color: 0x4a2f23, roughness: 0.25 });
-        for (i = 0; i < 15; i++) {
+        for (i = 0; i < 16; i++) {
           m = new THREE.Mesh(pg, pm);
           m.position.copy(scatterPos(true));
           group.add(m);
         }
       } else if (kind === "fish") {
-        for (i = 0; i < 8; i++) {
+        for (i = 0; i < 9; i++) {
           var fish = new THREE.Group();
-          var fb = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6),
+          var fb = new THREE.Mesh(new THREE.SphereGeometry(0.115, 8, 6),
             new THREE.MeshBasicMaterial({ color: i % 2 ? 0xff8a5c : 0xffd94d }));
-          fb.scale.set(1.5, 0.8, 0.5);
+          fb.scale.set(1.6, 0.85, 0.55);
           fish.add(fb);
-          var tail = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.11, 6), fb.material);
+          var tail = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.14, 6), fb.material);
           tail.rotation.z = Math.PI / 2;
-          tail.position.x = -0.16;
+          tail.position.x = -0.21;
           fish.add(tail);
           fish.position.copy(scatterPos(false));
           fish.rotation.y = rng() * Math.PI * 2;
           group.add(fish);
         }
-        var bg = new THREE.SphereGeometry(0.035, 8, 6);
-        var bm = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.75 });
-        for (i = 0; i < 12; i++) {
+        var bg = new THREE.SphereGeometry(0.046, 8, 6);
+        var bm = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8 });
+        for (i = 0; i < 14; i++) {
           m = new THREE.Mesh(bg, bm);
           m.position.copy(scatterPos(false));
           group.add(m);
@@ -1513,7 +1902,7 @@
       var topY = 0.60 + trayGeo.boundingBox.max.y;
 
       (p.props || []).forEach(function (name) {
-        squashGroup.add(buildProp(name, topY));
+        squashGroup.add(buildProp(name, topY, p));
       });
       if (p.inside) {
         var inside = buildInside(p.inside, p.seed || 7);
@@ -2548,7 +2937,8 @@
 
     var flow = "packages"; // packages | basket | unwrap | steamer | play
     var flowTheme = 0;     // index into THEMES for this round
-    var basketOrder = [0, 1, 2, 3]; // shuffled design indices
+    var basketOrder = [0, 1, 2, 3]; // the current basket's shuffled design indices
+    var baskets = {};      // ti -> { order: [di x4], taken: [bool x4] }
     var chosenDesign = null;
 
     function showPanel(which) {
@@ -2688,19 +3078,36 @@
       });
     }
 
+    function dealBasket() {
+      var order = [0, 1, 2, 3];
+      for (var i = 3; i > 0; i--) {
+        var j = Math.floor(Math.random() * (i + 1));
+        var t = order[i]; order[i] = order[j]; order[j] = t;
+      }
+      return { order: order, taken: [false, false, false, false] };
+    }
+
     function chooseTheme(ti) {
       if (flow !== "packages") return;
       flowTheme = ti;
-      // the basket holds all four of this set's dumplings, one per
-      // package, in a shuffled order — every one of them is in there
-      basketOrder = [0, 1, 2, 3];
-      for (var i = 3; i > 0; i--) {
-        var j = Math.floor(Math.random() * (i + 1));
-        var t = basketOrder[i]; basketOrder[i] = basketOrder[j]; basketOrder[j] = t;
+      // One basket per set, dealt once: it holds all four of the
+      // set's dumplings, one in each wrapped package, shuffled. A
+      // package she has opened stays opened, so working through a
+      // basket reveals each of the four exactly once — never the
+      // same one twice; when all four are out, the next visit deals
+      // a fresh basket. The basket lives in this page's memory only:
+      // nothing is saved between page visits, and there are still
+      // no counts, labels or collecting — the opened packages are
+      // simply gone from the basket, like real ones would be.
+      var bk = baskets[ti];
+      if (!bk || bk.taken.every(function (x) { return x; })) {
+        bk = baskets[ti] = dealBasket();
       }
+      basketOrder = bk.order.slice();
       basketTitle.textContent = "Pick one!";
       basketRow.innerHTML = "";
-      basketOrder.forEach(function (di, slot) {
+      bk.order.forEach(function (di, slot) {
+        if (bk.taken[slot]) return; // already opened — not in this basket any more
         var b = document.createElement("button");
         b.className = "basketPkg";
         b.setAttribute("aria-label", "Wrapped package " + (slot + 1));
@@ -2716,7 +3123,10 @@
 
     function choosePackage(slot) {
       if (flow !== "basket") return;
-      chosenDesign = THEMES[flowTheme].designs[basketOrder[slot]];
+      var bk = baskets[flowTheme];
+      if (!bk || bk.taken[slot]) return;
+      bk.taken[slot] = true; // this package is opened now, for good
+      chosenDesign = THEMES[flowTheme].designs[bk.order[slot]];
       buildBigPackage();
       flow = "unwrap";
       showPanel("unwrap");
@@ -2812,7 +3222,7 @@
       var rng = mulberry32(panel.id === "panelBasket" ? 42 : 43);
       for (var i = 0; i < 26; i++) {
         var st = document.createElement("span");
-        st.className = "starDot";
+        st.className = "bgStar";
         st.textContent = "✦";
         st.style.left = (rng() * 96) + "%";
         st.style.top = (rng() * 92) + "%";
@@ -2833,7 +3243,7 @@
     // A small handle so the page can be checked from outside: the
     // stage flow, the designs, and the squish engine's state.
     window.DumplingScene = {
-      version: "bao-11",
+      version: "bao-12",
       THREE: THREE,
       scene: scene,
       camera: camera,
