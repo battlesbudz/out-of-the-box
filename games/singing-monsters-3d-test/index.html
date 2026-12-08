@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Humbo in 3D — Singing Monsters test</title>
+<style>
+  html, body { margin:0; padding:0; height:100%; overflow:hidden; background:#9fd4f5;
+    font-family:"Trebuchet MS","Comic Sans MS",Verdana,sans-serif; }
+  #app { position:fixed; inset:0; }
+  canvas { display:block; touch-action:none; }
+  #bar { position:fixed; top:0; left:0; right:0; height:44px; background:#8a5a2b; color:#fff;
+    display:flex; align-items:center; padding:0 14px; font-weight:bold; font-size:17px; z-index:5;
+    box-shadow:0 2px 6px rgba(0,0,0,.25); }
+  #bar span { opacity:.85; font-weight:normal; font-size:13px; margin-left:8px; }
+  #card { position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); z-index:6;
+    background:rgba(255,251,240,.96); border-radius:18px; padding:22px 26px; text-align:center;
+    box-shadow:0 8px 30px rgba(60,30,0,.35); max-width:82vw; }
+  #card h1 { margin:0 0 6px; font-size:26px; color:#5b3413; }
+  #card p { margin:0 0 14px; color:#6b4a26; font-size:15px; }
+  #startBtn { background:#8a5a2b; color:#fff; border:0; border-radius:999px; padding:14px 30px;
+    font-size:19px; font-weight:bold; cursor:pointer; font-family:inherit; }
+  #startBtn:disabled { opacity:.55; }
+  #hint { position:fixed; left:0; right:0; bottom:10px; text-align:center; z-index:5;
+    color:#fff; font-size:14px; text-shadow:0 1px 4px rgba(0,60,110,.7); display:none; }
+  #err { position:fixed; left:8px; bottom:8px; z-index:9; color:#b00020; background:rgba(255,255,255,.9);
+    font-size:12px; padding:4px 8px; border-radius:8px; display:none; max-width:90vw; }
+</style>
+<script type="importmap">
+{ "imports": {
+    "three": "./vendor/three.module.min.js",
+    "three/addons/": "./vendor/addons/"
+} }
+</script>
+</head>
+<body>
+<div id="app"></div>
+<div id="bar">⌂ Out of the Box <span>Singing Monsters — Humbo 3D test</span></div>
+<div id="card">
+  <h1>🎵 Humbo in 3D</h1>
+  <p>A real 3D Humbo, playing his bass part from the song.<br>Drag to walk around him.</p>
+  <button id="startBtn">▶ Start Humbo's song</button>
+</div>
+<div id="hint">Drag to spin around Humbo · pinch or scroll to zoom</div>
+<div id="err"></div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const errBox = document.getElementById('err');
+window.addEventListener('error', (e) => { errBox.style.display = 'block'; errBox.textContent = 'Error: ' + e.message; });
+window.__webgl = false;
+window.__ready = false;
+
+/* ---------- renderer / scene / camera ---------- */
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  window.__webgl = !!renderer.getContext();
+} catch (e) {
+  errBox.style.display = 'block'; errBox.textContent = 'WebGL is not available on this device.';
+  throw e;
+}
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.06;
+document.getElementById('app').appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x9fd4f5);
+scene.fog = new THREE.Fog(0x9fd4f5, 16, 34);
+
+const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 100);
+camera.position.set(-4.3, 2.3, 5.1);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(-0.25, 1.45, 0);
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+controls.minDistance = 2.4;
+controls.maxDistance = 12;
+controls.maxPolarAngle = 1.52;
+controls.autoRotate = true;
+controls.autoRotateSpeed = 0.7;
+controls.addEventListener('start', () => { controls.autoRotate = false; });
+
+/* ---------- lights ---------- */
+scene.add(new THREE.HemisphereLight(0xcfe8ff, 0x8a7a5a, 0.85));
+const sun = new THREE.DirectionalLight(0xfff1d6, 1.9);
+sun.position.set(5, 8, 4.5);
+sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024);
+sun.shadow.camera.left = -6; sun.shadow.camera.right = 6;
+sun.shadow.camera.top = 7; sun.shadow.camera.bottom = -3;
+sun.shadow.camera.far = 25;
+sun.shadow.bias = -0.0006;
+sun.target.position.set(-0.3, 0, 0);
+scene.add(sun, sun.target);
+const fill = new THREE.DirectionalLight(0xbcd7ff, 0.45);
+fill.position.set(-6, 3, -4);
+scene.add(fill);
+
+/* ---------- helpers ---------- */
+function canvasTexture(w, h, draw) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
+}
+function tube(a, b, r, mat) {
+  const dir = new THREE.Vector3().subVectors(b, a);
+  const len = dir.length();
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 6), mat);
+  m.position.copy(a).addScaledVector(dir, 0.5);
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+  return m;
+}
+let seed = 7;
+function rnd() { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }
+
+/* ---------- stage ---------- */
+const sand = new THREE.Mesh(new THREE.CircleGeometry(30, 40),
+  new THREE.MeshStandardMaterial({ color: 0xe9d9a3, roughness: 1 }));
+sand.rotation.x = -Math.PI / 2; sand.position.y = -0.02; sand.receiveShadow = true;
+scene.add(sand);
+
+const grassTex = canvasTexture(256, 256, (g) => {
+  g.fillStyle = '#5da85f'; g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 2600; i++) {
+    g.fillStyle = rnd() > 0.5 ? 'rgba(38,110,44,0.25)' : 'rgba(140,220,130,0.22)';
+    g.fillRect(rnd() * 256, rnd() * 256, 2.4, 2.4 + rnd() * 3);
+  }
+});
+grassTex.wrapS = grassTex.wrapT = THREE.RepeatWrapping; grassTex.repeat.set(3, 3);
+const grass = new THREE.Mesh(new THREE.CircleGeometry(3.7, 44),
+  new THREE.MeshStandardMaterial({ map: grassTex, roughness: 1 }));
+grass.rotation.x = -Math.PI / 2; grass.position.set(-0.25, 0.005, 0.1); grass.receiveShadow = true;
+scene.add(grass);
+
+// grass tufts + flowers
+const tuftMat = new THREE.MeshStandardMaterial({ color: 0x3f9142, roughness: 1 });
+for (let i = 0; i < 26; i++) {
+  const a = rnd() * Math.PI * 2, r = 0.7 + rnd() * 2.8;
+  const tuft = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.24 + rnd() * 0.16, 5), tuftMat);
+  tuft.position.set(-0.25 + Math.cos(a) * r, 0.12, 0.1 + Math.sin(a) * r);
+  tuft.rotation.set((rnd() - 0.5) * 0.35, 0, (rnd() - 0.5) * 0.35);
+  scene.add(tuft);
+}
+// clouds
+const cloudMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 });
+const clouds = [];
+for (let i = 0; i < 3; i++) {
+  const cl = new THREE.Group();
+  for (let j = 0; j < 4; j++) {
+    const s = new THREE.Mesh(new THREE.SphereGeometry(0.55 + rnd() * 0.5, 14, 10), cloudMat);
+    s.position.set(j * 0.62 - 0.9, (rnd() - 0.5) * 0.22, (rnd() - 0.5) * 0.3);
+    s.scale.y = 0.55; cl.add(s);
+  }
+  cl.position.set(-6 + i * 5.5, 5.6 + rnd() * 1.4, -6 - rnd() * 3);
+  scene.add(cl); clouds.push(cl);
+}
+
+/* ---------- the double bass ---------- */
+const woodTex = canvasTexture(512, 1024, (g, w, h) => {
+  const grad = g.createLinearGradient(0, 0, w, 0);
+  grad.addColorStop(0, '#7c4a1f'); grad.addColorStop(0.28, '#a0682f');
+  grad.addColorStop(0.5, '#b57a38'); grad.addColorStop(0.72, '#a0682f'); grad.addColorStop(1, '#74451d');
+  g.fillStyle = grad; g.fillRect(0, 0, w, h);
+  // grain: long wavy vertical streaks
+  for (let i = 0; i < 110; i++) {
+    const x0 = rnd() * w, dark = rnd() > 0.42, lw = 1 + rnd() * 2.6;
+    g.strokeStyle = dark ? 'rgba(70,38,10,0.16)' : 'rgba(255,205,130,0.13)';
+    g.lineWidth = lw; g.beginPath(); g.moveTo(x0, -10);
+    let x = x0;
+    for (let y = 0; y <= h; y += 64) { x += (rnd() - 0.5) * 9; g.lineTo(x, y); }
+    g.stroke();
+  }
+  // soft centre glow
+  const rg = g.createRadialGradient(w / 2, h * 0.52, 40, w / 2, h * 0.52, 330);
+  rg.addColorStop(0, 'rgba(255,190,100,0.20)'); rg.addColorStop(1, 'rgba(60,30,5,0.16)');
+  g.fillStyle = rg; g.fillRect(0, 0, w, h);
+  // f-holes (drawn on the front, either side of the bridge line)
+  g.strokeStyle = 'rgba(22,10,3,0.92)'; g.fillStyle = 'rgba(22,10,3,0.92)';
+  g.lineCap = 'round';
+  for (const fx of [0.265, 0.735]) {
+    const cx = fx * w, cy = h * 0.47, flip = fx < 0.5 ? 1 : -1;
+    g.lineWidth = 11; g.beginPath();
+    g.moveTo(cx - flip * 16, cy - 88);
+    g.bezierCurveTo(cx + flip * 26, cy - 30, cx - flip * 26, cy + 34, cx + flip * 14, cy + 92);
+    g.stroke();
+    g.beginPath(); g.arc(cx - flip * 16, cy - 88, 10, 0, 7); g.fill();
+    g.beginPath(); g.arc(cx + flip * 14, cy + 92, 10, 0, 7); g.fill();
+  }
+});
+const woodMat = new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.62, metalness: 0.05 });
+const darkWoodMat = new THREE.MeshStandardMaterial({ color: 0x3d2410, roughness: 0.7 });
+const ebonyMat = new THREE.MeshStandardMaterial({ color: 0x17100b, roughness: 0.45 });
+const stringMat = new THREE.MeshStandardMaterial({ color: 0xd9d9e2, roughness: 0.35, metalness: 0.75 });
+
+function bassOutline() {
+  const s = new THREE.Shape();
+  s.moveTo(0, 0);
+  s.bezierCurveTo(0.34, 0.0, 0.57, 0.13, 0.585, 0.42);   // lower bout right
+  s.bezierCurveTo(0.595, 0.66, 0.44, 0.78, 0.405, 0.98); // into the waist
+  s.bezierCurveTo(0.385, 1.12, 0.46, 1.24, 0.465, 1.46); // upper bout right
+  s.bezierCurveTo(0.47, 1.72, 0.30, 1.94, 0, 1.98);      // top
+  s.bezierCurveTo(-0.30, 1.94, -0.47, 1.72, -0.465, 1.46);
+  s.bezierCurveTo(-0.46, 1.24, -0.385, 1.12, -0.405, 0.98);
+  s.bezierCurveTo(-0.44, 0.78, -0.595, 0.66, -0.585, 0.42);
+  s.bezierCurveTo(-0.57, 0.13, -0.34, 0.0, 0, 0);
+  return s;
+}
+const bass = new THREE.Group();
+{
+  const geo = new THREE.ExtrudeGeometry(bassOutline(),
+    { depth: 0.34, bevelEnabled: true, bevelThickness: 0.07, bevelSize: 0.055, bevelSegments: 3, steps: 1 });
+  geo.translate(0, 0, -0.17);
+  // map the front/back caps: shape x -0.65..0.65, y 0..1.98 -> uv 0..1
+  woodTex.repeat.set(1 / 1.3, 1 / 1.98); woodTex.offset.set(0.5, 0);
+  const body = new THREE.Mesh(geo, woodMat);
+  body.position.y = 0.17; body.castShadow = true; body.receiveShadow = true;
+  bass.add(body);
+  // endpin
+  const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.008, 0.24, 8), stringMat);
+  pin.position.set(0, 0.08, 0); bass.add(pin);
+  // neck (behind the fingerboard), pegbox, scroll
+  const neck = new THREE.Mesh(new THREE.BoxGeometry(0.105, 1.5, 0.09), woodMat);
+  neck.position.set(0, 2.62, 0.10); neck.rotation.x = -0.06; neck.castShadow = true; bass.add(neck);
+  const pegbox = new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.42, 0.1), darkWoodMat);
+  pegbox.position.set(0, 3.28, 0.02); pegbox.rotation.x = -0.06; bass.add(pegbox);
+  const scroll = new THREE.Mesh(new THREE.TorusGeometry(0.085, 0.038, 10, 22), darkWoodMat);
+  scroll.position.set(0, 3.52, 0.0); bass.add(scroll);
+  const scrollCore = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), darkWoodMat);
+  scrollCore.position.copy(scroll.position); bass.add(scrollCore);
+  for (let i = 0; i < 4; i++) {
+    const peg = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.24, 8), ebonyMat);
+    peg.rotation.z = Math.PI / 2;
+    peg.position.set(0, 3.14 + i * 0.11, 0.02);
+    bass.add(peg);
+  }
+  // fingerboard: long, dark, tilted over the body
+  const board = new THREE.Mesh(new THREE.BoxGeometry(0.13, 1.55, 0.035), ebonyMat);
+  board.position.set(0, 2.52, 0.19); board.rotation.x = -0.055; board.castShadow = true; bass.add(board);
+  // bridge + tailpiece
+  const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.17, 0.05), new THREE.MeshStandardMaterial({ color: 0xc9a15c, roughness: 0.8 }));
+  bridge.position.set(0, 1.06, 0.26); bass.add(bridge);
+  const tail = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.4, 0.04), ebonyMat);
+  tail.position.set(0, 0.58, 0.27); tail.rotation.x = -0.06; bass.add(tail);
+  // strings: tailpiece -> bridge -> up the fingerboard -> pegbox
+  for (let i = 0; i < 4; i++) {
+    const x = -0.048 + i * 0.032;
+    bass.add(tube(new THREE.Vector3(x * 0.8, 0.74, 0.285), new THREE.Vector3(x, 1.12, 0.295), 0.0055, stringMat));
+    bass.add(tube(new THREE.Vector3(x, 1.12, 0.295), new THREE.Vector3(x * 1.15, 3.24, 0.175), 0.0055, stringMat));
+  }
+}
+bass.position.set(-1.10, 0, 0.0);
+bass.rotation.set(0, 0.42, -0.055);
+scene.add(bass);
+
+/* ---------- Humbo ---------- */
+const FUR_A = new THREE.Color(0x6639bc), FUR_B = new THREE.Color(0x8f5fe8);
+const bodyMat = new THREE.MeshStandardMaterial({ color: 0x7448c8, roughness: 0.95 });
+const bellyMat = new THREE.MeshStandardMaterial({ color: 0xd8c8f6, roughness: 0.95 });
+const furMat = new THREE.MeshStandardMaterial({ roughness: 1 });
+
+const humboRoot = new THREE.Group();
+humboRoot.position.set(0.34, 0, 0.30);
+const HUMBO_FACE = 0.85;               // turned three-quarter toward the bass
+humboRoot.rotation.y = HUMBO_FACE;
+scene.add(humboRoot);
+const bodyG = new THREE.Group();       // bobs/squashes with the beat
+humboRoot.add(bodyG);
+
+{ // body: sphere with a whisper of organic noise, so light never reads it as a billiard ball
+  const g = new THREE.SphereGeometry(0.95, 56, 40);
+  const pos = g.attributes.position, v = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i);
+    const d = 0.026 * Math.sin(12.9 * v.x) * Math.sin(11.3 * v.y) * Math.sin(10.7 * v.z)
+            + 0.018 * Math.sin(23.0 * v.y) * Math.sin(19.0 * v.x);
+    v.addScaledVector(v.clone().normalize(), d);
+    pos.setXYZ(i, v.x, v.y, v.z);
+  }
+  g.computeVertexNormals();
+  const body = new THREE.Mesh(g, bodyMat);
+  body.position.y = 1.22; body.scale.set(1, 1.07, 0.92);
+  body.castShadow = true; body.receiveShadow = true;
+  bodyG.add(body);
+  const belly = new THREE.Mesh(new THREE.SphereGeometry(0.72, 32, 24), bellyMat);
+  belly.position.set(0, 0.86, 0.40); belly.scale.set(0.88, 0.88, 0.68);
+  bodyG.add(belly);
+}
+{ // fur: ~1700 instanced strands that DROOP like hair, longer at the skirt
+  const strand = new THREE.ConeGeometry(0.024, 0.27, 5);
+  strand.translate(0, 0.12, 0);
+  const COUNT = 2200;
+  const fur = new THREE.InstancedMesh(strand, furMat, COUNT);
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), qt = new THREE.Quaternion();
+  const up = new THREE.Vector3(0, 1, 0), dir = new THREE.Vector3(), p = new THREE.Vector3();
+  const sc = new THREE.Vector3(), col = new THREE.Color();
+  let placed = 0, guard = 0;
+  while (placed < COUNT && guard++ < COUNT * 30) {
+    // fibonacci-ish random direction
+    const y = rnd() * 2 - 1, a = rnd() * Math.PI * 2, r = Math.sqrt(1 - y * y);
+    dir.set(r * Math.cos(a), y, r * Math.sin(a));
+    if (dir.y < -0.78) continue;                                   // ground clearance
+    if (dir.z > 0.48 && dir.y > -0.55) continue;                   // face opening (eyes + mouth)
+    if (dir.z > 0.52 && dir.y <= -0.55) continue;                  // belly opening
+    p.set(dir.x * 0.95, 1.22 + dir.y * 0.95 * 1.07, dir.z * 0.95 * 0.92);
+    // droop: strands hang downward like hair instead of pointing straight out
+    const hang = dir.clone().multiplyScalar(1 - (dir.y > 0.55 ? 0.25 : 0.55));
+    hang.y -= (dir.y > 0.55 ? 0.25 : 0.55); hang.normalize();
+    q.setFromUnitVectors(up, hang);
+    qt.setFromAxisAngle(new THREE.Vector3(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).normalize(), rnd() * 0.38);
+    q.multiply(qt);
+    let s = 0.65 + rnd() * 0.55;
+    if (dir.y < -0.30) s *= 1.25;                                  // shaggy skirt
+    if (dir.y > 0.75) s *= 1.1;                                    // crown tufts
+    sc.set(s, s * (0.9 + rnd() * 0.35), s);
+    m.compose(p, q, sc);
+    fur.setMatrixAt(placed, m);
+    col.copy(FUR_A).lerp(FUR_B, rnd());
+    fur.setColorAt(placed, col);
+    placed++;
+  }
+  fur.count = placed;
+  fur.castShadow = true;
+  bodyG.add(fur);
+}
+// eyes: oriented along the head's surface normal so the eyeball's face
+// points outward, with the centre pushed proud of the fur line
+function makeEye(side) {
+  const eye = new THREE.Group();
+  const white = new THREE.Mesh(new THREE.SphereGeometry(0.22, 24, 18),
+    new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.25 }));
+  white.scale.set(1, 1.1, 0.66);
+  const iris = new THREE.Mesh(new THREE.SphereGeometry(0.13, 20, 14),
+    new THREE.MeshStandardMaterial({ color: 0x5326a8, roughness: 0.3 }));
+  iris.position.z = 0.115; iris.scale.z = 0.5;
+  const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.068, 16, 12),
+    new THREE.MeshStandardMaterial({ color: 0x14081f, roughness: 0.2 }));
+  pupil.position.z = 0.168;
+  const glint = new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 8),
+    new THREE.MeshBasicMaterial({ color: 0xffffff }));
+  glint.position.set(0.042, 0.052, 0.20);
+  eye.add(white, iris, pupil, glint);
+  const off = new THREE.Vector3(side * 0.34, 0.40, 0.80);
+  const n = new THREE.Vector3(off.x / 0.95, off.y / 1.017, off.z / 0.874).normalize();
+  eye.position.set(off.x, 1.22 + off.y, off.z).addScaledVector(n, 0.03);
+  eye.lookAt(eye.position.clone().add(n));
+  bodyG.add(eye);
+  return eye;
+}
+const eyeL = makeEye(1), eyeR = makeEye(-1);
+// mouth: dark cavity + upper teeth (fixed) + jaw (lower teeth, tongue)
+const mouthG = new THREE.Group();
+mouthG.position.set(0, 1.02, 0.80);
+bodyG.add(mouthG);
+const cavity = new THREE.Mesh(new THREE.SphereGeometry(0.30, 24, 18),
+  new THREE.MeshStandardMaterial({ color: 0x2b0a30, roughness: 0.9 }));
+cavity.scale.set(1.45, 0.55, 0.50);
+mouthG.add(cavity);
+const teethMat = new THREE.MeshStandardMaterial({ color: 0xfffdf4, roughness: 0.35 });
+for (let i = 0; i < 4; i++) {
+  const t = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.12, 0.05), teethMat);
+  t.position.set(-0.135 + i * 0.09, 0.10, 0.16);
+  mouthG.add(t);
+}
+const jawG = new THREE.Group();
+mouthG.add(jawG);
+for (let i = 0; i < 3; i++) {
+  const t = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.09, 0.05), teethMat);
+  t.position.set(-0.09 + i * 0.09, -0.085, 0.09);
+  jawG.add(t);
+}
+const tongue = new THREE.Mesh(new THREE.SphereGeometry(0.16, 16, 12),
+  new THREE.MeshStandardMaterial({ color: 0xd96a86, roughness: 0.6 }));
+tongue.scale.set(1, 0.32, 0.7); tongue.position.set(0, -0.115, 0.05);
+jawG.add(tongue);
+// feet with talons (planted on the ground, outside the bobbing group)
+for (const side of [1, -1]) {
+  const foot = new THREE.Group();
+  const pad = new THREE.Mesh(new THREE.SphereGeometry(0.30, 20, 14),
+    new THREE.MeshStandardMaterial({ color: 0x6a3fc0, roughness: 0.95 }));
+  pad.scale.set(1, 0.45, 1.35); pad.position.y = 0.10; pad.castShadow = true;
+  foot.add(pad);
+  for (let i = 0; i < 3; i++) {
+    const talon = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.17, 8), teethMat);
+    talon.position.set((i - 1) * 0.13, 0.045, 0.36);
+    talon.rotation.x = 1.95;
+    foot.add(talon);
+  }
+  foot.position.set(side * 0.40, 0, 0.30);
+  humboRoot.add(foot);
+}
+// arms: two-segment, posed every frame by IK (shoulders/elbow/paw are all
+// direct children of bodyG, positioned in bodyG space)
+function makeArm(L1, L2) {
+  const shoulderG = new THREE.Group(), elbowG = new THREE.Group(), pawG = new THREE.Group();
+  const armMat = new THREE.MeshStandardMaterial({ color: 0x6f42c4, roughness: 0.95 });
+  const upper = new THREE.Mesh(new THREE.CapsuleGeometry(0.155, Math.max(L1 - 0.24, 0.1), 6, 12), armMat);
+  upper.position.y = -L1 / 2; upper.castShadow = true;
+  shoulderG.add(upper);
+  for (let i = 0; i < 9; i++) { // fur tufts along the upper arm
+    const f = new THREE.Mesh(new THREE.ConeGeometry(0.042, 0.24, 5),
+      new THREE.MeshStandardMaterial({ color: 0x5f36b4, roughness: 1 }));
+    const a = rnd() * Math.PI * 2;
+    f.position.set(Math.cos(a) * 0.15, -rnd() * L1 * 0.8 - 0.05, Math.sin(a) * 0.15);
+    f.rotation.set(Math.sin(a) * 1.2, 0, -Math.cos(a) * 1.2);
+    shoulderG.add(f);
+  }
+  const fore = new THREE.Mesh(new THREE.CapsuleGeometry(0.125, Math.max(L2 - 0.2, 0.1), 6, 12), armMat);
+  fore.position.y = -L2 / 2; fore.castShadow = true;
+  elbowG.add(fore);
+  const paw = new THREE.Mesh(new THREE.SphereGeometry(0.165, 18, 14),
+    new THREE.MeshStandardMaterial({ color: 0x7d4fd0, roughness: 0.9 }));
+  paw.scale.set(1, 0.8, 1.15); paw.castShadow = true;
+  pawG.add(paw);
+  for (let i = 0; i < 3; i++) { // fingers curling on from the paw
+    const f = new THREE.Mesh(new THREE.CapsuleGeometry(0.038, 0.09, 4, 8),
+      new THREE.MeshStandardMaterial({ color: 0x7d4fd0, roughness: 0.9 }));
+    f.position.set((i - 1) * 0.085, -0.10, 0.10);
+    f.rotation.x = 0.7;
+    pawG.add(f);
+  }
+  const thumb = new THREE.Mesh(new THREE.CapsuleGeometry(0.038, 0.08, 4, 8),
+    new THREE.MeshStandardMaterial({ color: 0x7d4fd0, roughness: 0.9 }));
+  thumb.position.set(0.15, -0.04, 0.05); thumb.rotation.z = -0.7;
+  pawG.add(thumb);
+  pawG.position.y = -L2;
+  elbowG.add(pawG);
+  bodyG.add(shoulderG, elbowG);
+  return { shoulderG, elbowG, pawG, L1, L2 };
+}
+const armNeck = makeArm(0.66, 0.58);   // his right (local -x): up on the bass neck
+const armPluck = makeArm(0.78, 0.72);  // his left (local +x): reaches across to the strings
+const SHOULDER_NECK = new THREE.Vector3(-0.80, 1.52, 0.08);
+const SHOULDER_PLUCK = new THREE.Vector3(0.80, 1.52, 0.08);
+const DOWN = new THREE.Vector3(0, -1, 0);
+const _dir = new THREE.Vector3(), _perp = new THREE.Vector3(), _e = new THREE.Vector3(), _d2 = new THREE.Vector3();
+function solveArm(arm, shoulder, target, bendDir) {
+  _dir.subVectors(target, shoulder);
+  let d = _dir.length();
+  const maxD = arm.L1 + arm.L2 - 0.005;
+  if (d > maxD) { _dir.multiplyScalar(maxD / d); d = maxD; }
+  if (d < 0.15) { _dir.set(0, -0.15, 0); d = 0.15; }
+  _dir.normalize();
+  const a1 = (arm.L1 * arm.L1 - arm.L2 * arm.L2 + d * d) / (2 * d);
+  const h = Math.sqrt(Math.max(arm.L1 * arm.L1 - a1 * a1, 0.0001));
+  _perp.copy(bendDir).addScaledVector(_dir, -bendDir.dot(_dir));
+  if (_perp.lengthSq() < 0.001) _perp.set(0, 0, -1).addScaledVector(_dir, _dir.z);
+  _perp.normalize();
+  _e.copy(shoulder).addScaledVector(_dir, a1).addScaledVector(_perp, h);
+  arm.shoulderG.position.copy(shoulder);
+  arm.shoulderG.quaternion.setFromUnitVectors(DOWN, _d2.subVectors(_e, shoulder).normalize());
+  arm.elbowG.position.copy(_e);
+  arm.elbowG.quaternion.setFromUnitVectors(DOWN, _d2.subVectors(target, _e).normalize());
+}
+
+/* ---------- audio: Humbo's own loop from the shipped game ---------- */
+const BEAT = 60 / 130;                    // Roller Fever: 130 BPM
+const audio = { ctx: null, buffer: null, analyser: null, startedAt: 0, playing: false };
+const startBtn = document.getElementById('startBtn');
+startBtn.addEventListener('click', async () => {
+  if (audio.playing) return;
+  startBtn.disabled = true; startBtn.textContent = 'Loading…';
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const data = await (await fetch('audio/humbo.ogg')).arrayBuffer();
+    const buffer = await ctx.decodeAudioData(data);
+    const src = ctx.createBufferSource();
+    src.buffer = buffer; src.loop = true;
+    const analyser = ctx.createAnalyser(); analyser.fftSize = 1024;
+    const gain = ctx.createGain(); gain.gain.value = 0.9;
+    src.connect(analyser); analyser.connect(gain); gain.connect(ctx.destination);
+    src.start(ctx.currentTime + 0.06);
+    Object.assign(audio, { ctx, buffer, analyser, startedAt: ctx.currentTime + 0.06, playing: true });
+    document.getElementById('card').style.display = 'none';
+    document.getElementById('hint').style.display = 'block';
+  } catch (e) {
+    startBtn.disabled = false; startBtn.textContent = '▶ Start Humbo\u2019s song';
+    errBox.style.display = 'block'; errBox.textContent = 'Audio failed: ' + e.message;
+  }
+});
+const _td = new Uint8Array(1024);
+function audioRMS() {
+  if (!audio.playing) return 0;
+  audio.analyser.getByteTimeDomainData(_td);
+  let s = 0;
+  for (let i = 0; i < _td.length; i++) { const d = (_td[i] - 128) / 128; s += d * d; }
+  return Math.sqrt(s / _td.length);
+}
+const audioTime = () => audio.playing ? Math.max(audio.ctx.currentTime - audio.startedAt, 0) : 0;
+
+/* ---------- performance animation ---------- */
+const clock = new THREE.Clock();
+let mouth = 0, pluckEnv = 0, beatPulse = 0, barPulse = 0, pluckCount = 0;
+let lastBeat = -1, lastBar = -1, lastPluckAt = -1, prevRMS = 0, peakRMS = 0, lastEighth = -1;
+let frameCount = 0, winCross = 0;
+let nextBlink = 2.5, blinkUntil = -1;
+let fpsFrames = 0, fpsTime = 0, fps = 0;
+const _grip = new THREE.Vector3(), _pluck = new THREE.Vector3(), _pull = new THREE.Vector3();
+const BEND_NECK = new THREE.Vector3(-0.55, -0.45, -0.70);
+// RMS of humbo.ogg per 8th-note window (measured with ffmpeg + python)
+const ENV = [0.139, 0.093, 0.124, 0.129, 0.158, 0.142, 0.214, 0.228, 0.246, 0.242, 0.179, 0.154, 0.160, 0.194, 0.125, 0.141, 0.141, 0.095, 0.131, 0.129, 0.160, 0.142, 0.209, 0.227, 0.246, 0.240, 0.179, 0.149, 0.151, 0.177, 0.126, 0.135];
+const BEND_PLUCK = new THREE.Vector3(0.05, -1.0, 0.20);
+
+function animate() {
+  requestAnimationFrame(animate);
+  frameCount++;
+  const dt = Math.min(clock.getDelta(), 0.05);
+  const wall = clock.elapsedTime;
+  const t = audioTime();
+  const loopDur = audio.buffer ? audio.buffer.duration : 7.38449;
+  const phase = audio.playing ? (t % loopDur) : 0;
+
+  // beat / bar pulses from the song grid
+  if (audio.playing) {
+    const bi = Math.floor(t / BEAT), bai = Math.floor(t / (BEAT * 4));
+    if (bi !== lastBeat) { lastBeat = bi; beatPulse = 1; }
+    if (bai !== lastBar) { lastBar = bai; barPulse = 1; }
+  }
+  beatPulse *= Math.exp(-dt * 6.5);
+  barPulse *= Math.exp(-dt * 3.0);
+
+  // the bass stem IS the performance. Its envelope was measured from
+  // humbo.ogg itself (RMS per 8th-note window, 32 per loop) and baked in
+  // below, so his plucks and mouth track the actual notes at any frame
+  // rate; the live analyser stays as a cross-check in __proof.state().
+  const rms = audioRMS();
+  const wf = audio.playing ? (phase / loopDur) * ENV.length : 0;
+  const wi = Math.floor(wf) % ENV.length;
+  const envHere = ENV[wi], envNext = ENV[(wi + 1) % ENV.length];
+  const envRMS = envHere + (envNext - envHere) * (wf - Math.floor(wf));
+  if (audio.playing && wi !== lastEighth) {
+    if (lastEighth >= 0) { winCross++; if (envHere > 0.115) { pluckEnv = Math.min(envHere * 4.5, 1); pluckCount++; lastPluckAt = t; } }
+    lastEighth = wi;
+  }
+  prevRMS = rms;
+  pluckEnv *= Math.exp(-dt * 9);
+  const mouthTarget = audio.playing ? Math.min(envRMS * 3.4 + pluckEnv * 0.40, 1) : 0;
+  mouth += (mouthTarget - mouth) * Math.min(1, dt * (mouthTarget > mouth ? 16 : 6.5));
+
+  // body performance: bounce on beats, sway across bars, nod on bar starts
+  const idle = audio.playing ? 0 : 1;
+  bodyG.position.y = beatPulse * 0.05 + Math.sin(wall * 1.4) * 0.008 * idle;
+  bodyG.rotation.z = Math.sin((audio.playing ? phase : wall * 0.46) / (BEAT * 4) * Math.PI * 2) * 0.030;
+  bodyG.rotation.x = barPulse * 0.030 + Math.sin(wall * 0.9) * 0.006 * idle;
+  bodyG.scale.set(1 + beatPulse * 0.012, 1 - beatPulse * 0.020, 1 + beatPulse * 0.012);
+  humboRoot.rotation.y = HUMBO_FACE + Math.sin((audio.playing ? phase : wall * 0.46) / (BEAT * 8) * Math.PI * 2) * 0.030;
+
+  // mouth + jaw follow the notes
+  cavity.scale.y = 0.55 + mouth * 0.85;
+  jawG.position.y = -mouth * 0.13;
+  jawG.rotation.x = mouth * 0.22;
+
+  // blinking
+  if (wall > nextBlink) { blinkUntil = wall + 0.13; nextBlink = wall + 2.3 + rnd() * 2.4; }
+  const eyeSY = wall < blinkUntil ? 0.12 : 1;
+  eyeL.scale.y = eyeSY; eyeR.scale.y = eyeSY;
+
+  // arms: neck paw grips (slides a touch each bar), pluck paw pulls the strings
+  humboRoot.updateMatrixWorld(true);
+  bass.updateMatrixWorld(true);
+  _grip.set(0.09, 2.38 + Math.sin((audio.playing ? phase : 0) / (BEAT * 4) * Math.PI * 2) * 0.045, 0.27);
+  bass.localToWorld(_grip);
+  bodyG.worldToLocal(_grip);
+  solveArm(armNeck, SHOULDER_NECK, _grip, BEND_NECK);
+  _pluck.set(0.15, 1.60, 0.31);
+  bass.localToWorld(_pluck);
+  _pull.set(Math.sin(0.46), 0, Math.cos(0.46)).multiplyScalar(pluckEnv * 0.13);
+  _pluck.add(_pull); _pluck.y -= pluckEnv * 0.03;
+  bodyG.worldToLocal(_pluck);
+  solveArm(armPluck, SHOULDER_PLUCK, _pluck, BEND_PLUCK);
+
+  for (let i = 0; i < clouds.length; i++) {
+    clouds[i].position.x += dt * 0.07 * (i + 1);
+    if (clouds[i].position.x > 11) clouds[i].position.x = -11;
+  }
+  controls.update();
+  renderer.render(scene, camera);
+  window.__ready = true;
+  fpsFrames++; fpsTime += dt;
+  if (fpsTime >= 0.5) { fps = Math.round(fpsFrames / fpsTime); fpsFrames = 0; fpsTime = 0; }
+}
+animate();
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+window.__scene = scene;
+window.__humbo = { eyeL, eyeR, bodyG, humboRoot };
+
+/* ---------- proof hooks (used by the verification harness) ---------- */
+const ANGLES = {
+  'front': [0.6, 1.9, 6.6],
+  'three-quarter': [-4.4, 2.5, 4.8],
+  'side': [-6.4, 1.9, 0.9],
+  'back': [0.8, 2.4, -6.4],
+  'close': [1.7, 1.8, 3.1]
+};
+window.__proof = {
+  setAngle(name) {
+    const a = ANGLES[name]; if (!a) return false;
+    controls.autoRotate = false;
+    camera.position.set(a[0], a[1], a[2]);
+    controls.target.set(-0.25, 1.45, 0);
+    controls.update();
+    return true;
+  },
+  orbit(on) { controls.autoRotate = !!on; },
+  record(sec) {
+    return new Promise((resolve) => {
+      const stream = renderer.domElement.captureStream(30);
+      let mt = 'video/webm;codecs=vp9';
+      if (!window.MediaRecorder || !MediaRecorder.isTypeSupported(mt)) mt = 'video/webm';
+      const rec = new MediaRecorder(stream, { mimeType: mt, videoBitsPerSecond: 2500000 });
+      const chunks = [];
+      rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+      rec.onstop = () => {
+        const r = new FileReader();
+        r.onload = () => { window.__recording = r.result; resolve(true); };
+        r.readAsDataURL(new Blob(chunks, { type: 'video/webm' }));
+      };
+      rec.start(200);
+      setTimeout(() => rec.stop(), sec * 1000);
+    });
+  },
+  state() {
+    const t = audioTime();
+    return {
+      webgl: window.__webgl, ready: window.__ready, playing: audio.playing,
+      t: +t.toFixed(3), phase: audio.buffer ? +((t % audio.buffer.duration) / audio.buffer.duration).toFixed(3) : 0,
+      mouth: +mouth.toFixed(3), pluckEnv: +pluckEnv.toFixed(3), plucks: pluckCount, liveRMS: +prevRMS.toFixed(3), frames: frameCount, winCross, wallSec: +(performance.now() / 1000).toFixed(1),
+      fps, cam: camera.position.toArray().map((x) => +x.toFixed(2))
+    };
+  }
+};
+</script>
+</body>
+</html>
