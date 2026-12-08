@@ -41,6 +41,7 @@
     position: absolute;
     left: 0; right: 0; bottom: 0;
     display: flex;
+    flex-wrap: wrap;
     justify-content: center;
     padding: 10px 12px 16px;
     pointer-events: none;
@@ -60,6 +61,15 @@
     -webkit-tap-highlight-color: transparent;
   }
   #playBtn:active { background: #6f4520; }
+  #credit {
+    width: 100%;
+    text-align: center;
+    font-size: 13px;
+    color: #5b4632;
+    margin: 8px 0 0;
+    pointer-events: none;
+    text-shadow: 0 1px 0 rgba(255,255,255,.5);
+  }
 
   .monster { cursor: pointer; -webkit-tap-highlight-color: transparent; outline: none; touch-action: manipulation; }
   .monster .lid {
@@ -196,92 +206,35 @@
 
   <div id="controls">
     <button id="playBtn" type="button">▶ Play the song</button>
+    <p id="credit">Music: “Roller Fever” by Loyalty Freak Music (CC0 1.0), via Free Music Archive. Every monster plays one part of the song.</p>
   </div>
 </div>
 
 <script src="../../assets/homebar.js"></script>
 <script>
   // Singing Monsters — an ensemble music toy. Eight original monsters
-  // stand on a little island; every one of them performs exactly one part
-  // of one shared song (kick drum, shaker, claps, a low hum, a "doo"
-  // singer, a "la-la" singer, piano plinks, marimba sparkles). Tap a
-  // monster and it joins the song at the start of the next bar; tap it
-  // again and it hushes at the next bar. All the sound is synthesized
-  // live with WebAudio — there are no samples and no files to load.
-  // No coins, no breeding, no feeding, no timers, no rarity, no scores,
-  // no unlocks. Just the music.
-  //
-  // The song: C major, I–V–vi–IV (C – G – Am – F), one chord per bar,
-  // 4/4 at 100 BPM, looping forever. Melodies stick to the C-major
-  // pentatonic scale plus chord tones, so any subset of monsters, in any
-  // combination, still sounds like the same friendly song.
+  // stand on a little island; every one of them performs exactly one
+  // part of one shared recorded song, "Roller Fever" by Loyalty Freak
+  // Music (CC0 1.0), split into eight synced loops. Tap a monster and
+  // its part joins at the start of the next bar; tap it again and it
+  // hushes at the next bar. No coins, no breeding, no feeding, no
+  // timers, no rarity, no scores, no unlocks. Just the music.
 
   (function () {
     "use strict";
-
-    // ---------------- Song constants ----------------
-    var BPM = 100;
-    var SPB = 60 / BPM;          // seconds per beat
-    var BAR = SPB * 4;           // seconds per bar
-    var STEP = BAR / 16;         // one sixteenth note
-    // Chord per bar: root (MIDI, for the bass) + arpeggio tones (MIDI).
-    var CHORDS = [
-      { root: 36, arp: [60, 64, 67, 72] },  // C
-      { root: 43, arp: [55, 59, 62, 67] },  // G
-      { root: 45, arp: [57, 60, 64, 69] },  // Am
-      { root: 41, arp: [53, 57, 60, 65] }   // F
-    ];
-    function mf(m) { return 440 * Math.pow(2, (m - 69) / 12); }
-
-    // Melodies: [step, midi, length in steps] per bar of the loop.
-    var DOO = [
-      [[0, 64, 3], [4, 67, 3], [8, 69, 3], [12, 67, 4]],
-      [[0, 67, 3], [4, 64, 3], [8, 62, 3], [12, 64, 4]],
-      [[0, 69, 3], [4, 72, 3], [8, 69, 3], [12, 64, 4]],
-      [[0, 69, 3], [4, 65, 3], [8, 64, 3], [12, 62, 4]]
-    ];
-    var LALA = [
-      [[8, 76, 3]],
-      [[8, 71, 3], [12, 74, 3]],
-      [[0, 76, 6]],
-      [[8, 72, 3], [12, 69, 3]]
-    ];
-    // Phrase B: the singers trade in a variation every second loop, so
-    // the song keeps gently surprising the ear. Still pentatonic +
-    // chord tones only, so it harmonizes with everything else.
-    var DOO_B = [
-      [[0, 72, 3], [4, 69, 3], [8, 67, 3], [12, 64, 4]],
-      [[0, 71, 3], [4, 67, 3], [8, 64, 3], [12, 62, 4]],
-      [[0, 72, 3], [4, 69, 3], [8, 76, 3], [12, 69, 4]],
-      [[0, 72, 3], [4, 69, 3], [8, 65, 3], [12, 64, 4]]
-    ];
-    var LALA_B = [
-      [[4, 79, 3]],
-      [[4, 76, 3], [12, 71, 3]],
-      [[8, 79, 6]],
-      [[4, 76, 3], [12, 72, 3]]
-    ];
-    var MARIMBA = [
-      [[4, 76], [12, 79]],
-      [[4, 74], [12, 81]],
-      [[4, 76], [12, 84]],
-      [[4, 79], [7, 76], [12, 74]]
-    ];
-    var PIANO_STEPS = [0, 3, 6, 8, 11, 14];
-    var PIANO_IDX = [0, 1, 2, 3, 2, 1];
 
     // ---------------- Monster roster ----------------
     // x/y = feet position in scene coordinates, s = scale,
     // mouth = widest mouth opening (SVG ry), bounce = bounce height.
     var MONSTERS = [
-      { id: "bass",    name: "Humbo",  x: 185, y: 478, s: 0.82, mouth: 19,  bounce: 3,   on: true  },
-      { id: "piano",   name: "Plinka", x: 455, y: 478, s: 0.82, mouth: 8,   bounce: 3.5, on: false },
-      { id: "shaker",  name: "Tika",   x: 725, y: 478, s: 0.82, mouth: 6.5, bounce: 4,   on: true  },
-      { id: "kick",    name: "Bombo",  x: 100, y: 575, s: 1.0,  mouth: 11,  bounce: 5,   on: true  },
-      { id: "doo",     name: "Doodle", x: 280, y: 575, s: 1.0,  mouth: 14,  bounce: 4,   on: true  },
-      { id: "lala",    name: "Lulu",   x: 455, y: 575, s: 1.0,  mouth: 11,  bounce: 4,   on: false },
-      { id: "clap",    name: "Palma",  x: 625, y: 575, s: 1.0,  mouth: 9,   bounce: 5,   on: false },
-      { id: "marimba", name: "Tinka",  x: 795, y: 575, s: 1.0,  mouth: 9,   bounce: 4,   on: false }
+      { id: "bass",    name: "Humbo",  x: 185, y: 478, s: 0.98, mouth: 19,  bounce: 3,   on: true  },
+      { id: "piano",   name: "Plinka", x: 455, y: 478, s: 0.98, mouth: 8,   bounce: 3.5, on: false },
+      { id: "shaker",  name: "Tika",   x: 725, y: 478, s: 0.98, mouth: 6.5, bounce: 4,   on: true  },
+      { id: "kick",    name: "Bombo",  x: 100, y: 575, s: 1.2,  mouth: 11,  bounce: 5,   on: true  },
+      { id: "doo",     name: "Doodle", x: 280, y: 575, s: 1.2,  mouth: 14,  bounce: 4,   on: true  },
+      { id: "lala",    name: "Lulu",   x: 455, y: 575, s: 1.2,  mouth: 11,  bounce: 4,   on: false },
+      { id: "clap",    name: "Palma",  x: 625, y: 575, s: 1.2,  mouth: 9,   bounce: 5,   on: false },
+      { id: "marimba", name: "Tinka",  x: 795, y: 575, s: 1.2,  mouth: 9,   bounce: 4,   on: false }
     ];
 
     // ---------------- Monster artwork (SVG, drawn in code) ----------------
@@ -553,13 +506,39 @@
       n.el.setAttribute("fill", NOTE_COLORS[m.id] || "#8a5a2b");
     }
 
+// ---------------- The song: one recorded loop, eight parts ----------------
+    // "Roller Fever" by Loyalty Freak Music (CC0 1.0), via Free Music
+    // Archive — split into parts with Demucs and trimmed to one 8-bar
+    // loop (130 BPM). Every part file is exactly the same length, so
+    // all eight loops start together on one clock and stay together.
+    // Tapping a monster fades its own part in or out at the next bar
+    // line; the song itself never stops. No coins, no breeding, no
+    // feeding, no timers, no rarity, no scores, no unlocks.
+    var FILES = {
+      kick: "audio/bombo.ogg",     // Bombo — the kick-drum band of the drums
+      shaker: "audio/tika.ogg",    // Tika — the hats & shaker band
+      clap: "audio/palma.ogg",     // Palma — the snare & claps band
+      bass: "audio/humbo.ogg",     // Humbo — the bass line
+      doo: "audio/doodle.ogg",     // Doodle — the lead riff layer (the song has no sung line)
+      lala: "audio/lulu.ogg",      // Lulu — the warm chord layer
+      piano: "audio/plinka.ogg",   // Plinka — the piano line
+      marimba: "audio/tinka.ogg"   // Tinka — the bright sparkle layer on top
+    };
+    var LOOP_BARS = 8;
+
     // ---------------- Audio engine ----------------
-    var ctx = null, master = null, noiseBuf = null;
-    var playing = false;
-    var startTime = 0, nextBar = 0, nextBarTime = 0, timer = null;
-    var barSnapshots = [];   // {time, states:{id:bool}} waiting to be shown
-    var noteEvents = {};     // id -> [{t, d}] sounding notes, for mouths/hands
-    var PART_TAG = null;     // tags synthesized nodes with their part (test hook)
+    var ctx = null, master = null;
+    var playing = false, starting = false;
+    var T0 = 0;                // ctx time the loops started — the one clock
+    var loopLen = 0;           // seconds; identical for every part
+    var barLen = 0;            // loopLen / LOOP_BARS
+    var buffers = {};          // id -> AudioBuffer
+    var buffersReady = null;   // Promise, set by ensureCtx
+    var loadState = "idle";    // idle | loading | ready | failed
+    var parts = {};            // id -> {gain, analyser, src, stateNow, target, pendingChange, changes}
+    var timer = null;
+    var levelBuf = new Float32Array(512);
+    var hintEl = document.getElementById("hint");
 
     function ensureCtx() {
       if (ctx) return;
@@ -575,333 +554,172 @@
       comp.release.value = 0.18;
       master.connect(comp);
       comp.connect(ctx.destination);
-      noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
-      var data = noiseBuf.getChannelData(0);
-      for (var i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
-    }
-    function mkOsc(type) {
-      var o = ctx.createOscillator();
-      o.type = type;
-      o.__part = PART_TAG;
-      return o;
-    }
-    function mkGain(v) {
-      var g = ctx.createGain();
-      g.gain.value = v;
-      return g;
-    }
-    function mkFilter(type, freq, q) {
-      var f = ctx.createBiquadFilter();
-      f.type = type;
-      f.frequency.value = freq;
-      f.Q.value = q;
-      return f;
-    }
-    function mkNoise() {
-      var s = ctx.createBufferSource();
-      s.buffer = noiseBuf;
-      s.__part = PART_TAG;
-      return s;
-    }
-    function ev(id, t, d) {
-      (noteEvents[id] || (noteEvents[id] = [])).push({ t: t, d: d });
-    }
-
-    // ---- Humanization: a fixed hash gives every note the same tiny
-    // timing/velocity nudge every loop, so the song grooves like a
-    // band that has rehearsed it instead of wandering randomly. ----
-    function hash(n) {
-      var x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
-      return x - Math.floor(x);
-    }
-    function jit(seed) { return (hash(seed) - 0.5) * 0.012; }
-    function hvel(seed) { return 0.92 + hash(seed * 1.7 + 41) * 0.16; }
-
-    // ---- Individual voices (all synthesized, no samples) ----
-    function kickAt(t, vel) {
-      var o = mkOsc("sine");
-      o.frequency.setValueAtTime(160, t);
-      o.frequency.exponentialRampToValueAtTime(42, t + 0.11);
-      var g = mkGain(0);
-      g.gain.setValueAtTime(0.9 * (vel || 1), t);
-      g.gain.exponentialRampToValueAtTime(0.001, t + 0.26);
-      o.connect(g); g.connect(master);
-      o.start(t); o.stop(t + 0.3);
-      ev("kick", t, 0.16);
-    }
-    function shakeAt(t, vel) {
-      var s = mkNoise();
-      var f = mkFilter("bandpass", 6500, 0.9);
-      var g = mkGain(0);
-      g.gain.setValueAtTime(0.22 * vel, t);
-      g.gain.exponentialRampToValueAtTime(0.001, t + (vel > 0.9 ? 0.09 : 0.055));
-      s.connect(f); f.connect(g); g.connect(master);
-      s.start(t); s.stop(t + 0.12);
-    }
-    function clapAt(t, vel) {
-      var v = vel || 1;
-      var s = mkNoise();
-      var f = mkFilter("bandpass", 1300, 1.4);
-      var g = mkGain(0);
-      g.gain.setValueAtTime(0.5 * v, t);
-      g.gain.exponentialRampToValueAtTime(0.02, t + 0.018);
-      g.gain.setValueAtTime(0.38 * v, t + 0.022);
-      g.gain.exponentialRampToValueAtTime(0.02, t + 0.04);
-      g.gain.setValueAtTime(0.45 * v, t + 0.046);
-      g.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
-      s.connect(f); f.connect(g); g.connect(master);
-      s.start(t); s.stop(t + 0.3);
-      ev("clap", t, 0.14);
-    }
-    function bassAt(t, midi, dur, vel) {
-      var peak = 0.5 * (vel || 1);
-      var o = mkOsc("sine");
-      o.frequency.value = mf(midi);
-      var o2 = mkOsc("triangle");
-      o2.frequency.value = mf(midi);
-      var g2 = mkGain(0.32);
-      // A quiet fifth above the root shimmers inside Humbo's hum.
-      var o3 = mkOsc("triangle");
-      o3.frequency.value = mf(midi + 7);
-      var g3 = mkGain(0.10);
-      var f = mkFilter("lowpass", 500, 0.5);
-      var g = mkGain(0);
-      o.connect(f); o2.connect(g2); g2.connect(f);
-      o3.connect(g3); g3.connect(f);
-      f.connect(g); g.connect(master);
-      g.gain.setValueAtTime(0, t);
-      g.gain.linearRampToValueAtTime(peak, t + 0.04);
-      g.gain.setValueAtTime(peak, t + Math.max(0.05, dur - 0.06));
-      g.gain.linearRampToValueAtTime(0, t + dur);
-      o.start(t); o2.start(t); o3.start(t);
-      o.stop(t + dur + 0.05); o2.stop(t + dur + 0.05); o3.stop(t + dur + 0.05);
-      ev("bass", t, dur);
-    }
-    function voiceAt(t, midi, dur, kind, vel) {
-      var fr = mf(midi);
-      var isDoo = kind === "doo";
-      var o1 = mkOsc("sawtooth");
-      var o2 = mkOsc(isDoo ? "sawtooth" : "triangle");
-      o1.frequency.setValueAtTime(fr * 0.94, t);
-      o1.frequency.linearRampToValueAtTime(fr, t + 0.06);
-      o2.frequency.setValueAtTime(fr * 0.94, t);
-      o2.frequency.linearRampToValueAtTime(fr, t + 0.06);
-      o1.detune.value = -5;
-      o2.detune.value = 7;
-      var lfo = mkOsc("sine");
-      lfo.frequency.value = 5.4;
-      var lfoG = mkGain(0);
-      lfoG.gain.setValueAtTime(0, t);
-      lfoG.gain.linearRampToValueAtTime(6, t + Math.min(0.25, dur * 0.5));
-      lfo.connect(lfoG);
-      lfoG.connect(o1.detune);
-      lfoG.connect(o2.detune);
-      var f = mkFilter("lowpass", isDoo ? 1050 : 2000, 0.7);
-      var g = mkGain(0);
-      var peak = (isDoo ? 0.18 : 0.15) * (vel || 1);
-      o1.connect(f); o2.connect(f); f.connect(g); g.connect(master);
-      var extra = [];
-      if (isDoo) {
-        // Doodle sings with a soft sub voice an octave under him, and
-        // a breath of air noise around the note, like a real "doo".
-        var sub = mkOsc("sine");
-        sub.frequency.setValueAtTime(fr * 0.47, t);
-        sub.frequency.linearRampToValueAtTime(fr / 2, t + 0.06);
-        var subG = mkGain(0.30);
-        sub.connect(subG); subG.connect(f);
-        extra.push(sub);
-        var br = mkNoise();
-        var brF = mkFilter("bandpass", 1000, 0.8);
-        var brG = mkGain(0);
-        brG.gain.setValueAtTime(0, t);
-        brG.gain.linearRampToValueAtTime(0.035, t + 0.05);
-        brG.gain.setValueAtTime(0.035, t + Math.max(0.06, dur - 0.07));
-        brG.gain.linearRampToValueAtTime(0, t + dur);
-        br.connect(brF); brF.connect(brG); brG.connect(master);
-        br.start(t); br.stop(t + dur + 0.05);
-      } else {
-        // Lulu gets a gauzy octave-up shimmer over her "la-la".
-        var shim = mkOsc("sine");
-        shim.frequency.setValueAtTime(fr * 1.88, t);
-        shim.frequency.linearRampToValueAtTime(fr * 2, t + 0.06);
-        var shimG = mkGain(0.10);
-        shim.connect(shimG); shimG.connect(f);
-        extra.push(shim);
-      }
-      g.gain.setValueAtTime(0, t);
-      g.gain.linearRampToValueAtTime(peak, t + 0.05);
-      g.gain.setValueAtTime(peak, t + Math.max(0.06, dur - 0.07));
-      g.gain.linearRampToValueAtTime(0, t + dur);
-      o1.start(t); o2.start(t); lfo.start(t);
-      extra.forEach(function (n) { n.start(t); n.stop(t + dur + 0.05); });
-      o1.stop(t + dur + 0.05); o2.stop(t + dur + 0.05); lfo.stop(t + dur + 0.05);
-      ev(kind, t, dur);
-    }
-    function pianoAt(t, midi, vel) {
-      // Two triangles a few cents apart give Plinka a gentle chorus.
-      var o = mkOsc("triangle");
-      o.frequency.value = mf(midi);
-      o.detune.value = -6;
-      var oc = mkOsc("triangle");
-      oc.frequency.value = mf(midi);
-      oc.detune.value = 6;
-      var gc = mkGain(0.6);
-      var o2 = mkOsc("sine");
-      o2.frequency.value = mf(midi) * 2;
-      var g2 = mkGain(0.20);
-      var f = mkFilter("lowpass", 2600, 0.5);
-      var g = mkGain(0);
-      o.connect(f); oc.connect(gc); gc.connect(f); o2.connect(g2); g2.connect(f);
-      f.connect(g); g.connect(master);
-      g.gain.setValueAtTime(0.22 * (vel || 1), t);
-      g.gain.exponentialRampToValueAtTime(0.001, t + 0.55);
-      o.start(t); oc.start(t); o2.start(t);
-      o.stop(t + 0.6); oc.stop(t + 0.6); o2.stop(t + 0.6);
-      ev("piano", t, 0.3);
-    }
-    function marimbaAt(t, midi, vel) {
-      var v = vel || 1;
-      var o = mkOsc("sine");
-      o.frequency.value = mf(midi);
-      var o2 = mkOsc("sine");
-      o2.frequency.value = mf(midi) * 4;
-      var g2 = mkGain(0.16);
-      var o3 = mkOsc("sine");
-      o3.frequency.value = mf(midi) * 2;
-      var g3 = mkGain(0.08);
-      var g = mkGain(0);
-      o.connect(g); o2.connect(g2); g2.connect(g); o3.connect(g3); g3.connect(g);
-      g.connect(master);
-      g.gain.setValueAtTime(0.26 * v, t);
-      g.gain.exponentialRampToValueAtTime(0.001, t + 0.34);
-      o.start(t); o2.start(t); o3.start(t);
-      o.stop(t + 0.4); o2.stop(t + 0.4); o3.stop(t + 0.4);
-      // The woody knock of Tinka's mallet hitting the bar.
-      var kn = mkNoise();
-      var knF = mkFilter("bandpass", 750, 1.5);
-      var knG = mkGain(0);
-      knG.gain.setValueAtTime(0.14 * v, t);
-      knG.gain.exponentialRampToValueAtTime(0.001, t + 0.045);
-      kn.connect(knF); knF.connect(knG); knG.connect(master);
-      kn.start(t); kn.stop(t + 0.06);
-      ev("marimba", t, 0.3);
-    }
-
-    // ---- Parts: one bar of each monster ----
-    var PARTS = {
-      kick: function (bar, ch, t0) {
-        var steps = [0, 8];
-        if (bar % 4 === 3) steps.push(14);
-        // Drum fill: in the last bar of every second loop Bombo runs
-        // a little staircase into the next loop.
-        if (bar % 8 === 7) steps = steps.concat([12, 13, 15]);
-        steps.forEach(function (s) {
-          var seed = bar * 131 + s * 17 + 3;
-          kickAt(t0 + s * STEP + jit(seed), hvel(seed));
-        });
-      },
-      shaker: function (bar, ch, t0) {
-        for (var s = 0; s < 16; s++) {
-          var seed = bar * 149 + s * 13 + 5;
-          var vel = (s % 4 === 0 ? 1 : (s % 2 === 0 ? 0.55 : 0.3)) * hvel(seed);
-          // Tika answers Bombo's fill with two bright accents.
-          if (bar % 8 === 7 && (s === 13 || s === 15)) vel = 1.05;
-          shakeAt(t0 + s * STEP + jit(seed), vel);
-          if (s % 4 === 0) ev("shaker", t0 + s * STEP, 0.1);
-        }
-      },
-      clap: function (bar, ch, t0) {
-        [4, 12].forEach(function (s) {
-          var seed = bar * 137 + s * 17 + 11;
-          clapAt(t0 + s * STEP + jit(seed), hvel(seed));
-        });
-      },
-      bass: function (bar, ch, t0) {
-        var seed = bar * 139 + 7;
-        bassAt(t0 + jit(seed), ch.root, 7 * STEP * 0.95, hvel(seed));
-        bassAt(t0 + 8 * STEP + jit(seed + 1), ch.root, 3 * STEP * 0.95, hvel(seed + 1));
-        bassAt(t0 + 12 * STEP + jit(seed + 2), ch.root + 7, 3 * STEP * 0.95, hvel(seed + 2));
-      },
-      doo: function (bar, ch, t0) {
-        var ph = (Math.floor(bar / 4) % 2 === 0) ? DOO : DOO_B;
-        ph[bar % 4].forEach(function (n) {
-          var seed = bar * 151 + n[0] * 19 + 13;
-          var t = t0 + n[0] * STEP + jit(seed);
-          voiceAt(t, n[1], n[2] * STEP * 0.92, "doo", hvel(seed));
-          spawnNote(byId.doo, t);
-        });
-      },
-      lala: function (bar, ch, t0) {
-        var ph = (Math.floor(bar / 4) % 2 === 0) ? LALA : LALA_B;
-        ph[bar % 4].forEach(function (n) {
-          var seed = bar * 157 + n[0] * 19 + 17;
-          var t = t0 + n[0] * STEP + jit(seed);
-          voiceAt(t, n[1], n[2] * STEP * 0.92, "lala", hvel(seed));
-          spawnNote(byId.lala, t);
-        });
-      },
-      piano: function (bar, ch, t0) {
-        for (var i = 0; i < PIANO_STEPS.length; i++) {
-          var seed = bar * 163 + PIANO_STEPS[i] * 13 + 19;
-          var t = t0 + PIANO_STEPS[i] * STEP + jit(seed);
-          pianoAt(t, ch.arp[PIANO_IDX[i]], hvel(seed));
-          spawnNote(byId.piano, t);
-        }
-      },
-      marimba: function (bar, ch, t0) {
-        MARIMBA[bar % 4].forEach(function (n) {
-          var seed = bar * 167 + n[0] * 19 + 23;
-          var t = t0 + n[0] * STEP + jit(seed);
-          marimbaAt(t, n[1], hvel(seed));
-          spawnNote(byId.marimba, t);
-        });
-      }
-    };
-
-    function scheduleBar(bar, t0) {
-      var ch = CHORDS[bar % 4];
-      var states = {};
       MONSTERS.forEach(function (m) {
-        states[m.id] = m.want;
-        if (m.want) {
-          PART_TAG = m.id;
-          PARTS[m.id](bar, ch, t0);
-        }
+        var g = ctx.createGain();
+        g.gain.value = 0;
+        var an = ctx.createAnalyser();
+        an.fftSize = 512;
+        an.smoothingTimeConstant = 0.55;
+        g.connect(an);
+        an.connect(master);
+        parts[m.id] = {
+          gain: g, analyser: an, src: null,
+          stateNow: false, target: false, pendingChange: null, changes: []
+        };
+        m.level = 0;
       });
-      PART_TAG = null;
-      barSnapshots.push({ time: t0, states: states });
+      loadState = "loading";
+      buffersReady = Promise.all(MONSTERS.map(function (m) {
+        return fetch(FILES[m.id])
+          .then(function (r) {
+            if (!r.ok) throw new Error("song file missing: " + FILES[m.id]);
+            return r.arrayBuffer();
+          })
+          .then(function (ab) { return ctx.decodeAudioData(ab); })
+          .then(function (buf) { buffers[m.id] = buf; });
+      })).then(function () {
+        // One shared loop length: the shortest decoded part. Every
+        // source loops at exactly this length, so the parts can never
+        // drift apart, whatever padding a decoder added.
+        loopLen = Math.min.apply(null, MONSTERS.map(function (m) {
+          return buffers[m.id].duration;
+        }));
+        barLen = loopLen / LOOP_BARS;
+        loadState = "ready";
+      });
+      buffersReady.catch(function () { loadState = "failed"; });
+    }
+
+    // The startup fix: never start the loops against a frozen clock.
+    // play() waits until the context is CONFIRMED running — resume()
+    // asked for, statechange listened for, state re-checked — and only
+    // then are the sources started. If the context will not run, the
+    // page stays silent-but-honest instead of parking notes at time 0.
+    function ensureRunning() {
+      return new Promise(function (resolve) {
+        if (ctx.state === "running") { resolve(true); return; }
+        var done = false;
+        function finish(ok) {
+          if (done) return;
+          done = true;
+          if (ctx.removeEventListener) ctx.removeEventListener("statechange", probe);
+          clearInterval(iv);
+          clearTimeout(to);
+          resolve(ok);
+        }
+        function probe() { if (ctx.state === "running") finish(true); }
+        if (ctx.addEventListener) ctx.addEventListener("statechange", probe);
+        var iv = setInterval(probe, 60);
+        var to = setTimeout(function () { finish(ctx.state === "running"); }, 2500);
+        var p = null;
+        try { p = ctx.resume(); } catch (e) { /* older engines */ }
+        if (p && p.catch) p.catch(function () {});
+        probe();
+      });
+    }
+
+    function nextBarAfter(t) {
+      var k = Math.ceil((t - T0) / barLen - 1e-9);
+      if (k < 0) k = 0;
+      return T0 + k * barLen;
+    }
+
+    // Fold any scheduled change whose time has passed into stateNow.
+    function settlePart(m) {
+      var p = parts[m.id];
+      if (!p || !ctx) return;
+      var now = ctx.currentTime;
+      while (p.changes.length && p.changes[0].t <= now) {
+        p.stateNow = p.changes.shift().on;
+      }
+      if (p.pendingChange && p.pendingChange.t <= now) p.pendingChange = null;
+      m.sounding = p.stateNow;
+      m.pending = playing && m.want !== p.stateNow;
+    }
+
+    function cancelChange(m) {
+      var p = parts[m.id];
+      var pc = p.pendingChange;
+      if (!pc) return;
+      var g = p.gain.gain;
+      g.cancelScheduledValues(pc.t);
+      g.setValueAtTime(p.stateNow ? 1 : 0, pc.t);
+      p.changes = p.changes.filter(function (c) { return c !== pc; });
+      p.pendingChange = null;
+      p.target = p.stateNow;
+    }
+
+    // Bring one part's scheduled future in line with its monster's
+    // intent: fade at the next bar line, never mid-bar, never a click
+    // (a 30 ms ramp across the boundary).
+    function syncPart(m) {
+      if (!playing || !ctx || ctx.state !== "running") return;
+      var p = parts[m.id];
+      if (!p) return;
+      settlePart(m);
+      if (m.want === p.target) {
+        if (p.pendingChange && m.want === p.stateNow) cancelChange(m);
+        return;
+      }
+      if (p.pendingChange) cancelChange(m);
+      var bt = nextBarAfter(ctx.currentTime + 0.03);
+      var g = p.gain.gain;
+      g.setValueAtTime(p.target ? 1 : 0, bt);
+      g.linearRampToValueAtTime(m.want ? 1 : 0, bt + 0.03);
+      p.pendingChange = { t: bt, on: m.want };
+      p.changes.push(p.pendingChange);
+      p.target = m.want;
     }
 
     function tick() {
-      if (!playing) return;
-      while (nextBarTime < ctx.currentTime + 0.14) {
-        scheduleBar(nextBar, nextBarTime);
-        nextBar++;
-        nextBarTime += BAR;
-      }
-      // Prune anything the animation loop can no longer need.
-      var horizon = ctx.currentTime - 1;
-      while (barSnapshots.length && barSnapshots[0].time < horizon) barSnapshots.shift();
-      for (var id in noteEvents) {
-        noteEvents[id] = noteEvents[id].filter(function (e) { return e.t + e.d > horizon; });
-      }
+      if (!playing || !ctx || ctx.state !== "running") return;
+      MONSTERS.forEach(syncPart);
     }
 
     // ---------------- Transport ----------------
     var playBtn = document.getElementById("playBtn");
     function play() {
+      if (playing || starting) return;
+      starting = true;
       ensureCtx();
-      if (ctx.state === "suspended") ctx.resume();
+      Promise.resolve(buffersReady)
+        .then(function () { return ensureRunning(); })
+        .then(function (ok) {
+          starting = false;
+          if (!ok || ctx.state !== "running") return; // stays stopped; next tap retries
+          if (loadState !== "ready") {
+            hintEl.textContent = "The song could not load — its files are missing from the page.";
+            return;
+          }
+          startLoops();
+        })
+        .catch(function () { starting = false; });
+    }
+    function startLoops() {
       master.gain.cancelScheduledValues(ctx.currentTime);
       master.gain.setValueAtTime(0.9, ctx.currentTime);
+      T0 = ctx.currentTime + 0.08;
+      MONSTERS.forEach(function (m) {
+        var p = parts[m.id];
+        var src = ctx.createBufferSource();
+        src.buffer = buffers[m.id];
+        src.loop = true;
+        src.loopStart = 0;
+        src.loopEnd = loopLen;
+        src.connect(p.gain);
+        p.gain.gain.cancelScheduledValues(ctx.currentTime);
+        p.gain.gain.setValueAtTime(m.want ? 1 : 0, T0);
+        p.src = src;
+        p.stateNow = m.want;
+        p.target = m.want;
+        p.pendingChange = null;
+        p.changes = [{ t: T0, on: m.want }];
+        m.sounding = m.want;
+        m.pending = false;
+        src.start(T0);
+      });
       playing = true;
-      startTime = ctx.currentTime + 0.08;
-      nextBar = 0;
-      nextBarTime = startTime;
-      barSnapshots.length = 0;
-      noteEvents = {};
-      MONSTERS.forEach(function (m) { m.sounding = false; m.pending = false; });
-      timer = setInterval(tick, 25);
+      timer = setInterval(tick, 40);
       tick();
       playBtn.textContent = "⏹ Stop the song";
     }
@@ -915,13 +733,28 @@
       master.gain.setValueAtTime(master.gain.value, now);
       master.gain.linearRampToValueAtTime(0.0001, now + 0.22);
       var c = ctx;
-      setTimeout(function () { if (!playing && c.state === "running") c.suspend(); }, 260);
-      barSnapshots.length = 0;
-      noteEvents = {};
+      var srcs = MONSTERS.map(function (m) { return parts[m.id].src; });
+      setTimeout(function () {
+        srcs.forEach(function (s) {
+          if (!s) return;
+          try { s.stop(); } catch (e) {}
+          try { s.disconnect(); } catch (e) {}
+        });
+        if (!playing && c.state === "running") c.suspend();
+      }, 260);
       notePool.forEach(function (n) { n.t0 = -1; n.el.setAttribute("opacity", "0"); });
       MONSTERS.forEach(function (m) {
+        var p = parts[m.id];
+        if (p) {
+          p.src = null;
+          p.stateNow = false;
+          p.target = m.want;
+          p.pendingChange = null;
+          p.changes = [];
+        }
         m.sounding = false;
         m.pending = false;
+        m.level = 0;
         m.glowEl.setAttribute("opacity", "0");
         m.bounceEl.removeAttribute("transform");
         m.mouthEl.setAttribute("ry", m.mouthMin);
@@ -942,11 +775,13 @@
       // the voice waits for the bar line (that is what keeps the song
       // musical); the picture and the intent never disagree.
       applyVisual(m);
-      m.pending = playing && m.want !== m.sounding;
       if (!playing) {
         // First tap also starts the island singing (creates the
         // AudioContext inside this user gesture, as browsers require).
         play();
+      } else {
+        syncPart(m);
+        m.pending = m.want !== m.sounding;
       }
     }
 
@@ -959,32 +794,8 @@
     }
 
     // ---------------- Animation (driven by the audio clock) ----------------
-    function mouthOpen(id, now) {
-      var list = noteEvents[id];
-      if (!list) return 0;
-      var open = 0;
-      for (var i = 0; i < list.length; i++) {
-        var e = list[i];
-        if (now >= e.t && now <= e.t + e.d) {
-          var a = Math.min(1, (now - e.t) / 0.03);
-          var r = Math.min(1, (e.t + e.d - now) / 0.05);
-          open = Math.max(open, Math.min(a, r));
-        }
-      }
-      return open;
-    }
-    function pulse(id, now, tau) {
-      var list = noteEvents[id];
-      if (!list) return 0;
-      var p = 0;
-      for (var i = 0; i < list.length; i++) {
-        var dt = now - list[i].t;
-        if (dt >= 0 && dt < 0.3) p = Math.max(p, Math.exp(-dt * tau));
-      }
-      return p;
-    }
-
     var shimmerEls = Array.prototype.slice.call(document.querySelectorAll(".shimmer"));
+    var lastBeatInt = -1;
 
     function frame() {
       requestAnimationFrame(frame);
@@ -997,57 +808,78 @@
       }
 
       var now = (ctx && playing) ? ctx.currentTime : -1;
+      var beatFloat = 0, spb = 0;
+      if (now >= 0 && barLen > 0) {
+        spb = barLen / 4;
+        beatFloat = (now - T0) / spb;
+        MONSTERS.forEach(settlePart);
+      }
+
+      // Live level of every part, read after its gain — a hushed
+      // monster reads silent, a singing one bounces its mouth.
+      MONSTERS.forEach(function (m) {
+        var p = parts[m.id];
+        if (now >= 0 && p && p.analyser) {
+          p.analyser.getFloatTimeDomainData(levelBuf);
+          var sum = 0;
+          for (var i = 0; i < levelBuf.length; i++) sum += levelBuf[i] * levelBuf[i];
+          var rms = Math.sqrt(sum / levelBuf.length);
+          m.level = Math.max(rms, (m.level || 0) * 0.80);
+        } else {
+          m.level = (m.level || 0) * 0.9;
+        }
+      });
+
+      // Singers and players puff a note out on the beat while their
+      // part is actually sounding.
       if (now >= 0) {
-        // A bar snapshot landing means the voices for that bar are now
-        // sounding; pending taps settle at exactly this moment.
-        while (barSnapshots.length && barSnapshots[0].time <= now) {
-          var snap = barSnapshots.shift();
-          MONSTERS.forEach(function (m) {
-            m.sounding = !!snap.states[m.id];
-            m.pending = m.want !== m.sounding;
+        var bi = Math.floor(beatFloat);
+        if (bi !== lastBeatInt) {
+          lastBeatInt = bi;
+          if (bi >= 0) MONSTERS.forEach(function (m) {
+            if (NOTE_COLORS[m.id] && m.sounding && m.level > 0.045) spawnNote(m, now);
           });
         }
       }
-      var beatFloat = now >= 0 ? (now - startTime) / SPB : 0;
 
       MONSTERS.forEach(function (m) {
         // Gold pulse while this monster's change waits for the bar line.
         m.glowEl.setAttribute("opacity", m.pending
           ? (0.45 + 0.3 * Math.sin(wall * 7 + m.phase * 3)).toFixed(2) : "0");
 
-        var parts = [];
+        var parts2 = [];
         if (now >= 0 && m.sounding) {
           // Full dance, locked to the audio clock.
           var bounce = Math.abs(Math.sin(beatFloat * Math.PI));
-          var y = -bounce * m.bounce;
+          var y = -bounce * m.bounce * (0.75 + Math.min(0.5, (m.level || 0) * 1.6));
           var sway = Math.sin(beatFloat * Math.PI / 2) * 1.2;
-          if (m.id === "shaker") sway += Math.sin((now - startTime) / STEP * Math.PI) * 1.3;
-          parts.push("translate(0 " + y.toFixed(1) + ") rotate(" + sway.toFixed(2) + ")");
+          if (m.id === "shaker") sway += Math.sin(beatFloat * Math.PI * 2) * 1.3;
+          parts2.push("translate(0 " + y.toFixed(1) + ") rotate(" + sway.toFixed(2) + ")");
         } else if (m.want) {
           // Awake but not (yet) singing: a gentle idle sway keeps the
           // stage alive before the music starts and while a woken
           // monster waits for its entrance.
           var iy = Math.sin(wall * 1.4 + m.phase) * 1.1;
           var ir = Math.sin(wall * 0.9 + m.phase) * 1.1;
-          parts.push("translate(0 " + iy.toFixed(1) + ") rotate(" + ir.toFixed(2) + ")");
+          parts2.push("translate(0 " + iy.toFixed(1) + ") rotate(" + ir.toFixed(2) + ")");
         }
         // Every accepted tap gets a squash-and-stretch answer.
         var tk = (wall - m.tapStart) / 0.28;
         if (tk >= 0 && tk < 1) {
           var sq = Math.sin(tk * Math.PI);
-          parts.push("scale(" + (1 + 0.13 * sq).toFixed(3) + " " + (1 - 0.16 * sq).toFixed(3) + ")");
+          parts2.push("scale(" + (1 + 0.13 * sq).toFixed(3) + " " + (1 - 0.16 * sq).toFixed(3) + ")");
         }
-        if (parts.length) m.bounceEl.setAttribute("transform", parts.join(" "));
+        if (parts2.length) m.bounceEl.setAttribute("transform", parts2.join(" "));
         else m.bounceEl.removeAttribute("transform");
 
         if (now >= 0) {
-          var open = mouthOpen(m.id, now);
+          var open = Math.min(1, (m.level || 0) * 3.2);
           m.mouthEl.setAttribute("ry",
             (m.mouthMin + (m.mouth - m.mouthMin) * open).toFixed(1));
           if (m.handL && m.handR) {
-            var p = pulse("clap", now, 16) * 15;
-            m.handL.setAttribute("transform", "translate(" + p.toFixed(1) + " 0)");
-            m.handR.setAttribute("transform", "translate(" + (-p).toFixed(1) + " 0)");
+            var p2 = Math.min(1, (byId.clap.level || 0) * 3) * 15;
+            m.handL.setAttribute("transform", "translate(" + p2.toFixed(1) + " 0)");
+            m.handR.setAttribute("transform", "translate(" + (-p2).toFixed(1) + " 0)");
           }
         }
       });
@@ -1073,7 +905,22 @@
       play: play,
       stop: stop,
       isPlaying: function () { return playing; },
-      context: function () { return ctx; }
+      context: function () { return ctx; },
+      loadState: function () { return loadState; },
+      loop: function () {
+        return { len: loopLen, bar: barLen, bars: LOOP_BARS, t0: T0 };
+      },
+      partState: function (id) {
+        var p = parts[id];
+        if (!p) return null;
+        return {
+          want: byId[id].want,
+          sounding: byId[id].sounding,
+          target: p.target,
+          gain: p.gain.gain.value,
+          duration: buffers[id] ? buffers[id].duration : 0
+        };
+      }
     };
   })();
 </script>
