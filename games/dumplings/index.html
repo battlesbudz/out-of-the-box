@@ -791,8 +791,8 @@
     }
 
     // Global stretch springs, one per axis. Dough rules: the driven axis
-    // never goes below 0.72 (round 8: 0.55 rendered as a pancake on
-    // screen whatever the world-space floors said) and never past 2.2 tall / 1.9
+    // never goes below 0.85 (round 9: 0.72 STILL rendered as a disc in
+    // the real-render check — see dragTargets) and never past 2.2 tall / 1.9
     // sideways (no thin blades); the cross axes squash back only
     // partway, so the body always keeps its thickness. Slow, heavy
     // springs: stiffness 55, damping 11.5 — a soft settle with the
@@ -910,9 +910,9 @@
       // squash has already taken, the dent + downward pull together may
       // only take what is left above the floor.
       var sy = Math.max(squash.sy.v, 0.05);
-      // the 0.70 here is the round-8 height floor the local terms
-      // must respect (feel floor 0.72, enforcer floor 0.70)
-      var allowed = sy < 1 ? def.restH * Math.max(0, 1 - 0.70 / sy) : Infinity;
+      // the 0.82 here is the round-9 height floor the local terms
+      // must respect (feel floor 0.85, enforcer floor 0.82)
+      var allowed = sy < 1 ? def.restH * Math.max(0, 1 - 0.82 / sy) : Infinity;
       var worstLocal = dentDepth + Math.max(0, -press.pull.y);
       var localScale = worstLocal > allowed ? allowed / Math.max(worstLocal, 1e-6) : 1;
       var dentEff = dentDepth * localScale;
@@ -957,13 +957,18 @@
     // face landmarks, and if any floor is breached, rescale the
     // deformed vertices about the dumpling's base centre and measure
     // again (up to 3 passes) until the floors hold:
-    //   height >= 0.70x rest under any drag (round 8: raised from
-    //   0.55 — on screen the 0.55 shape is a flat disc whose face is
-    //   a thin strip, whatever the extents said; the round-8 check
-    //   asserts the SCREEN-space result, feature spacing >= 0.62x);
+    //   height >= 0.82x rest under any drag (round 9: raised from
+    //   0.70 — the round-9 REAL-RENDER check (headless Chromium,
+    //   pixel-measured) showed the 0.72 shape as a wide flat disc,
+    //   silhouette aspect 2.04, the painted face confined to the
+    //   bottom rim under a dome that fills ~3/4 of the silhouette,
+    //   while every world/screen geometry proxy read "fine");
+    //   under a mostly-DOWNWARD drag: world width <= 1.22x rest
+    //   (round 9: the aspect cap — height alone never stopped the
+    //   disc, because the bulge grew as the height fell);
     //   under a mostly-sideways drag: height >= 0.70x, thickness
     //   (z) >= 0.75x rest;
-    //   eye–mouth spacing >= 0.65x rest (the check asserts 0.60x,
+    //   eye–mouth spacing >= 0.78x rest (the check asserts 0.72x,
     //   the enforcer aims a little higher so it lands above).
     // Because the correction is applied to the final vertices and
     // re-measured in world space, no drag distance, hold time, drift
@@ -997,7 +1002,7 @@
       var pos = d.body.geometry.attributes.position;
       var uv = d.body.geometry.attributes.uv;
       var v = new THREE.Vector3();
-      var minY = 1e9, maxY = -1e9, minZ = 1e9, maxZ = -1e9;
+      var minY = 1e9, maxY = -1e9, minZ = 1e9, maxZ = -1e9, minX = 1e9, maxX = -1e9;
       var eS = 0, eN = 0, mS = 0, mN = 0;
       for (var i = 0; i < pos.count; i++) {
         v.fromBufferAttribute(pos, i).applyMatrix4(d.body.matrixWorld);
@@ -1005,6 +1010,8 @@
         if (v.y > maxY) maxY = v.y;
         if (v.z < minZ) minZ = v.z;
         if (v.z > maxZ) maxZ = v.z;
+        if (v.x < minX) minX = v.x;
+        if (v.x > maxX) maxX = v.x;
         var uu = uv.getX(i), vv = uv.getY(i);
         if (Math.abs(uu - 0.25) < 0.055) {
           if (Math.abs(vv - 0.508) < 0.028) { eS += v.y; eN++; }
@@ -1013,7 +1020,7 @@
       }
       var h = maxY - minY;
       return {
-        h: h, d: maxZ - minZ,
+        h: h, w: maxX - minX, d: maxZ - minZ,
         eyeMouth: (eN && mN) ? (eS / eN - mS / mN) : 0,
         mouthFrac: (mN && h > 0) ? ((mS / mN) - minY) / h : 0
       };
@@ -1199,9 +1206,14 @@
       if (!en) return;
       var side = !!(press.down && press.sideways);
       var down7 = !!(press.down && press.downward);
-      var hFloor = en.restH * 0.70;
+      var hFloor = en.restH * 0.82;
       var dFloor = side ? en.restD * 0.75 : 0;
-      var emFloor = en.restEyeMouth * 0.65;
+      var emFloor = en.restEyeMouth * 0.78;
+      // Round 9: the aspect cap. Under a mostly-downward drag the
+      // world width may not exceed 1.22x rest — the disc came from
+      // height falling WHILE width grew, and the height floor alone
+      // (three rounds of it) never touched the width.
+      var wCap = down7 ? en.restW * 1.22 : 0;
       var thFloor = side ? en.restThick * 0.78 : 0;
       var pcaFloor = side ? en.restPcaThick * 0.78 : 0;
       var pos = d.body.geometry.attributes.position;
@@ -1210,16 +1222,18 @@
         var m = measureBodyWorld(d);
         en.lastH = m.h; en.lastD = m.d;
         en.lastEyeMouth = m.eyeMouth; en.lastMouthFrac = m.mouthFrac;
-        var fy = 1, fz = 1;
+        var fy = 1, fz = 1, fx = 1;
         if (m.h < hFloor) fy = hFloor / m.h;
         if (m.eyeMouth > 0 && m.eyeMouth < emFloor) {
           fy = Math.max(fy, emFloor / m.eyeMouth);
         }
         if (dFloor && m.d < dFloor) fz = dFloor / m.d;
+        if (wCap && m.w > wCap) fx = wCap / m.w;
         var fixed = false;
-        if (fy !== 1 || fz !== 1) {
+        if (fy !== 1 || fz !== 1 || fx !== 1) {
           for (var i = 0; i < pos.count; i++) {
             var ix = i * 3;
+            arr[ix] = en.baseX + (arr[ix] - en.baseX) * fx;
             arr[ix + 1] = en.baseY + (arr[ix + 1] - en.baseY) * fy;
             arr[ix + 2] = en.baseZ + (arr[ix + 2] - en.baseZ) * fz;
           }
@@ -1509,11 +1523,13 @@
       if (lPn.dot(lOut) < 0) lPn.multiplyScalar(-1);
       d.enforce = {
         restH: PLAY_SCALE * (ebb.max.y - ebb.min.y),
+        restW: PLAY_SCALE * (ebb.max.x - ebb.min.x),
         restD: PLAY_SCALE * (ebb.max.z - ebb.min.z),
         restEyeMouth: PLAY_SCALE * ((eN && mN) ? (eS / eN - mS / mN) : 0.2),
         restThick: PLAY_SCALE * lCal.w,
         restPcaThick: PLAY_SCALE * lPca.w,
         restPatchN: lPn,
+        baseX: (ebb.min.x + ebb.max.x) / 2,
         baseY: ebb.min.y,
         baseZ: (ebb.min.z + ebb.max.z) / 2,
         exY: 1, exZ: 1, lastH: 0, lastD: 0, lastEyeMouth: 0, lastMouthFrac: 0,
@@ -1665,8 +1681,8 @@
 
     // Drag targets, dough rules: drag in any direction stretches the
     // dumpling that way. Down (or holding a press still) flattens — but
-    // never past 0.72 (round 8: the old 0.55 floor WAS the pancake —
-    // see dragTargets), and any extra goes into side bulge instead. Up
+    // never past 0.85 (round 9: 0.55 was the pancake, 0.72 was still a
+    // disc in the real render — see dragTargets), and any extra goes into side bulge instead. Up
     // ALWAYS stretches tall (holding never fights an upward pull).
     // Sideways caps at 1.9 (round 3's 2.2 smeared the face into slits);
     // the rest of a sideways drag goes into lean and whole-body shift,
@@ -1707,13 +1723,29 @@
       // biggest region on screen. The floor itself was the defect.
       // At 0.72 the screen-space feature spacing tracks ~0.72x and
       // the squash still reads clearly (28% shorter, ~20% wider).
-      var rawY = clamp(1 + stretchUp - flatten, 0.72, 2.2);
+      // Round 9: 0.72 was STILL a disc in the real render. The
+      // round-9 check renders the page in headless Chromium and
+      // measures PIXELS: at sy 0.72 / sx 1.20 the held silhouette is
+      // aspect 2.04, the pleated dome fills ~73% of its height, and
+      // the painted face sits in the bottom quarter — a disc with
+      // the face as a bottom strip, while the projected-geometry
+      // proxies (silhouette 2.02, face-window height 0.79x) read
+      // the same numbers and called it fine. What makes it read as
+      // a disc is the RENDERED aspect plus where the face lands,
+      // so the floor rises to 0.85 AND a downward drag's width is
+      // capped at 1.15: held aspect lands ~1.6-1.7, the face keeps
+      // the front, and the squash still reads (15% shorter, ~10%
+      // wider, plus the dent). The enforcer's width cap (1.22x
+      // world) backstops diagonal down-drags whose dx drift would
+      // otherwise sneak width past this cap via stretchX.
+      var rawY = clamp(1 + stretchUp - flatten, 0.85, 2.2);
       var rawX = 1 + stretchX;
       if (rawY < 1) rawX += (1 - rawY) * 0.7;       // pressed flat → bulge wide
       if (rawY > 1.05) rawX *= clamp(Math.pow(rawY, -0.22), 0.62, 1); // tall → a little thinner
       if (rawX > 1.05 && rawY >= 1) rawY *= clamp(Math.pow(rawX, -0.15), 0.7, 1);
       rawX = clamp(rawX, 0.6, 1.9);
-      rawY = clamp(rawY, 0.72, 2.2);
+      if (press.downward) rawX = Math.min(rawX, 1.15);
+      rawY = clamp(rawY, 0.85, 2.2);
       squash.sx.target = rawX;
       squash.sy.target = rawY;
       squash.sz.target = clamp(Math.pow(rawX * rawY, -0.32), 0.78, 1.5);
@@ -1912,7 +1944,7 @@
     // A small handle so the page can be checked from outside: did the
     // scene build, how many dumplings are on the shelf, what mode are we in.
     window.DumplingScene = {
-      version: "bao-8",
+      version: "bao-9",
       THREE: THREE,
       scene: scene,
       camera: camera,
