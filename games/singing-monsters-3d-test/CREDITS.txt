@@ -1,0 +1,14 @@
+Humbo in 3D — test page credits
+
+Three.js r160 (MIT License), vendored locally in vendor/:
+https://threejs.org/ — © Three.js contributors.
+OrbitControls from the Three.js examples (MIT), vendored in
+vendor/addons/controls/.
+
+Humbo's model, the double bass, stage, animation and page code are
+original to Out of the Box, built procedurally in code for this test.
+
+The music is Humbo's own part from the Singing Monsters page: "Roller
+Fever" by Loyalty Freak Music, CC0 1.0 Universal, via Free Music
+Archive; split into instrument parts with Demucs (open source). His
+loop is the same audio file the shipped game plays.
