@@ -226,7 +226,7 @@ class FirebaseSession {
 			var script = document.createElement("script");
 			script.addEventListener("load", () => {
 				const config = {
-					apiKey: "AIzaSyBgau8Vu9ZE8u_j0rp-Lc044gYTX5O3X9k",
+					apiKey: "",
 					authDomain: "jspaint.firebaseapp.com",
 					databaseURL: "https://jspaint.firebaseio.com",
 					projectId: "firebase-jspaint",
