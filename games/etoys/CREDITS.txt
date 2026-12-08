@@ -1,0 +1,3 @@
+etoys — extracted from Sugarizer (Etoys.activity) and kept as a standalone activity.
+Licence: MIT (see the licence file in this folder). Non-English UI locales removed; English kept.
+Source: Sugarizer, https://github.com/llaske/sugarizer

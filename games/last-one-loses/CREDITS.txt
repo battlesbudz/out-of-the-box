@@ -1,0 +1,3 @@
+last-one-loses — extracted from Sugarizer (LastOneLoses.activity) and kept as a standalone activity.
+Licence: Apache-2.0 (see the licence file in this folder).
+Source: Sugarizer, https://github.com/llaske/sugarizer

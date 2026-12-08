@@ -1,0 +1,3 @@
+scratch — extracted from Sugarizer (Scratch.activity) and kept as a standalone activity.
+Licence: BSD-3-Clause (see the licence file in this folder).
+Source: Sugarizer, https://github.com/llaske/sugarizer

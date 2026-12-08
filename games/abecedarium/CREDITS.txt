@@ -1,0 +1,3 @@
+abecedarium — extracted from Sugarizer (Abecedarium.activity) and kept as a standalone activity.
+Licence: Apache-2.0 (see the licence file in this folder). French and Spanish audio removed; English audio kept.
+Source: Sugarizer, https://github.com/llaske/sugarizer

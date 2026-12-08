@@ -1,0 +1,6 @@
+xmas-lights — extracted from Sugarizer (XmasLights.activity) and kept as a standalone activity.
+Licence: Apache-2.0 (see the licence file in this folder).
+Source: Sugarizer, https://github.com/llaske/sugarizer
+Standalone fix: its icon list now comes from activities.json in this folder
+(the 24 extracted activities), and four shell icons it used were copied
+into icons/ so the folder is fully self-contained.

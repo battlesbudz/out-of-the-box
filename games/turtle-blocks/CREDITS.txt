@@ -1,0 +1,3 @@
+turtle-blocks — extracted from Sugarizer (TurtleBlocksJS.activity) and kept as a standalone activity.
+Licence: AGPLv3 (see the licence file in this folder). AGPLv3: full source is in this folder; see COPYING.
+Source: Sugarizer, https://github.com/llaske/sugarizer
