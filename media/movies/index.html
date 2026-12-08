@@ -135,15 +135,55 @@
   .pbtn:active { transform: scale(.94); }
   #back-btn { width: 64px; height: 64px; font-size: 30px; }
   #big-play {
-    position: absolute;
-    left: 50%;
-    bottom: 34px;
-    transform: translateX(-50%);
     width: 96px;
     height: 96px;
     font-size: 44px;
   }
-  #big-play:active { transform: translateX(-50%) scale(.94); }
+
+  /* --- the control dock: scrub bar + transport buttons ---------- */
+  #controls {
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    padding: 26px 16px 14px;
+    background: linear-gradient(transparent, rgba(0,0,0,.75));
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .seek-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .time {
+    color: #fff;
+    font-size: 19px;
+    font-weight: 700;
+    min-width: 62px;
+    text-shadow: 0 2px 6px rgba(0,0,0,.8);
+  }
+  .time.end { text-align: right; }
+  #seek {
+    flex: 1;
+    height: 44px;
+    accent-color: #ffb340;
+    cursor: pointer;
+    margin: 0;
+  }
+  .btn-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+  }
+  .ctl-btn {
+    width: 68px;
+    height: 68px;
+    font-size: 26px;
+    flex-direction: column;
+    line-height: 1.05;
+  }
+  .ctl-btn .cap { font-size: 13px; font-weight: 800; }
 </style>
 </head>
 <body>
@@ -170,7 +210,20 @@
     <button class="pbtn" id="back-btn" aria-label="Back to movies">⬅️</button>
     <div class="now" id="now-title"></div>
   </div>
-  <button class="pbtn" id="big-play" aria-label="Play or pause">⏸️</button>
+  <div id="controls">
+    <div class="seek-row">
+      <div class="time" id="time-now">0:00</div>
+      <input type="range" id="seek" min="0" max="0" step="0.1" value="0" aria-label="Move to a different part of the movie">
+      <div class="time end" id="time-total">0:00</div>
+    </div>
+    <div class="btn-row">
+      <button class="pbtn ctl-btn" id="restart-btn" aria-label="Start the movie over">⏮️</button>
+      <button class="pbtn ctl-btn" id="skip-back" aria-label="Back 10 seconds">⏪<span class="cap">10</span></button>
+      <button class="pbtn" id="big-play" aria-label="Play or pause">⏸️</button>
+      <button class="pbtn ctl-btn" id="skip-fwd" aria-label="Forward 10 seconds">⏩<span class="cap">10</span></button>
+      <button class="pbtn ctl-btn" id="fs-btn" aria-label="Full screen">⛶</button>
+    </div>
+  </div>
 </div>
 
 <script src="../../assets/homebar.js"></script>
@@ -186,6 +239,14 @@
   var pvideo = document.getElementById("player-video");
   var bigPlay = document.getElementById("big-play");
   var nowTitle = document.getElementById("now-title");
+  var seek = document.getElementById("seek");
+  var timeNow = document.getElementById("time-now");
+  var timeTotal = document.getElementById("time-total");
+  var restartBtn = document.getElementById("restart-btn");
+  var skipBackBtn = document.getElementById("skip-back");
+  var skipFwdBtn = document.getElementById("skip-fwd");
+  var fsBtn = document.getElementById("fs-btn");
+  var scrubbing = false;
   var movies = [];
 
   function resolve(path) { return new URL(path, rootUrl).href; }
@@ -262,6 +323,11 @@
     nowTitle.textContent = entry.title;
     player.classList.add("open");
     bigPlay.textContent = "⏸️";
+    scrubbing = false;
+    seek.value = 0;
+    seek.max = 0;
+    timeNow.textContent = "0:00";
+    timeTotal.textContent = "0:00";
     tryPlay();
   }
   function closePlayer() {
@@ -269,10 +335,14 @@
     pvideo.removeAttribute("src");
     pvideo.load();
     player.classList.remove("open");
+    if (fsElement()) { exitFs(); }
   }
   document.getElementById("back-btn").addEventListener("click", closePlayer);
   document.addEventListener("keydown", function (e) {
-    if (e.key === "Escape" && player.classList.contains("open")) { closePlayer(); }
+    if (!player.classList.contains("open")) { return; }
+    if (e.key === "Escape") { closePlayer(); }
+    else if (e.key === "ArrowRight" && document.activeElement !== seek) { skipBy(10); }
+    else if (e.key === "ArrowLeft" && document.activeElement !== seek) { skipBy(-10); }
   });
   bigPlay.addEventListener("click", function () {
     if (pvideo.paused) { tryPlay(); } else { pvideo.pause(); }
@@ -283,6 +353,88 @@
   pvideo.addEventListener("click", function () {
     if (pvideo.paused) { tryPlay(); } else { pvideo.pause(); }
   });
+
+  /* --- transport controls: scrub, restart, skips, fullscreen ------ */
+  function fmtClock(sec) {
+    if (!isFinite(sec) || sec < 0) { sec = 0; }
+    sec = Math.floor(sec);
+    var h = Math.floor(sec / 3600);
+    var m = Math.floor((sec % 3600) / 60);
+    var s = sec % 60;
+    var ss = (s < 10 ? "0" : "") + s;
+    if (h > 0) { return h + ":" + (m < 10 ? "0" : "") + m + ":" + ss; }
+    return m + ":" + ss;
+  }
+
+  function syncSeek() {
+    var d = pvideo.duration;
+    if (isFinite(d) && d > 0) {
+      seek.max = d;
+      timeTotal.textContent = fmtClock(d);
+    }
+    // While a finger is on the slider, the slider (and its time label)
+    // belongs to the finger — timeupdate must not yank it back.
+    if (!scrubbing) {
+      seek.value = pvideo.currentTime || 0;
+      timeNow.textContent = fmtClock(pvideo.currentTime);
+    }
+  }
+  pvideo.addEventListener("loadedmetadata", syncSeek);
+  pvideo.addEventListener("durationchange", syncSeek);
+  pvideo.addEventListener("timeupdate", syncSeek);
+
+  seek.addEventListener("pointerdown", function () { scrubbing = true; });
+  seek.addEventListener("input", function () {
+    scrubbing = true;
+    timeNow.textContent = fmtClock(parseFloat(seek.value));
+  });
+  seek.addEventListener("change", function () {
+    pvideo.currentTime = parseFloat(seek.value);
+    scrubbing = false;
+    timeNow.textContent = fmtClock(pvideo.currentTime);
+  });
+
+  function skipBy(delta) {
+    var d = pvideo.duration;
+    var t = (pvideo.currentTime || 0) + delta;
+    if (t < 0) { t = 0; }
+    if (isFinite(d) && d > 0 && t > d) { t = d; }
+    pvideo.currentTime = t;
+  }
+  skipBackBtn.addEventListener("click", function () { skipBy(-10); });
+  skipFwdBtn.addEventListener("click", function () { skipBy(10); });
+
+  restartBtn.addEventListener("click", function () {
+    pvideo.currentTime = 0;
+    tryPlay();
+  });
+
+  function fsElement() {
+    return document.fullscreenElement || document.webkitFullscreenElement || null;
+  }
+  function exitFs() {
+    var exit = document.exitFullscreen || document.webkitExitFullscreen;
+    if (!exit) { return; }
+    try {
+      var r = exit.call(document);
+      if (r && r.catch) { r.catch(function () {}); }
+    } catch (e) { /* leaving fullscreen is best-effort */ }
+  }
+  function toggleFullscreen() {
+    if (fsElement()) { exitFs(); return; }
+    var req = player.requestFullscreen || player.webkitRequestFullscreen;
+    if (req) {
+      try {
+        var p = req.call(player);
+        if (p && p.catch) { p.catch(function () {}); }
+      } catch (e) { /* the button simply does nothing where unsupported */ }
+    } else if (pvideo.webkitEnterFullscreen) {
+      // iPhone Safari lets only the video itself go fullscreen; the
+      // phone's built-in video controls take over while it is there.
+      try { pvideo.webkitEnterFullscreen(); } catch (e) {}
+    }
+  }
+  fsBtn.addEventListener("click", toggleFullscreen);
 
   fetch(new URL("media/catalog.json", rootUrl).href)
     .then(function (r) {
@@ -307,7 +459,20 @@
     openPlayer: openPlayer,
     closePlayer: closePlayer,
     player: player,
-    video: pvideo
+    video: pvideo,
+    fmtClock: fmtClock,
+    skipBy: skipBy,
+    toggleFullscreen: toggleFullscreen,
+    controls: {
+      seek: seek,
+      timeNow: timeNow,
+      timeTotal: timeTotal,
+      restart: restartBtn,
+      skipBack: skipBackBtn,
+      skipFwd: skipFwdBtn,
+      fullscreen: fsBtn,
+      bigPlay: bigPlay
+    }
   };
 })();
 </script>
