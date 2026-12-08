@@ -1,0 +1,39 @@
+Pixel Art — picture credits
+
+Pixel Art by Number for Out of the Box. Every picture below is public
+domain (CC0 1.0): no credit is legally required; these lines are a
+courtesy, following the same convention as the other pages on this box.
+Patterns were converted from the artists' sprites into number grids by
+Out of the Box (scaled and reduced to at most nine colours), except the
+six marked "original", which were drawn for this box.
+
+OpenGameArt — Winter Birds, by Refuzzle (CC0)
+  Blue Jay, Cardinal, Bluebird, Chickadee, Robin
+  https://opengameart.org/content/winter-birds
+
+OpenGameArt — Cute 16x16 Animal Icons, by Julie Damsgaard (CC0)
+  Polar Bear, Deer, Dog, Mouse
+  https://opengameart.org/content/cute-16x16-animal-icons
+
+OpenGameArt — 16x16px Food Items, by maruki (CC0)
+  Pizza, Burger, Ice Cream, Donut, Taco, Sushi
+  https://opengameart.org/content/16x16px-food-items
+
+OpenGameArt — Pixel cat, by scofanogd (CC0)
+  Cat
+  https://opengameart.org/content/pixel-cat
+
+OpenGameArt — Pixel frog, by scofanogd (CC0)
+  Frog
+  https://opengameart.org/content/pixel-frog-0
+
+OpenGameArt — Pixel Squirrel, by alizard (CC0)
+  Squirrel
+  https://opengameart.org/content/pixel-squirrel
+
+Drawn for Out of the Box (original)
+  Heart, Star, Apple, Balloon, Flower, Fish
+
+Also consulted: Color Confetti's printable pixel colouring pages
+(CC BY 4.0) — not used in the end, because the sheets are PDFs and the
+grids could not be transcribed exactly.
