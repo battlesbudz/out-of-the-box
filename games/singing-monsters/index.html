@@ -918,14 +918,15 @@
       st.setAttribute("class", "solonote");
       st.textContent = ["♪", "♫", "♩"][sni % 3];
       soloNotesG.appendChild(st);
-      soloNotePool.push({ el: st, t0: -1, x: 0, drift: 0 });
+      soloNotePool.push({ el: st, t0: -1, x: 0, y0: -238, drift: 0 });
     }
     var soloNoteIdx = 0;
     function spawnSoloNote(m, when) {
       var n = soloNotePool[soloNoteIdx % soloNotePool.length];
       soloNoteIdx++;
       n.t0 = when;
-      n.x = (Math.random() * 90 - 45);
+      n.x = (Math.random() * 2 - 1) * (m.noteX || 45);
+      n.y0 = soloNoteY0;
       n.drift = ((soloNoteIdx * 41) % 31) - 15;
       n.el.setAttribute("fill", NOTE_COLORS[m.id] || "#8a5a2b");
     }
@@ -1236,6 +1237,55 @@
     var soloRoleEl = document.getElementById("soloRole");
     var soloToggleBtn = document.getElementById("soloToggle");
     var soloM = null;
+    var soloNoteY0 = -238;   // where close-up notes start — refit per monster below
+
+    // Frame the close-up on the monster itself: the viewBox is set
+    // from the monster's own bounds so the monster FILLS the stage —
+    // head near the top, feet near the bottom, instrument inside the
+    // frame. (The old fixed viewBox was sized for the widest shape
+    // the stage could ever show, so every monster sat small in a
+    // sea of sky.)
+    // When a monster is wider than the stage allows, the spare height
+    // is split evenly above the head and below the feet, so it stays
+    // grounded on its patch of grass.
+    // Each monster's full motion envelope, measured in the artwork's
+    // own coordinates over a whole singing loop plus hushed idle
+    // (framing-fix/envelope.js): [x, y, width, height]. Framing the
+    // envelope — not one resting pose — means no swing, rock or
+    // strum in the performance can ever carry a part out of frame.
+    var SOLO_FRAME = {
+      bass: [-124.7, -170.7, 219, 181.6], piano: [-66.6, -200, 133.2, 208.3],
+      shaker: [-87.4, -247.9, 184.6, 256.7], kick: [-85.6, -197.2, 171.3, 205.7],
+      doo: [-72.5, -246.2, 155.5, 254.7], lala: [-59, -175.1, 120.4, 183.2],
+      clap: [-94.5, -151.2, 189.4, 160.2], marimba: [-71.2, -166.5, 141.6, 174.7]
+    };
+
+    function fitSoloView(m) {
+      try {
+        var f = SOLO_FRAME[m.id];
+        var bb = f ? { x: f[0], y: f[1], width: f[2], height: f[3] }
+                   : m.soloEl.getBBox();
+        if (!bb || !bb.width || !bb.height) return;
+        var padX = bb.width * 0.05 + 3;
+        var padT = bb.height * 0.07 + 5;
+        var padB = bb.height * 0.03 + 4;
+        var cw = bb.width + padX * 2;
+        var ch = bb.height + padT + padB;
+        var sw = soloScene.clientWidth, sh = soloScene.clientHeight;
+        if (!sw || !sh) return;
+        var aspect = sw / sh;
+        var vw = cw, vh = ch;
+        if (cw / ch < aspect) vw = ch * aspect; else vh = cw / aspect;
+        var vx = bb.x + bb.width / 2 - vw / 2;
+        var vy = bb.y - padT - (vh - ch) * 0.5;
+        soloScene.setAttribute("viewBox",
+          vx.toFixed(1) + " " + vy.toFixed(1) + " " +
+          vw.toFixed(1) + " " + vh.toFixed(1));
+        // Notes start up by the head and rise beside it, in frame.
+        soloNoteY0 = bb.y + bb.height * 0.16;
+        m.noteX = Math.max(30, bb.width * 0.30);
+      } catch (e) { /* keep the default framing */ }
+    }
 
     function openSolo(m) {
       soloM = m;
@@ -1246,6 +1296,7 @@
       soloRoleEl.textContent = m.name + " plays " + m.role + " in the song.";
       updateSoloToggle();
       soloEl.hidden = false;
+      fitSoloView(m);
       // Replay the zoom-in glide each time the view opens.
       soloScene.style.animation = "none";
       void soloScene.offsetWidth;
@@ -1267,6 +1318,9 @@
     });
     document.addEventListener("keydown", function (e) {
       if (e.key === "Escape" && soloM) closeSolo();
+    });
+    window.addEventListener("resize", function () {
+      if (soloM) fitSoloView(soloM);
     });
 
     // ---------------- Animation (driven by the audio clock) ----------------
@@ -1515,7 +1569,7 @@
         }
         var k = age / 1.1;
         n.el.setAttribute("x", (n.x + k * n.drift).toFixed(1));
-        n.el.setAttribute("y", (-238 - k * 62).toFixed(1));
+        n.el.setAttribute("y", (n.y0 - k * 56).toFixed(1));
         n.el.setAttribute("opacity", (1 - k).toFixed(2));
       });
     }
