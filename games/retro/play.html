@@ -84,13 +84,36 @@
       document.body.appendChild(l);
       // If the emulator UI appears, the loading note can go away even
       // before the game itself starts.
+      var started = false;
       var watch = setInterval(function () {
         if (document.querySelector("#game .ejs--parent, #game canvas")) {
+          started = true;
           msg.style.display = "none";
           clearInterval(watch);
+          return;
+        }
+        // If the emulator itself reports a start error (e.g. a core that
+        // failed to download), surface our plain failure message instead
+        // of leaving the loading note up.
+        var errEl = document.querySelector("#game .ejs_error_text");
+        if (errEl && errEl.textContent.trim()) {
+          clearInterval(watch);
+          fail("That game couldn't start. Pick another one!");
         }
       }, 500);
-      setTimeout(function () { clearInterval(watch); }, 30000);
+      // The loader flags total load failure with this event; swap the
+      // loading note for a plain failure message instead of hanging.
+      window.addEventListener("ejs-load-failed", function () {
+        fail("That game couldn't start. Pick another one!");
+      });
+      // Watchdog: if no emulator UI has appeared within ~25 s, startup
+      // has failed — say so plainly rather than loading forever.
+      setTimeout(function () {
+        clearInterval(watch);
+        if (!started && msg.style.display !== "none") {
+          fail("That game couldn't start. Pick another one!");
+        }
+      }, 25000);
     }
   })();
 </script>
