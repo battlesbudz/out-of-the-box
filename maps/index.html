@@ -10,11 +10,33 @@
   html, body { height: 100%; }
   #map { position: absolute; top: 56px; bottom: 0; left: 0; right: 0; }
   .leaflet-container { font-family: inherit; }
+  #map-error {
+    position: absolute; top: 56px; bottom: 0; left: 0; right: 0;
+    display: none; align-items: center; justify-content: center;
+    background: #f4f1ea; z-index: 1000; padding: 24px;
+  }
+  #map-error .card {
+    max-width: 340px; text-align: center; background: #fff;
+    border-radius: 16px; padding: 24px 20px;
+    box-shadow: 0 2px 10px rgba(0,0,0,.18);
+  }
+  #map-error p { margin: 0 0 16px; font-size: 17px; line-height: 1.45; }
+  #map-error button {
+    font-size: 17px; padding: 12px 28px; border: 0; border-radius: 999px;
+    background: #8a5a2b; color: #fff; cursor: pointer;
+  }
 </style>
 </head>
 <body>
 
 <div id="map" aria-label="Map of New York"></div>
+
+<div id="map-error" role="alert">
+  <div class="card">
+    <p>The map could not load its map data, so there is nothing to show yet.</p>
+    <button id="map-retry" type="button">Try again</button>
+  </div>
+</div>
 
 <script src="../assets/homebar.js"></script>
 <script src="lib/leaflet.js"></script>
@@ -27,15 +49,30 @@
   // of that file with HTTP range requests, which nginx serves.
   var map = L.map("map").setView([43.05, -76.1], 7); // New York State
 
-  var layer = protomapsL.leafletLayer({
-    url: "new-york.pmtiles",
-    flavor: "light",
-    lang: "en"
+  document.getElementById("map-retry").addEventListener("click", function () {
+    location.reload();
   });
-  layer.addTo(map);
 
-  L.marker([43.98, -75.91]).addTo(map)
-    .bindPopup("Watertown — home!"); // the family's corner of the state
+  function showMapError() {
+    // Never leave a silent gray map: if the archive cannot be read,
+    // say so plainly and offer a retry.
+    document.getElementById("map-error").style.display = "flex";
+  }
+
+  // Probe the archive header first. If the file is missing or cannot
+  // be read over range requests, the tile layer would otherwise fail
+  // silently and leave Leaflet's empty gray background at every zoom.
+  new pmtiles.PMTiles("new-york.pmtiles").getHeader().then(function () {
+    var layer = protomapsL.leafletLayer({
+      url: "new-york.pmtiles",
+      flavor: "light",
+      lang: "en"
+    });
+    layer.addTo(map);
+
+    L.marker([43.98, -75.91]).addTo(map)
+      .bindPopup("Watertown — home!"); // the family's corner of the state
+  }).catch(showMapError);
 </script>
 
 </body>
