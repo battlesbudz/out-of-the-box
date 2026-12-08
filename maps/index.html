@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maps — Out of the Box</title>
+<link rel="stylesheet" href="../assets/shell.css">
+<link rel="stylesheet" href="lib/leaflet.css">
+<style>
+  html, body { height: 100%; }
+  #map { position: absolute; top: 56px; bottom: 0; left: 0; right: 0; }
+  .leaflet-container { font-family: inherit; }
+</style>
+</head>
+<body>
+
+<div id="map" aria-label="Map of New York"></div>
+
+<script src="../assets/homebar.js"></script>
+<script src="lib/leaflet.js"></script>
+<script src="lib/pmtiles.js"></script>
+<script src="lib/protomaps-leaflet.js"></script>
+<script>
+  // The map reads tiles from ONE file on this box (new-york.pmtiles,
+  // a Protomaps archive of New York State, OpenStreetMap data).
+  // No tile server, no internet: the browser asks the box for pieces
+  // of that file with HTTP range requests, which nginx serves.
+  var map = L.map("map").setView([43.05, -76.1], 7); // New York State
+
+  var layer = protomapsL.leafletLayer({
+    url: "new-york.pmtiles",
+    flavor: "light",
+    lang: "en"
+  });
+  layer.addTo(map);
+
+  L.marker([43.98, -75.91]).addTo(map)
+    .bindPopup("Watertown — home!"); // the family's corner of the state
+</script>
+
+</body>
+</html>

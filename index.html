@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Out of the Box</title>
+<link rel="stylesheet" href="assets/shell.css">
+<style>
+  header {
+    text-align: center;
+    padding: 28px 16px 4px;
+  }
+  header .box-art { font-size: 64px; line-height: 1; }
+  h1 {
+    margin: 6px 0 2px;
+    font-size: 44px;
+    color: #8a5a2b;
+  }
+  #greeting {
+    font-size: 24px;
+    margin: 4px 0 10px;
+    color: #5b4632;
+  }
+  #search {
+    display: flex;
+    gap: 10px;
+    max-width: 640px;
+    margin: 14px auto 6px;
+    padding: 0 16px;
+  }
+  #search input {
+    flex: 1;
+    font-size: 22px;
+    padding: 14px 16px;
+    border: 3px solid #c89b62;
+    border-radius: 16px;
+    background: #fff;
+  }
+  #search button {
+    font-size: 22px;
+    padding: 14px 22px;
+    border: none;
+    border-radius: 16px;
+    background: #8a5a2b;
+    color: #fff;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  main {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 8px 16px 48px;
+  }
+  section h2 {
+    font-size: 30px;
+    margin: 28px 0 12px;
+    color: #5b4632;
+  }
+  .tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 14px;
+  }
+  .tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 140px;
+    padding: 18px 10px;
+    border-radius: 22px;
+    text-decoration: none;
+    color: #2b2118;
+    text-align: center;
+    box-shadow: 0 3px 8px rgba(90, 60, 20, .18);
+  }
+  .tile .icon { font-size: 46px; line-height: 1.1; }
+  .tile .name { font-size: 22px; font-weight: 700; }
+  .tile .sub  { font-size: 15px; color: rgba(43,33,24,.72); }
+  .explore { background: #bfe3ff; }
+  .learn   { background: #cdeac0; }
+  .play    { background: #ffe1a8; }
+  .create  { background: #f6c6e0; }
+  .tile:active { transform: scale(.97); }
+  footer {
+    text-align: center;
+    color: #8b765e;
+    font-size: 15px;
+    padding: 0 16px 30px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="box-art" aria-hidden="true">📦</div>
+  <h1>Out of the Box</h1>
+  <!-- Phase-two profiles fill this greeting with the signed-in person's
+       name (e.g. "Hi, Sophia!"). Until then it uses the name below.
+       Change the name in one place: the ?name= in the address, or the
+       data-name attribute here. -->
+  <p id="greeting">Hi, <span id="profile-name">everybody</span>! What do you want to do?</p>
+  <form id="search" action="https://library.kiwix.org/" method="get" role="search">
+    <input type="search" name="pattern" placeholder="Search Wikipedia…" aria-label="Search Wikipedia">
+    <button type="submit">Search</button>
+  </form>
+</header>
+
+<main>
+  <section aria-labelledby="h-explore">
+    <h2 id="h-explore">🧭 Explore</h2>
+    <div class="tiles">
+      <a class="tile explore" href="https://library.kiwix.org/">
+        <span class="icon">📚</span>
+        <span class="name">Wikipedia</span>
+        <span class="sub">Simple English, with pictures</span>
+        <span class="sub">Preview demo — the real one lives on the box.</span>
+      </a>
+      <a class="tile explore" href="https://library.kiwix.org/">
+        <span class="icon">🦁</span>
+        <span class="name">Vikidia</span>
+        <span class="sub">The encyclopedia for kids 8 to 13</span>
+      </a>
+      <a class="tile explore" href="maps/index.html">
+        <span class="icon">🗺️</span>
+        <span class="name">Maps</span>
+        <span class="sub">New York, on our own box</span>
+      </a>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-learn">
+    <h2 id="h-learn">🎓 Learn</h2>
+    <div class="tiles">
+      <a class="tile learn" href="https://kolibri-demo.learningequality.org/">
+        <span class="icon">🏫</span>
+        <span class="name">Lessons</span>
+        <span class="sub">Khan Academy, stories, and more (Kolibri)</span>
+        <span class="sub">Preview demo — the real one lives on the box.</span>
+      </a>
+      <a class="tile learn" href="games/phet-number-play/index.html">
+        <span class="icon">🔢</span>
+        <span class="name">Number Play</span>
+        <span class="sub">Counting games from PhET</span>
+      </a>
+      <a class="tile learn" href="games/phet-make-a-ten/index.html">
+        <span class="icon">➕</span>
+        <span class="name">Make a Ten</span>
+        <span class="sub">Adding games from PhET</span>
+      </a>
+      <a class="tile learn" href="games/sugarizer/index.html">
+        <span class="icon">🍬</span>
+        <span class="name">Sugarizer</span>
+        <span class="sub">Learning activities and games</span>
+      </a>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-play">
+    <h2 id="h-play">🎮 Play</h2>
+    <div class="tiles">
+      <a class="tile play" href="games/dumplings/index.html">
+        <span class="icon">🥟</span>
+        <span class="name">Dumplings</span>
+        <span class="sub">Squish them. They squeak.</span>
+      </a>
+      <a class="tile play" href="games/blockly-games/appengine/index.html">
+        <span class="icon">🧩</span>
+        <span class="name">Blockly Games</span>
+        <span class="sub">Coding puzzles, mazes, and music</span>
+      </a>
+      <a class="tile play" href="games/2048/index.html">
+        <span class="icon">🔠</span>
+        <span class="name">2048</span>
+        <span class="sub">The number puzzle</span>
+      </a>
+      <a class="tile play" href="games/hexgl/index.html">
+        <span class="icon">🏎️</span>
+        <span class="name">HexGL</span>
+        <span class="sub">Race a ship around the track</span>
+      </a>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-create">
+    <h2 id="h-create">🎨 Create</h2>
+    <div class="tiles">
+      <a class="tile create" href="games/sculptgl/app/index.html">
+        <span class="icon">🗿</span>
+        <span class="name">SculptGL</span>
+        <span class="sub">Model with digital clay</span>
+      </a>
+      <a class="tile create" href="games/excalidraw/index.html">
+        <span class="icon">🖍️</span>
+        <span class="name">Whiteboard</span>
+        <span class="sub">Draw anything (Excalidraw)</span>
+      </a>
+      <a class="tile create" href="games/js-paint/index.html">
+        <span class="icon">🎨</span>
+        <span class="name">Paint</span>
+        <span class="sub">JS Paint</span>
+      </a>
+      <a class="tile create" href="games/music-blocks/index.html">
+        <span class="icon">🎵</span>
+        <span class="name">Music Blocks</span>
+        <span class="sub">Build music with blocks</span>
+      </a>
+      <a class="tile create" href="games/beepbox/beepbox_offline.html">
+        <span class="icon">🎹</span>
+        <span class="name">BeepBox</span>
+        <span class="sub">Make your own tunes</span>
+      </a>
+    </div>
+  </section>
+</main>
+
+<footer>Everything on this box lives on this box. No internet needed, ever.</footer>
+
+<script>
+  // Profile greeting placeholder: if the address carries ?name=Sophia
+  // (phase-two profiles will do this), greet that person by name.
+  (function () {
+    var name = new URLSearchParams(location.search).get("name");
+    if (name) {
+      document.getElementById("profile-name").textContent = name;
+    }
+  })();
+</script>
+
+</body>
+</html>
