@@ -7,6 +7,6 @@ Via Free Music Archive:
 https://freemusicarchive.org/music/Loyalty_Freak_Music/ROLLER_DISCO_DANCE_DANCE/Loyalty_Freak_Music_-_ROLLER_DISCO_DANCE_DANCE_-_01_Roller_Fever/
 
 The recording was split into instrument parts with Demucs
-(htdemucs_6s, open source) and trimmed to one 8-bar loop; each monster
-plays one part. The monsters, island artwork and page code are original
-to Out of the Box.
+(htdemucs_6s, open source); each monster plays one part of the full
+song, start to finish. The monsters, island artwork and page code are
+original to Out of the Box.
