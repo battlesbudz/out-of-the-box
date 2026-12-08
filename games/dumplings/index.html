@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Dumplings — Out of the Box</title>
-<link rel="stylesheet" href="/assets/shell.css">
+<link rel="stylesheet" href="../../assets/shell.css">
 <style>
   #stage {
     position: fixed;
@@ -51,7 +51,14 @@
     cursor: pointer;
     display: none;
     -webkit-tap-highlight-color: transparent;
-    white-space: nowrap;
+    /* The label is wide: centred with nowrap it measured wider than a
+       360px phone screen and its ends ran off both edges of the stage.
+       Cap the button at the stage width minus margins and let the
+       words wrap instead — the pill grows taller, never wider. */
+    max-width: calc(100% - 32px);
+    white-space: normal;
+    text-align: center;
+    line-height: 1.25;
   }
   #backBtn.show { display: block; }
   #backBtn:active { background: #6f4520; }
@@ -79,7 +86,7 @@
   <div id="nogl"><p>Oh no, the dumplings could not wake up on this screen.<br>Try opening the page again.</p></div>
 </div>
 
-<script src="/assets/homebar.js"></script>
+<script src="../../assets/homebar.js"></script>
 <script src="three.min.js"></script>
 <script>
   // Dumplings, in 3D — round bao buns with faces, each one different,
