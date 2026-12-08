@@ -394,8 +394,11 @@
 
                     <div id="loader"></div>
 
+                    <!-- Offline build: Planet is disabled in env.js
+                         (MB_DISABLE_PLANET), so this iframe stays blank
+                         and the Planet app never loads. -->
                     <iframe
-                        src="planet/index.html"
+                        src="about:blank"
                         id="planet-iframe"
                         style="display: none"
                     ></iframe>

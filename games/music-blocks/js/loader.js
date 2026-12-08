@@ -289,9 +289,9 @@ requirejs.config({
         "jquery": "lib/jquery-3.7.1.min",
         "jquery-ui": "lib/jquery-ui",
         "materialize": "lib/materialize.min",
-        "libgif": "https://cdn.jsdelivr.net/gh/buzzfeed/libgif-js/libgif",
+        "libgif": "lib/libgif",
         "Tone": "lib/Tone",
-        "highlight": "https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.7.0/highlight.min",
+        "highlight": "lib/codejar/highlight.pack",
         "i18next": [
             "lib/i18next.min",
             "https://cdn.jsdelivr.net/npm/i18next@23.11.5/dist/umd/i18next.min"

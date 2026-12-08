@@ -2638,11 +2638,18 @@ class Activity {
                 this.showHelp();
             }
 
-            try {
-                this.planet = new PlanetInterface(this);
-                await this.planet.init();
-            } catch (e) {
+            if (window.MB_DISABLE_PLANET) {
+                // Offline build (see env.js): Planet is disabled, so run in
+                // the supported no-Planet mode instead of gating startup on
+                // the Planet iframe and its storage.
                 this.planet = undefined;
+            } else {
+                try {
+                    this.planet = new PlanetInterface(this);
+                    await this.planet.init();
+                } catch (e) {
+                    this.planet = undefined;
+                }
             }
 
             this.save = new SaveInterface(this);
