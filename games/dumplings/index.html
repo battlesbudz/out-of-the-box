@@ -946,7 +946,7 @@
       refreshNormals(d);
     }
 
-    // ---------- hard extent enforcement (round 5) ----------
+    // ---------- hard extent enforcement (round 5, oriented in 6) ----------
     // The springs and budgets above are the FEEL layer; this pass is
     // the GUARANTEE. After all deformation is computed for the frame,
     // measure the deformed body's actual WORLD-space bounding box and
@@ -965,6 +965,19 @@
     // 0.44x whenever a real drag drifted off-axis. updateDeform
     // rewrites every vertex from its rest data each frame, so this
     // correction never accumulates.
+    //
+    // Round 6 adds the ORIENTED floors. Round 5 measured only the
+    // world AABB, and a rotated thin body defeats that: tipped ~17
+    // degrees by the sideways lean, the stretched dumpling's AABB
+    // height still read 0.96x rest while its thickness measured on
+    // its OWN axes — minimum caliper width of the silhouette, and
+    // the width perpendicular to its PCA long axis — fell to 0.74x /
+    // 0.63x, the thin tilted capsule of Scout's re-inspection. So
+    // under a mostly-sideways drag the enforcer now also measures
+    // both oriented thicknesses in world space and rescales the
+    // vertices along the deficient axis (about the body's centroid,
+    // mapped back through the inverse world matrix) until each
+    // holds >= 0.78x rest (the check asserts 0.75x).
     function measureBodyWorld(d) {
       d.body.updateWorldMatrix(true, false);
       var pos = d.body.geometry.attributes.position;
@@ -992,6 +1005,118 @@
       };
     }
 
+    // Convex hull of an XY point cloud (monotone chain) — the
+    // silhouette's outline, for caliper measurements.
+    function hullXY(pts) {
+      var p = pts.slice().sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; });
+      function cross(o, a, b) {
+        return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+      }
+      var lower = [], upper = [], i;
+      for (i = 0; i < p.length; i++) {
+        while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], p[i]) <= 0) lower.pop();
+        lower.push(p[i]);
+      }
+      for (i = p.length - 1; i >= 0; i--) {
+        while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], p[i]) <= 0) upper.pop();
+        upper.push(p[i]);
+      }
+      lower.pop(); upper.pop();
+      return lower.concat(upper);
+    }
+
+    // Minimum caliper width of an XY point cloud: the silhouette's
+    // true thickness, and the direction (ux, uy) it is measured
+    // along — the body's thin direction. 1-degree sampling over the
+    // hull; the round-6 check measures exactly the same way.
+    function caliperXY(pts) {
+      var hull = hullXY(pts);
+      var best = { w: Infinity, ux: 1, uy: 0 };
+      for (var deg = 0; deg < 180; deg += 1) {
+        var a = deg * Math.PI / 180, ux = Math.cos(a), uy = Math.sin(a);
+        var mn = Infinity, mx = -Infinity;
+        for (var i = 0; i < hull.length; i++) {
+          var dd = hull[i][0] * ux + hull[i][1] * uy;
+          if (dd < mn) mn = dd;
+          if (dd > mx) mx = dd;
+        }
+        if (mx - mn < best.w) best = { w: mx - mn, ux: ux, uy: uy };
+      }
+      return best;
+    }
+
+    // Width of an XY point cloud perpendicular to its PCA long axis,
+    // plus that minor axis direction and the long axis's tilt.
+    function pcaMinorXY(pts, cx, cy) {
+      var sxx = 0, syy = 0, sxy = 0, i;
+      for (i = 0; i < pts.length; i++) {
+        var dx = pts[i][0] - cx, dy = pts[i][1] - cy;
+        sxx += dx * dx; syy += dy * dy; sxy += dx * dy;
+      }
+      var tr = sxx + syy, det = sxx * syy - sxy * sxy;
+      var disc = Math.sqrt(Math.max(0, tr * tr / 4 - det));
+      var l1 = tr / 2 + disc;
+      var ax, ay;
+      if (Math.abs(sxy) > 1e-9) { ax = sxy; ay = l1 - sxx; }
+      else { ax = sxx >= syy ? 1 : 0; ay = sxx >= syy ? 0 : 1; }
+      var al = Math.sqrt(ax * ax + ay * ay) || 1; ax /= al; ay /= al;
+      var mn = Infinity, mx = -Infinity;
+      for (i = 0; i < pts.length; i++) {
+        var dd = pts[i][0] * -ay + pts[i][1] * ax;
+        if (dd < mn) mn = dd;
+        if (dd > mx) mx = dd;
+      }
+      var tilt = Math.atan2(ay, ax) * 180 / Math.PI;
+      if (tilt > 90) tilt -= 180; if (tilt < -90) tilt += 180;
+      return { w: mx - mn, ux: -ay, uy: ax, tiltDeg: tilt };
+    }
+
+    // The deformed body's oriented thicknesses, in world space.
+    function measureOriented(d) {
+      d.body.updateWorldMatrix(true, false);
+      var pos = d.body.geometry.attributes.position;
+      var v = new THREE.Vector3();
+      var pts = [];
+      var cx = 0, cy = 0;
+      for (var i = 0; i < pos.count; i++) {
+        v.fromBufferAttribute(pos, i).applyMatrix4(d.body.matrixWorld);
+        pts.push([v.x, v.y]);
+        cx += v.x; cy += v.y;
+      }
+      cx /= pos.count; cy /= pos.count;
+      var cal = caliperXY(pts);
+      var pca = pcaMinorXY(pts, cx, cy);
+      return {
+        calW: cal.w, calUx: cal.ux, calUy: cal.uy,
+        pcaW: pca.w, pcaUx: pca.ux, pcaUy: pca.uy,
+        tiltDeg: pca.tiltDeg, cx: cx, cy: cy
+      };
+    }
+
+    var _enfInv = new THREE.Matrix4();
+    var _enfV = new THREE.Vector3();
+    // Thicken the body along one world-XY direction: move every
+    // vertex away from the centroid along (ux, uy) by factor f,
+    // computed in world space and mapped back into geometry space
+    // through the inverse world matrix, so the correction is exact
+    // whatever the squash scales and lean are doing.
+    function applyOriented(d, cx, cy, ux, uy, f) {
+      var pos = d.body.geometry.attributes.position;
+      var arr = pos.array;
+      _enfInv.copy(d.body.matrixWorld).invert();
+      for (var i = 0; i < pos.count; i++) {
+        var ix = i * 3;
+        _enfV.set(arr[ix], arr[ix + 1], arr[ix + 2]).applyMatrix4(d.body.matrixWorld);
+        var dd = (_enfV.x - cx) * ux + (_enfV.y - cy) * uy;
+        _enfV.x += ux * dd * (f - 1);
+        _enfV.y += uy * dd * (f - 1);
+        _enfV.applyMatrix4(_enfInv);
+        arr[ix] = _enfV.x; arr[ix + 1] = _enfV.y; arr[ix + 2] = _enfV.z;
+      }
+      pos.needsUpdate = true;
+      refreshNormals(d);
+    }
+
     function enforceExtents(d) {
       var en = d.enforce;
       if (!en) return;
@@ -999,9 +1124,11 @@
       var hFloor = en.restH * (side ? 0.70 : 0.55);
       var dFloor = side ? en.restD * 0.75 : 0;
       var emFloor = en.restEyeMouth * 0.52;
+      var thFloor = side ? en.restThick * 0.78 : 0;
+      var pcaFloor = side ? en.restPcaThick * 0.78 : 0;
       var pos = d.body.geometry.attributes.position;
       var arr = pos.array;
-      for (var iter = 0; iter < 3; iter++) {
+      for (var iter = 0; iter < 4; iter++) {
         var m = measureBodyWorld(d);
         en.lastH = m.h; en.lastD = m.d;
         en.lastEyeMouth = m.eyeMouth; en.lastMouthFrac = m.mouthFrac;
@@ -1011,15 +1138,35 @@
           fy = Math.max(fy, emFloor / m.eyeMouth);
         }
         if (dFloor && m.d < dFloor) fz = dFloor / m.d;
-        if (fy === 1 && fz === 1) break;
-        for (var i = 0; i < pos.count; i++) {
-          var ix = i * 3;
-          arr[ix + 1] = en.baseY + (arr[ix + 1] - en.baseY) * fy;
-          arr[ix + 2] = en.baseZ + (arr[ix + 2] - en.baseZ) * fz;
+        var fixed = false;
+        if (fy !== 1 || fz !== 1) {
+          for (var i = 0; i < pos.count; i++) {
+            var ix = i * 3;
+            arr[ix + 1] = en.baseY + (arr[ix + 1] - en.baseY) * fy;
+            arr[ix + 2] = en.baseZ + (arr[ix + 2] - en.baseZ) * fz;
+          }
+          pos.needsUpdate = true;
+          refreshNormals(d);
+          en.exY *= fy; en.exZ *= fz;
+          fixed = true;
         }
-        pos.needsUpdate = true;
-        refreshNormals(d);
-        en.exY *= fy; en.exZ *= fz;
+        if (side) {
+          var mo = measureOriented(d);
+          en.lastThick = mo.calW; en.lastPcaThick = mo.pcaW;
+          en.lastTilt = mo.tiltDeg;
+          if (mo.calW < thFloor) {
+            applyOriented(d, mo.cx, mo.cy, mo.calUx, mo.calUy, thFloor / mo.calW);
+            fixed = true;
+            mo = measureOriented(d);
+            en.lastThick = mo.calW; en.lastPcaThick = mo.pcaW;
+            en.lastTilt = mo.tiltDeg;
+          }
+          if (mo.pcaW < pcaFloor) {
+            applyOriented(d, mo.cx, mo.cy, mo.pcaUx, mo.pcaUy, pcaFloor / mo.pcaW);
+            fixed = true;
+          }
+        }
+        if (!fixed) break;
       }
     }
 
@@ -1217,13 +1364,27 @@
           else if (Math.abs(vv - 0.422) < 0.028) { mS += ePos.getY(vi); mN++; }
         }
       }
+      // Oriented rest references (round 6): the silhouette's own
+      // thicknesses of the resting hi-res geometry, in world units
+      // at play rest — same convention as restH/restD above.
+      var lPts = [], lCx = 0, lCy = 0;
+      for (var li = 0; li < ePos.count; li++) {
+        lPts.push([ePos.getX(li), ePos.getY(li)]);
+        lCx += ePos.getX(li); lCy += ePos.getY(li);
+      }
+      lCx /= ePos.count; lCy /= ePos.count;
+      var lCal = caliperXY(lPts);
+      var lPca = pcaMinorXY(lPts, lCx, lCy);
       d.enforce = {
         restH: PLAY_SCALE * (ebb.max.y - ebb.min.y),
         restD: PLAY_SCALE * (ebb.max.z - ebb.min.z),
         restEyeMouth: PLAY_SCALE * ((eN && mN) ? (eS / eN - mS / mN) : 0.2),
+        restThick: PLAY_SCALE * lCal.w,
+        restPcaThick: PLAY_SCALE * lPca.w,
         baseY: ebb.min.y,
         baseZ: (ebb.min.z + ebb.max.z) / 2,
-        exY: 1, exZ: 1, lastH: 0, lastD: 0, lastEyeMouth: 0, lastMouthFrac: 0
+        exY: 1, exZ: 1, lastH: 0, lastD: 0, lastEyeMouth: 0, lastMouthFrac: 0,
+        lastThick: 0, lastPcaThick: 0, lastTilt: 0
       };
       var fromPos = d.group.position.clone();
       var fromScale = d.group.scale.x;
@@ -1412,8 +1573,14 @@
       // without it the cross-section reads as a sausage even when the
       // scale springs look fine on paper.
       if (rawX > 1.3) squash.sz.target = Math.max(squash.sz.target, 0.95);
-      squash.leanZ.target = clamp(-dx * 0.0009, -0.30, 0.30);
-      squash.leanX.target = clamp(dy * 0.0002, -0.05, 0.07);
+      // Round 6: the lean is capped at ~6 degrees, not 17. The old
+      // 0.30 rad cap tipped the whole body over until, stretched wide,
+      // it read as a thin tilted capsule — Scout's browser inspection
+      // measured the silhouette's own-axis thickness at about half
+      // of rest while the world AABB height still read 0.96x. A small
+      // lean still sells the tug; the capsule came from the big one.
+      squash.leanZ.target = clamp(-dx * 0.00035, -0.10, 0.10);
+      squash.leanX.target = clamp(dy * 0.00012, -0.03, 0.04);
       squash.shiftX.target = clamp(dx * 0.0011, -0.32, 0.32);
     }
 
@@ -1571,7 +1738,7 @@
     // A small handle so the page can be checked from outside: did the
     // scene build, how many dumplings are on the shelf, what mode are we in.
     window.DumplingScene = {
-      version: "bao-5",
+      version: "bao-6",
       THREE: THREE,
       scene: scene,
       camera: camera,
