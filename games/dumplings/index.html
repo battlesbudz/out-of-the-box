@@ -175,7 +175,7 @@
     fill.position.set(-5, 3, -2);
     scene.add(fill);
 
-    // ---------- canvas-painted textures (wall, wood, steam) ----------
+    // ---------- canvas-painted textures (wall, wood) ----------
     function canvasTex(w, h, painter, srgb) {
       var cvs = document.createElement("canvas");
       cvs.width = w; cvs.height = h;
@@ -402,20 +402,6 @@
       d.lidPivot.rotation.x = lerp(LID_CLOSED.rotX, LID_OPEN.rotX, e);
       d.lidPivot.rotation.z = lerp(LID_CLOSED.rotZ, LID_OPEN.rotZ, e);
     }
-
-    // ---------- steam wisps for open steamers ----------
-    var steamTex = canvasTex(128, 128, function (ctx, w, h) {
-      // A steam puff needs cool grey-blue in its skirts: plain white at
-      // low opacity is invisible against the cream wall (round 3's steam
-      // was exactly that — present in the scene graph, unseen on screen).
-      var g = ctx.createRadialGradient(64, 64, 4, 64, 64, 62);
-      g.addColorStop(0, "rgba(255,255,255,0.95)");
-      g.addColorStop(0.42, "rgba(243,247,251,0.62)");
-      g.addColorStop(0.72, "rgba(186,203,220,0.34)");
-      g.addColorStop(1, "rgba(186,203,220,0)");
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, w, h);
-    }, false);
 
     // ---------- the bao shape ----------
     // A plump round dome, wider than tall, sitting flat. The pleats are
@@ -689,6 +675,9 @@
         smoothGeo: null,
         pitch: 520 + (i * 47) % 380,
         home: { pos: new THREE.Vector3(), scale: p.scale, quat: new THREE.Quaternion() },
+        playPos: null,   // set below: hovers over its OWN steamer
+        playSphere: null,
+        enforce: null,   // extent-enforcer rest references, set at lift
         deform: null,
         pleatFade: 0,
         lidPivot: null,
@@ -696,9 +685,7 @@
         lidBasePos: LID_CLOSED.pos.clone(),
         lidBusy: false,
         steamer: null,
-        pickMeshes: [],
-        steam: [],
-        steamAnchor: new THREE.Vector3()
+        pickMeshes: []
       };
     }
 
@@ -729,6 +716,14 @@
       d.group.rotation.y = (rng() - 0.5) * 0.3; // faces point at you, give or take
       d.home.pos.copy(d.group.position);
       d.home.quat.copy(d.group.quaternion);
+      // Round 5: the play position is anchored to THIS dumpling's own
+      // steamer — same x (centred over its own basket), a step toward
+      // the viewer, and hovering above the basket. Rounds 3–4 sent
+      // every dumpling to one shared spot at scene centre, so a
+      // side-steamer dumpling ended up perched on the closed
+      // front-centre steamer's lid with its own steamer empty behind
+      // it, which read as broken.
+      d.playPos = new THREE.Vector3(spot.x, spot.y + SEAT + 1.06, spot.z + 0.58);
       scene.add(d.group);
 
       var lid = buildLid();
@@ -742,18 +737,6 @@
         if (o.isMesh) { o.userData.dumplingIndex = i; d.pickMeshes.push(o); }
       });
       d.pickMeshes.push(d.body);
-
-      // steam wisps, ready for when this steamer opens
-      d.steamAnchor.set(spot.x, spot.y + 0.55, spot.z);
-      for (var s = 0; s < 4; s++) {
-        var sm = new THREE.SpriteMaterial({ map: steamTex, transparent: true, opacity: 0, depthWrite: false });
-        var spr = new THREE.Sprite(sm);
-        spr.visible = false;
-        spr.renderOrder = 10; // draw after the jar glass and other transparents
-        spr.position.copy(d.steamAnchor);
-        scene.add(spr);
-        d.steam.push(spr);
-      }
 
       dumplings.push(d);
     });
@@ -829,6 +812,7 @@
 
     var press = {
       down: false,
+      sideways: false, // latched by dragTargets: mostly-horizontal drag
       hasPoint: false,
       depth: 0,               // 0..1, ramps while the finger holds still
       point: new THREE.Vector3(),
@@ -854,6 +838,31 @@
         def.vel[i * 3 + 1] += dir.y * strength * w;
         def.vel[i * 3 + 2] += dir.z * strength * w;
       }
+    }
+
+    // Recompute the body's normals and weld coincident vertices (the
+    // sphere's UV seam and pole fans) to one shared normal each, so the
+    // shading stays continuous exactly where fingers grab. Used by
+    // updateDeform and by the extent enforcer, which rescales vertices
+    // and so must refresh normals afterwards too.
+    function refreshNormals(d) {
+      d.body.geometry.computeVertexNormals();
+      var nArr = d.body.geometry.attributes.normal.array;
+      var wg = d.deform.weldGroups;
+      for (var g = 0; g < wg.length; g++) {
+        var grp = wg[g];
+        var ax = 0, ay = 0, az = 0;
+        for (var m = 0; m < grp.length; m++) {
+          ax += nArr[grp[m] * 3]; ay += nArr[grp[m] * 3 + 1]; az += nArr[grp[m] * 3 + 2];
+        }
+        var al = Math.sqrt(ax * ax + ay * ay + az * az);
+        if (al < 1e-9) continue;
+        ax /= al; ay /= al; az /= al;
+        for (var n = 0; n < grp.length; n++) {
+          nArr[grp[n] * 3] = ax; nArr[grp[n] * 3 + 1] = ay; nArr[grp[n] * 3 + 2] = az;
+        }
+      }
+      d.body.geometry.attributes.normal.needsUpdate = true;
     }
 
     function updateDeform(d, dt) {
@@ -934,24 +943,84 @@
         arr[ix + 2] = bz + def.disp[ix + 2] * dispEff - pushZ * w + press.pull.z * pullW * pullEff;
       }
       pos.needsUpdate = true;
-      d.body.geometry.computeVertexNormals();
-      // weld coincident vertices (seam, pole fans) to one shared normal
-      var nArr = d.body.geometry.attributes.normal.array;
-      var wg = def.weldGroups;
-      for (var g = 0; g < wg.length; g++) {
-        var grp = wg[g];
-        var ax = 0, ay = 0, az = 0;
-        for (var m = 0; m < grp.length; m++) {
-          ax += nArr[grp[m] * 3]; ay += nArr[grp[m] * 3 + 1]; az += nArr[grp[m] * 3 + 2];
-        }
-        var al = Math.sqrt(ax * ax + ay * ay + az * az);
-        if (al < 1e-9) continue;
-        ax /= al; ay /= al; az /= al;
-        for (var n = 0; n < grp.length; n++) {
-          nArr[grp[n] * 3] = ax; nArr[grp[n] * 3 + 1] = ay; nArr[grp[n] * 3 + 2] = az;
+      refreshNormals(d);
+    }
+
+    // ---------- hard extent enforcement (round 5) ----------
+    // The springs and budgets above are the FEEL layer; this pass is
+    // the GUARANTEE. After all deformation is computed for the frame,
+    // measure the deformed body's actual WORLD-space bounding box and
+    // face landmarks, and if any floor is breached, rescale the
+    // deformed vertices about the dumpling's base centre and measure
+    // again (up to 3 passes) until the floors hold:
+    //   height >= 0.55x rest under any drag;
+    //   under a mostly-sideways drag: height >= 0.70x, thickness
+    //   (z) >= 0.75x rest;
+    //   eye–mouth spacing >= 0.52x rest (the check asserts 0.50x,
+    //   the enforcer aims a little higher so it lands above).
+    // Because the correction is applied to the final vertices and
+    // re-measured in world space, no drag distance, hold time, drift
+    // or term interaction can pancake or sausage the dumpling — the
+    // round-5 diagnostic showed the feel layer alone left the face at
+    // 0.44x whenever a real drag drifted off-axis. updateDeform
+    // rewrites every vertex from its rest data each frame, so this
+    // correction never accumulates.
+    function measureBodyWorld(d) {
+      d.body.updateWorldMatrix(true, false);
+      var pos = d.body.geometry.attributes.position;
+      var uv = d.body.geometry.attributes.uv;
+      var v = new THREE.Vector3();
+      var minY = 1e9, maxY = -1e9, minZ = 1e9, maxZ = -1e9;
+      var eS = 0, eN = 0, mS = 0, mN = 0;
+      for (var i = 0; i < pos.count; i++) {
+        v.fromBufferAttribute(pos, i).applyMatrix4(d.body.matrixWorld);
+        if (v.y < minY) minY = v.y;
+        if (v.y > maxY) maxY = v.y;
+        if (v.z < minZ) minZ = v.z;
+        if (v.z > maxZ) maxZ = v.z;
+        var uu = uv.getX(i), vv = uv.getY(i);
+        if (Math.abs(uu - 0.25) < 0.055) {
+          if (Math.abs(vv - 0.508) < 0.028) { eS += v.y; eN++; }
+          else if (Math.abs(vv - 0.422) < 0.028) { mS += v.y; mN++; }
         }
       }
-      d.body.geometry.attributes.normal.needsUpdate = true;
+      var h = maxY - minY;
+      return {
+        h: h, d: maxZ - minZ,
+        eyeMouth: (eN && mN) ? (eS / eN - mS / mN) : 0,
+        mouthFrac: (mN && h > 0) ? ((mS / mN) - minY) / h : 0
+      };
+    }
+
+    function enforceExtents(d) {
+      var en = d.enforce;
+      if (!en) return;
+      var side = !!(press.down && press.sideways);
+      var hFloor = en.restH * (side ? 0.70 : 0.55);
+      var dFloor = side ? en.restD * 0.75 : 0;
+      var emFloor = en.restEyeMouth * 0.52;
+      var pos = d.body.geometry.attributes.position;
+      var arr = pos.array;
+      for (var iter = 0; iter < 3; iter++) {
+        var m = measureBodyWorld(d);
+        en.lastH = m.h; en.lastD = m.d;
+        en.lastEyeMouth = m.eyeMouth; en.lastMouthFrac = m.mouthFrac;
+        var fy = 1, fz = 1;
+        if (m.h < hFloor) fy = hFloor / m.h;
+        if (m.eyeMouth > 0 && m.eyeMouth < emFloor) {
+          fy = Math.max(fy, emFloor / m.eyeMouth);
+        }
+        if (dFloor && m.d < dFloor) fz = dFloor / m.d;
+        if (fy === 1 && fz === 1) break;
+        for (var i = 0; i < pos.count; i++) {
+          var ix = i * 3;
+          arr[ix + 1] = en.baseY + (arr[ix + 1] - en.baseY) * fy;
+          arr[ix + 2] = en.baseZ + (arr[ix + 2] - en.baseZ) * fz;
+        }
+        pos.needsUpdate = true;
+        refreshNormals(d);
+        en.exY *= fy; en.exZ *= fz;
+      }
     }
 
     // ---------- framing: aspect-aware, everything fits, always ----------
@@ -1004,13 +1073,18 @@
       return { center: sph.center, radius: sph.radius };
     });
 
-    var PLAY_POS = new THREE.Vector3(0, 1.25, 1.15);
     var PLAY_SCALE = 0.62;
     var FIT_STRETCH = 1.6; // compensation keeps stretches within this
-    var playSphere = {
-      center: PLAY_POS.clone().add(new THREE.Vector3(0, 1.24 * PLAY_SCALE, 0)),
-      radius: 2.75 * PLAY_SCALE
-    };
+    // Round 5: every dumpling has its OWN play fit-sphere, centred over
+    // its own steamer's play position — there is no shared centre spot
+    // any more (see playPos in the spots loop).
+    dumplings.forEach(function (d) {
+      d.playSphere = {
+        center: d.playPos.clone().add(new THREE.Vector3(0, 1.24 * PLAY_SCALE, 0)),
+        radius: 2.75 * PLAY_SCALE
+      };
+    });
+    var playSphere = dumplings[0].playSphere; // the current target's sphere
     var frameK = { v: 1, vel: 0, target: 1 };
 
     var OVERVIEW_CENTER = new THREE.Vector3(0, 0.72, 0);
@@ -1020,13 +1094,36 @@
     var CAM_PLAY = { pos: new THREE.Vector3(0, 3, 8), look: playSphere.center.clone() };
     var camLook = CAM_TRAY.look.clone();
 
+    // Solve the play camera for one dumpling's own sphere. fitDistance
+    // moves the real camera while it searches, so snapshot and restore
+    // the live camera around the solve.
+    function camPlayFor(d) {
+      var savedPos = camera.position.clone();
+      var savedLook = camLook.clone();
+      var dd = fitDistance(d.playSphere.center, PLAY_DIR, [d.playSphere], 0.95, 4.2, 32);
+      var out = {
+        pos: d.playSphere.center.clone().addScaledVector(PLAY_DIR, dd),
+        look: d.playSphere.center.clone()
+      };
+      camera.position.copy(savedPos);
+      camLook.copy(savedLook);
+      camera.lookAt(camLook);
+      return out;
+    }
+    function aimPlayCamera(d) {
+      var cp = camPlayFor(d);
+      CAM_PLAY.pos.copy(cp.pos);
+      CAM_PLAY.look.copy(cp.look);
+      playSphere = d.playSphere;
+      if (window.DumplingScene) window.DumplingScene.playSphere = d.playSphere;
+      return CAM_PLAY;
+    }
+
     function layoutCameras() {
       var dTray = fitDistance(OVERVIEW_CENTER, OVERVIEW_DIR, overviewSpheres, 0.93, 4.5, 32);
       CAM_TRAY.pos.copy(OVERVIEW_CENTER).addScaledVector(OVERVIEW_DIR, dTray);
       CAM_TRAY.look.copy(OVERVIEW_CENTER);
-      var dPlay = fitDistance(playSphere.center, PLAY_DIR, [playSphere], 0.95, 4.2, 32);
-      CAM_PLAY.pos.copy(playSphere.center).addScaledVector(PLAY_DIR, dPlay);
-      CAM_PLAY.look.copy(playSphere.center);
+      aimPlayCamera(active || dumplings[0]);
     }
 
     function resize() {
@@ -1106,13 +1203,35 @@
       d.body.geometry = d.hiGeo;
       d.body.frustumCulled = false;
       d.deform = makeDeform(d.body, d.smoothGeo);
+      // Rest references for the extent enforcer, in world units at
+      // play rest (group at PLAY_SCALE, identity rotation, squash 1):
+      // world extents are PLAY_SCALE x the hi-res geometry's own.
+      d.hiGeo.computeBoundingBox();
+      var ebb = d.hiGeo.boundingBox;
+      var ePos = d.hiGeo.attributes.position, eUv = d.hiGeo.attributes.uv;
+      var eS = 0, eN = 0, mS = 0, mN = 0;
+      for (var vi = 0; vi < ePos.count; vi++) {
+        var uu = eUv.getX(vi), vv = eUv.getY(vi);
+        if (Math.abs(uu - 0.25) < 0.055) {
+          if (Math.abs(vv - 0.508) < 0.028) { eS += ePos.getY(vi); eN++; }
+          else if (Math.abs(vv - 0.422) < 0.028) { mS += ePos.getY(vi); mN++; }
+        }
+      }
+      d.enforce = {
+        restH: PLAY_SCALE * (ebb.max.y - ebb.min.y),
+        restD: PLAY_SCALE * (ebb.max.z - ebb.min.z),
+        restEyeMouth: PLAY_SCALE * ((eN && mN) ? (eS / eN - mS / mN) : 0.2),
+        baseY: ebb.min.y,
+        baseZ: (ebb.min.z + ebb.max.z) / 2,
+        exY: 1, exZ: 1, lastH: 0, lastD: 0, lastEyeMouth: 0, lastMouthFrac: 0
+      };
       var fromPos = d.group.position.clone();
       var fromScale = d.group.scale.x;
       var fromQuat = d.group.quaternion.clone();
       var toQuat = new THREE.Quaternion(); // upright, face to the front
       tween(dur, function (k) {
         var e = easeInOut(k);
-        d.group.position.lerpVectors(fromPos, PLAY_POS, e);
+        d.group.position.lerpVectors(fromPos, d.playPos, e);
         d.group.position.y += Math.sin(e * Math.PI) * 0.55; // up and out of the steamer
         var sc = fromScale + (PLAY_SCALE - fromScale) * e;
         d.group.scale.setScalar(sc * frameK.v);
@@ -1155,7 +1274,7 @@
       active = d;
       squeak(d.pitch, 0.15);
       animateLid(d, true, 0.55, function () {
-        flyCamera(CAM_PLAY, 0.7);
+        flyCamera(aimPlayCamera(d), 0.7);
         liftDumpling(d, 0.7, function () { mode = "play"; });
       });
       hint.textContent = "Squish it! Stretch it! Poke it! It loves that.";
@@ -1189,6 +1308,7 @@
       var d1 = active;
       active = d2;
       squeak(d2.pitch, 0.15);
+      flyCamera(aimPlayCamera(d2), 0.6);
       returnDumpling(d1, 0.5, null);
       animateLid(d1, false, 0.45, null);
       // Overlap: the new lid starts opening while the first dumpling is
@@ -1265,7 +1385,19 @@
       var dragLen = Math.sqrt(dx * dx + dy * dy);
       var downness = dragLen < 30 ? 1 : clamp(dy / dragLen, 0, 1);
       var holdPress = press.depth * 0.30 * downness;
-      var flatten = clamp(dy * 0.0045, 0, 0.45) + holdPress;
+      // Round 5: the flatten term is scaled by downness too. Rounds 3–4
+      // read ABSOLUTE dy, which saturates at 100px of downward drift —
+      // so a real sideways drag (which always sags a little as it
+      // crosses the screen) got the FULL down-flatten on top of the
+      // sideways stretch: sy target 0.55 instead of 0.91, the "tilted
+      // sausage". The round-4 harness never saw it because its scripted
+      // sideways drag had dy exactly 0; the round-5 diagnostic replayed
+      // a browser-profile drag (dx 864, dy +135) and measured height
+      // 0.74x and eye–mouth spacing 0.44x, vs 0.98x / 0.73x at dy = 0.
+      // A pure down drag has downness 1 and is unchanged.
+      var flatten = clamp(dy * 0.0045, 0, 0.45) * downness + holdPress;
+      // latched for the extent enforcer: is this drag mostly sideways?
+      press.sideways = Math.abs(dx) > 2 * Math.abs(dy) && Math.abs(dx) > 60;
       var rawY = clamp(1 + stretchUp - flatten, 0.55, 2.2);
       var rawX = 1 + stretchX;
       if (rawY < 1) rawX += (1 - rawY) * 0.7;       // pressed flat → bulge wide
@@ -1315,6 +1447,7 @@
         }
         {
           press.down = true;
+          press.sideways = false;
           press.depth = 0;
           press.pull.set(0, 0, 0);
           press.startX = ev.clientX;
@@ -1368,8 +1501,9 @@
     });
 
     function endPress(silent) {
-      if (!press.down) { press.depth = 0; press.pull.set(0, 0, 0); press.hasPoint = false; return; }
+      if (!press.down) { press.depth = 0; press.pull.set(0, 0, 0); press.hasPoint = false; press.sideways = false; return; }
       press.down = false;
+      press.sideways = false;
       press.hasPoint = false;
       press.depth = 0;
       press.pull.set(0, 0, 0);
@@ -1406,29 +1540,12 @@
       springStep(squash.shiftX, dt, 50, 11);
       springStep(frameK, dt, 55, 11.5);
 
-      // open lids bob very gently, like they are held up by the steam
+      // open lids bob very gently while they rest open
       dumplings.forEach(function (d) {
         if (d.lidE > 0.99 && !d.lidBusy) {
           d.lidPivot.position.copy(d.lidBasePos);
           d.lidPivot.position.y += Math.sin(tNow * 1.4 + d.index * 1.7) * 0.035;
         }
-        // steam rises from any steamer whose lid is off — big, soft,
-        // unmistakable puffs (round 3's were small, faint, and white on
-        // a cream wall, which added up to invisible)
-        var steamAmt = clamp((d.lidE - 0.55) / 0.45, 0, 1);
-        d.steam.forEach(function (spr, j) {
-          if (steamAmt <= 0) { spr.visible = false; return; }
-          spr.visible = true;
-          var ph = (tNow * 0.30 + j / 4 + d.index * 0.37) % 1;
-          spr.position.set(
-            d.steamAnchor.x + Math.sin(ph * 5 + j * 2.1) * 0.22,
-            d.steamAnchor.y + ph * 1.6,
-            d.steamAnchor.z
-          );
-          var sc = 0.9 + ph * 1.6;
-          spr.scale.set(sc, sc, 1);
-          spr.material.opacity = Math.sin(ph * Math.PI) * 0.62 * steamAmt;
-        });
       });
 
       if (active) {
@@ -1444,6 +1561,7 @@
           active.group.scale.setScalar(PLAY_SCALE * frameK.v);
         }
         if (active.deform) updateDeform(active, dt);
+        if (active.deform && mode === "play") enforceExtents(active);
       }
       renderer.render(scene, camera);
     }
@@ -1453,7 +1571,7 @@
     // A small handle so the page can be checked from outside: did the
     // scene build, how many dumplings are on the shelf, what mode are we in.
     window.DumplingScene = {
-      version: "bao-4",
+      version: "bao-5",
       THREE: THREE,
       scene: scene,
       camera: camera,
@@ -1470,7 +1588,7 @@
       metrics: function () {
         return {
           playScale: PLAY_SCALE,
-          playPos: PLAY_POS.toArray(),
+          playPos: (active || dumplings[0]).playPos.toArray(),
           fitStretch: FIT_STRETCH,
           frameK: frameK.v,
           camTray: CAM_TRAY.pos.toArray(),
