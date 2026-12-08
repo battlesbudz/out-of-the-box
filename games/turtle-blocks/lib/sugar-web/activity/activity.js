@@ -118,9 +118,10 @@ define(["webL10n.sugarizer",
             user = environment.user;
             var l10n ={"en":"{{name}} Activity","fr":"Activité {{name}}","es":"Actividad {{name}}","pt":"{{name}} Atividade","de":"Aktivität {{name}}"};
             var activityName = "";
-            for (var i = 0 ; i < environment.user.activities.length ; i++) {
-                if (environment.user.activities[i].id == environment.bundleId) {
-                    activityName = environment.user.activities[i].name;
+            var userActivities = (environment.user && environment.user.activities) || [];
+            for (var i = 0 ; i < userActivities.length ; i++) {
+                if (userActivities[i].id == environment.bundleId) {
+                    activityName = userActivities[i].name;
                     break;
                 }
             }
