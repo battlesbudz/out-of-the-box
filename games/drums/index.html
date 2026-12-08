@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Drums — Out of the Box</title>
+<link rel="stylesheet" href="../../assets/shell.css">
+<style>
+  #stage {
+    position: fixed;
+    top: 56px; left: 0; right: 0; bottom: 0;
+    background: linear-gradient(#fdf6ec, #f7e8d0);
+    overflow-y: auto; overflow-x: hidden;
+    -webkit-user-select: none; user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  header.top { padding: 10px 12px 2px; text-align: center; }
+  header.top h1 { font-size: clamp(26px, 7vw, 38px); color: #8a5a2b; margin: 0; }
+  header.top p { font-size: 16px; color: #5b4632; margin: 2px 0 6px; }
+  #loading { font-size: 16px; color: #8a5a2b; font-weight: 700; min-height: 21px; text-align: center; }
+  #last-hit {
+    text-align: center; font-size: 21px; font-weight: 800; color: #5b4632;
+    min-height: 27px; margin: 2px 0 8px;
+  }
+  #kit {
+    width: min(620px, 96vw); margin: 0 auto; padding: 4px 0 28px;
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .prow { display: flex; gap: 12px; }
+  .pad {
+    flex: 1; border: none; cursor: pointer; font-family: inherit;
+    border-radius: 50%; aspect-ratio: 1.35; color: #2b2118;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 2px; padding: 10px 6px; touch-action: none;
+    box-shadow: 0 5px 0 rgba(90,60,20,.45), 0 8px 16px rgba(90,60,20,.25);
+  }
+  .pad .emo { font-size: clamp(34px, 9vw, 52px); line-height: 1; pointer-events: none; }
+  .pad .pname { font-size: clamp(17px, 4.6vw, 22px); font-weight: 800; pointer-events: none; }
+  .pad .psub { font-size: 13px; font-weight: 700; opacity: .75; pointer-events: none; }
+  .pad.hit { transform: translateY(4px) scale(.97); box-shadow: 0 1px 0 rgba(90,60,20,.45), 0 3px 8px rgba(90,60,20,.25); filter: brightness(1.18); }
+  .pad.crash { background: radial-gradient(circle at 50% 38%, #ffe98a, #f5c542 62%, #d9a41f); }
+  .pad.hihat { background: radial-gradient(circle at 50% 38%, #fff3b0, #ecd06a 62%, #c9a83b); }
+  .pad.snare { background: radial-gradient(circle at 50% 38%, #ffffff, #dfe6ee 62%, #aebccb); }
+  .pad.kick  { background: radial-gradient(circle at 50% 38%, #ffb59e, #e2703a 62%, #b34a1f); aspect-ratio: 1.7; }
+  .pad.tom   { background: radial-gradient(circle at 50% 38%, #cdeffd, #6db9e8 62%, #3f8cc4); }
+</style>
+</head>
+<body>
+
+<div id="stage">
+  <header class="top">
+    <h1>🥁 Drums</h1>
+    <p>Tap the drums and cymbals — make some noise!</p>
+  </header>
+  <div id="loading">Loading drum sounds…</div>
+  <div id="last-hit">Tap a drum!</div>
+
+  <div id="kit">
+    <div class="prow">
+      <button class="pad crash" type="button" data-drum="crash"><span class="emo">💥</span><span class="pname">Crash</span><span class="psub">cymbal</span></button>
+      <button class="pad hihat" type="button" data-drum="hihat"><span class="emo">✨</span><span class="pname">Hi-Hat</span><span class="psub">cymbal</span></button>
+    </div>
+    <div class="prow">
+      <button class="pad snare" type="button" data-drum="snare"><span class="emo">🥁</span><span class="pname">Snare</span><span class="psub">crack!</span></button>
+      <button class="pad tom" type="button" data-drum="tom1"><span class="emo">🔵</span><span class="pname">Tom 1</span><span class="psub">high</span></button>
+    </div>
+    <div class="prow">
+      <button class="pad tom" type="button" data-drum="tom2"><span class="emo">🔵</span><span class="pname">Tom 2</span><span class="psub">middle</span></button>
+      <button class="pad tom" type="button" data-drum="tom3"><span class="emo">🔵</span><span class="pname">Tom 3</span><span class="psub">low</span></button>
+    </div>
+    <div class="prow">
+      <button class="pad kick" type="button" data-drum="kick"><span class="emo">💓</span><span class="pname">Kick Drum</span><span class="psub">boom!</span></button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* =====================================================================
+   Drums — Out of the Box. Big tappable pads playing real recorded
+   drum sounds: the acoustic kit from the Tone.js audio collection
+   (kick, snare, hi-hat, three toms) plus a crash cymbal from the
+   same collection's Berklee recordings (the acoustic kit has no
+   crash). Page code written for Out of the Box. See CREDITS.txt.
+   ===================================================================== */
+const PADS = ["crash", "hihat", "snare", "tom1", "tom2", "tom3", "kick"];
+const PAD_LABEL = { crash: "Crash cymbal!", hihat: "Hi-hat!", snare: "Snare!",
+                    tom1: "Tom 1!", tom2: "Tom 2!", tom3: "Tom 3!", kick: "Kick drum — BOOM!" };
+let actx = null, master = null;
+const buffers = {};
+let samplesReady = false, samplesPromise = null;
+const counts = {};
+let lastHit = null;
+
+function ensureAudio() {
+  if (!actx) {
+    actx = new (window.AudioContext || window.webkitAudioContext)();
+    master = actx.createGain();
+    master.gain.value = 0.95;
+    master.connect(actx.destination);
+    window.__audioCtx = actx;
+    window.__musicMaster = master;
+  }
+  if (actx.state === "suspended") actx.resume();
+  return actx;
+}
+function loadSamples() {
+  if (samplesPromise) return samplesPromise;
+  ensureAudio();
+  samplesPromise = Promise.all(PADS.map(name =>
+    fetch("samples/" + name + ".mp3")
+      .then(r => { if (!r.ok) throw new Error("sample " + name); return r.arrayBuffer(); })
+      .then(ab => actx.decodeAudioData(ab))
+      .then(buf => { buffers[name] = buf; })
+  )).then(() => { samplesReady = true; });
+  return samplesPromise;
+}
+function hit(name) {
+  if (!samplesReady || !buffers[name]) return;
+  ensureAudio();
+  const src = actx.createBufferSource();
+  src.buffer = buffers[name];
+  const g = actx.createGain();
+  g.gain.value = 0.95;
+  src.connect(g); g.connect(master);
+  src.start();
+  lastHit = name;
+  counts[name] = (counts[name] || 0) + 1;
+  document.getElementById("last-hit").textContent = PAD_LABEL[name];
+  const el = document.querySelector(`.pad[data-drum="${name}"]`);
+  if (el) { el.classList.add("hit"); setTimeout(() => el.classList.remove("hit"), 160); }
+}
+document.querySelectorAll(".pad").forEach(el => {
+  el.addEventListener("pointerdown", e => {
+    e.preventDefault();
+    ensureAudio();
+    loadSamples().then(() => hit(el.dataset.drum));
+  });
+});
+loadSamples().then(() => {
+  document.getElementById("loading").textContent = "";
+}).catch(() => {
+  document.getElementById("loading").textContent = "Drum sounds could not load — check the box and reload.";
+});
+
+/* Test hook (used by the box's verification harness). */
+window.__drums = {
+  pads: PADS.slice(),
+  state() { return { samplesReady, lastHit, counts: Object.assign({}, counts) }; },
+  hit,
+};
+</script>
+<script src="../../assets/homebar.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,26 @@
+Piano — credits
+
+A playable piano for Out of the Box, with a follow-the-lights learn
+mode: the next key of the song glows, the child plays it at their
+own pace, and there is no timer, no score and no way to fail.
+Page code written for Out of the Box.
+
+PIANO SOUNDS
+Salamander Grand Piano by Alexander Holm, licensed under Creative
+Commons Attribution 3.0 (CC-BY 3.0):
+https://creativecommons.org/licenses/by/3.0/
+Sample files (MP3 conversions distributed by the Tone.js project,
+github.com/Tonejs/audio, folder "salamander"): a Yamaha C5 grand
+sampled every minor third — C, D-sharp, F-sharp and A of octaves
+3, 4, 5 and 6, plus C7. Other notes are pitch-shifted from the
+nearest sampled note, the sampler pattern established by Tone.js
+and @tonejs/piano (MIT, (c) Yotam Mann and contributors).
+
+SONGS
+All melodies are traditional / public-domain tunes (Twinkle Twinkle
+Little Star, Mary Had a Little Lamb, Ode to Joy, Hot Cross Buns,
+Frère Jacques, Jingle Bells, Happy Birthday, Old MacDonald, Row Row
+Row Your Boat). Note charts were written for Out of the Box.
+
+No ads, no trackers, no external requests: everything on this page
+loads from the box itself.

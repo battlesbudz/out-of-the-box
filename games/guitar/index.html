@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Guitar — Out of the Box</title>
+<link rel="stylesheet" href="../../assets/shell.css">
+<style>
+  #stage {
+    position: fixed;
+    top: 56px; left: 0; right: 0; bottom: 0;
+    background: linear-gradient(#fdf6ec, #f7e8d0);
+    overflow-y: auto; overflow-x: hidden;
+    -webkit-user-select: none; user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  header.top { padding: 10px 12px 2px; text-align: center; }
+  header.top h1 { font-size: clamp(26px, 7vw, 38px); color: #8a5a2b; margin: 0; }
+  header.top p { font-size: 16px; color: #5b4632; margin: 2px 0 6px; }
+  #loading { font-size: 16px; color: #8a5a2b; font-weight: 700; min-height: 21px; text-align: center; }
+
+  /* Chord cards */
+  #chords {
+    display: flex; gap: 10px; overflow-x: auto; padding: 8px 12px 12px;
+    scroll-snap-type: x proximity;
+  }
+  .chord-card {
+    flex: 0 0 auto; scroll-snap-align: start;
+    width: 118px; padding: 10px 8px 8px; text-align: center; cursor: pointer;
+    background: #fff7e6; border: 3px solid #e0aa4e; border-radius: 18px;
+    font-family: inherit; color: #2b2118;
+    box-shadow: 0 3px 8px rgba(90,60,20,.18);
+  }
+  .chord-card.on { background: #ffe1a8; border-color: #8a5a2b; box-shadow: 0 0 0 3px #8a5a2b inset; }
+  .chord-card .cname { font-size: 24px; font-weight: 800; display: block; margin-bottom: 4px; }
+  .chord-card .open-lab { font-size: 15px; font-weight: 700; color: #5b4632; display: block; padding: 22px 2px; }
+
+  /* Now-playing panel */
+  #now {
+    margin: 0 auto; width: min(560px, 94vw); text-align: center;
+    background: rgba(255,255,255,.8); border: 3px solid #e0aa4e; border-radius: 18px;
+    padding: 10px 14px;
+  }
+  #now-chord { font-size: 26px; font-weight: 800; color: #2b2118; }
+  #now-note { font-size: 17px; font-weight: 700; color: #8a5a2b; margin-top: 2px; min-height: 22px; }
+  #now p.tip { font-size: 15px; color: #5b4632; margin: 6px 0 0; }
+
+  /* Strings */
+  #strings {
+    margin: 14px auto 6px; width: min(620px, 96vw);
+    background: linear-gradient(#a4713a, #8a5a2b);
+    border-radius: 18px; padding: 14px 10px 14px 6px;
+    touch-action: none; box-shadow: 0 4px 12px rgba(90,60,20,.35);
+  }
+  .srow {
+    display: flex; align-items: center; gap: 8px; height: 46px; cursor: pointer;
+    border-radius: 10px; padding: 0 8px 0 2px;
+  }
+  .srow .slab {
+    flex: 0 0 62px; text-align: right; font-size: 15px; font-weight: 800; color: #ffe9c4;
+  }
+  .srow .sline {
+    flex: 1; border-radius: 3px; background: #e8dcc2;
+    box-shadow: 0 1px 2px rgba(0,0,0,.4);
+  }
+  .srow.muted .sline { background: repeating-linear-gradient(90deg, #6e5136 0 8px, #7d5c3d 8px 16px); }
+  .srow.muted .slab { color: #cbb391; }
+  .srow.hit { background: rgba(255,225,168,.35); }
+  .srow.hit .sline { background: #ffd98c; }
+  #strum-wrap { text-align: center; padding: 10px 0 26px; }
+  #btn-strum {
+    font-family: inherit; font-size: 24px; font-weight: 800; cursor: pointer;
+    border: none; border-radius: 999px; padding: 16px 42px;
+    background: #8a5a2b; color: #fff; box-shadow: 0 4px 10px rgba(90,60,20,.35);
+  }
+  #btn-strum:active { transform: scale(.97); }
+  .hint { text-align: center; font-size: 15px; color: #5b4632; padding: 0 16px 8px; }
+</style>
+</head>
+<body>
+
+<div id="stage">
+  <header class="top">
+    <h1>🎸 Guitar</h1>
+    <p>Pick a chord, look at where the fingers go, then strum it —<br>it's the same shape on a real guitar.</p>
+  </header>
+  <div id="loading">Loading guitar sounds…</div>
+
+  <div id="chords" role="listbox" aria-label="Chords"></div>
+
+  <div id="now">
+    <div id="now-chord">Open strings</div>
+    <div id="now-note">Tap a string to hear it</div>
+    <p class="tip" id="now-tip">No fingers down — every string rings open.</p>
+  </div>
+
+  <div id="strings"></div>
+  <p class="hint">Tap one string to pluck it, drag across them all, or…</p>
+  <div id="strum-wrap">
+    <button id="btn-strum" type="button">🎵 STRUM!</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* =====================================================================
+   Guitar — Out of the Box. A chord teacher for a child with a real
+   guitar: chord cards with finger charts (the same shapes as on her
+   guitar), tap-to-strum with sampled nylon-guitar strings, and
+   free-play strings that follow the fingering of the chosen chord.
+   Chord shapes: tombatossals/chords-db (MIT), first (open) position
+   of each chord. String sounds: the MusyngKite nylon guitar from
+   gleitz/midi-js-soundfonts (MIT). See CREDITS.txt.
+   ===================================================================== */
+
+/* Strings low -> high: E2 A2 D3 G3 B3 E4 */
+const OPEN_MIDI = [40, 45, 50, 55, 59, 64];
+const STRING_NAMES = ["E", "A", "D", "G", "B", "e"];
+const CHORDS = [
+  { name: "C",  frets: [-1, 3, 2, 0, 1, 0], fingers: [0, 3, 2, 0, 1, 0] },
+  { name: "G",  frets: [3, 2, 0, 0, 0, 3],  fingers: [2, 1, 0, 0, 0, 3] },
+  { name: "D",  frets: [-1, -1, 0, 2, 3, 2], fingers: [0, 0, 0, 1, 3, 2] },
+  { name: "A",  frets: [-1, 0, 2, 2, 2, 0], fingers: [0, 0, 1, 2, 3, 0] },
+  { name: "E",  frets: [0, 2, 2, 1, 0, 0],  fingers: [0, 2, 3, 1, 0, 0] },
+  { name: "Am", frets: [-1, 0, 2, 2, 1, 0], fingers: [0, 0, 2, 3, 1, 0] },
+  { name: "Em", frets: [0, 2, 2, 0, 0, 0],  fingers: [0, 2, 3, 0, 0, 0] },
+  { name: "Dm", frets: [-1, -1, 0, 2, 3, 1], fingers: [0, 0, 0, 2, 3, 1] },
+];
+const FINGER_WORDS = { 1: "1st finger", 2: "2nd finger", 3: "3rd finger", 4: "4th finger" };
+
+function chordMidi(chord, i) {
+  const f = chord.frets[i];
+  return f < 0 ? null : OPEN_MIDI[i] + f;
+}
+
+/* ---------------- Sampled nylon guitar (MIT soundfont) ------------- */
+const FILE_FOR = { 40:"E2", 43:"G2", 45:"A2", 47:"B2", 48:"C3", 50:"D3", 52:"E3",
+                   55:"G3", 56:"Ab3", 57:"A3", 59:"B3", 60:"C4", 61:"Db4", 62:"D4",
+                   64:"E4", 65:"F4", 66:"Gb4", 67:"G4" };
+let actx = null, master = null;
+const buffers = {};
+let samplesReady = false, samplesPromise = null;
+
+function ensureAudio() {
+  if (!actx) {
+    actx = new (window.AudioContext || window.webkitAudioContext)();
+    master = actx.createGain();
+    master.gain.value = 1.0;
+    master.connect(actx.destination);
+    window.__audioCtx = actx;
+    window.__musicMaster = master;
+  }
+  if (actx.state === "suspended") actx.resume();
+  return actx;
+}
+function loadSamples() {
+  if (samplesPromise) return samplesPromise;
+  ensureAudio();
+  samplesPromise = Promise.all(Object.entries(FILE_FOR).map(([midi, name]) =>
+    fetch("samples/" + name + ".mp3")
+      .then(r => { if (!r.ok) throw new Error("sample " + name); return r.arrayBuffer(); })
+      .then(ab => actx.decodeAudioData(ab))
+      .then(buf => { buffers[midi] = buf; })
+  )).then(() => { samplesReady = true; });
+  return samplesPromise;
+}
+let lastPlayed = [];
+function playNote(midi, velocity, when) {
+  if (!samplesReady || !(midi in buffers)) return;
+  ensureAudio();
+  const src = actx.createBufferSource();
+  src.buffer = buffers[midi];
+  const g = actx.createGain();
+  g.gain.value = velocity == null ? 1.0 : velocity;
+  src.connect(g); g.connect(master);
+  src.start(when || 0);
+  lastPlayed = [midi];
+}
+
+/* ---------------- Chord diagram (SVG) ------------------------------ */
+function chordSVG(chord) {
+  const W = 92, H = 104, x0 = 14, x1 = 78, y0 = 26, y1 = 92;
+  const sx = i => x0 + (x1 - x0) * i / 5;
+  const fy = f => y0 + (y1 - y0) * (f - 0.5) / 4;
+  let s = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true">`;
+  for (let f = 0; f <= 4; f++) {
+    const y = y0 + (y1 - y0) * f / 4;
+    s += `<line x1="${x0}" y1="${y}" x2="${x1}" y2="${y}" stroke="${f === 0 ? "#2b2118" : "#b8a888"}" stroke-width="${f === 0 ? 4 : 1.6}"/>`;
+  }
+  for (let i = 0; i < 6; i++)
+    s += `<line x1="${sx(i)}" y1="${y0}" x2="${sx(i)}" y2="${y1}" stroke="#8a7a5c" stroke-width="${2.4 - i * 0.3}"/>`;
+  chord.frets.forEach((f, i) => {
+    if (f < 0) s += `<text x="${sx(i)}" y="${y0 - 8}" font-size="13" font-weight="800" fill="#c0392b" text-anchor="middle">✕</text>`;
+    else if (f === 0) s += `<circle cx="${sx(i)}" cy="${y0 - 12}" r="4" fill="none" stroke="#2e6b34" stroke-width="2"/>`;
+    else {
+      s += `<circle cx="${sx(i)}" cy="${fy(f)}" r="8.5" fill="#8a5a2b"/>`;
+      const fg = chord.fingers[i];
+      if (fg) s += `<text x="${sx(i)}" y="${fy(f) + 4}" font-size="11" font-weight="800" fill="#fff" text-anchor="middle">${fg}</text>`;
+    }
+  });
+  return s + "</svg>";
+}
+
+/* ---------------- UI ------------------------------------------------ */
+let current = null;   // null = open strings
+const chordsEl = document.getElementById("chords");
+const cards = new Map();
+
+function addCard(label, chord) {
+  const b = document.createElement("button");
+  b.className = "chord-card"; b.type = "button";
+  if (chord) b.innerHTML = `<span class="cname">${chord.name}</span>` + chordSVG(chord);
+  else b.innerHTML = `<span class="cname">Open</span><span class="open-lab">no fingers<br>down</span>`;
+  b.addEventListener("click", () => { ensureAudio(); loadSamples().then(() => selectChord(chord)); });
+  chordsEl.appendChild(b);
+  cards.set(chord ? chord.name : "Open", b);
+}
+addCard("Open", null);
+CHORDS.forEach(c => addCard(c.name, c));
+
+const stringsEl = document.getElementById("strings");
+const rows = [];
+for (let i = 0; i < 6; i++) {
+  const row = document.createElement("div");
+  row.className = "srow";
+  row.dataset.string = i;
+  row.innerHTML = `<span class="slab"></span><span class="sline"></span>`;
+  row.querySelector(".sline").style.height = (7 - i * 0.9) + "px";
+  stringsEl.appendChild(row);
+  rows.push(row);
+}
+function stringMidi(i) { return current ? chordMidi(current, i) : OPEN_MIDI[i]; }
+const NAMES = ["C","C♯","D","D♯","E","F","F♯","G","G♯","A","A♯","B"];
+function midiName(m) { return NAMES[m % 12] + (Math.floor(m / 12) - 1); }
+
+function refreshStrings() {
+  rows.forEach((row, i) => {
+    const m = stringMidi(i);
+    row.classList.toggle("muted", m === null);
+    row.querySelector(".slab").textContent =
+      STRING_NAMES[i] + (m === null ? " ✕" : " · " + midiName(m));
+  });
+}
+function tipFor(chord) {
+  if (!chord) return "No fingers down — every string rings open.";
+  const parts = [];
+  chord.frets.forEach((f, i) => {
+    if (f > 0 && chord.fingers[i])
+      parts.push(FINGER_WORDS[chord.fingers[i]] + " on the " + STRING_NAMES[i] + " string, fret " + f);
+  });
+  const muted = chord.frets.map((f, i) => f < 0 ? STRING_NAMES[i] : null).filter(Boolean);
+  let t = "Fingers: " + parts.join("; ") + ".";
+  if (muted.length) t += " Don't play the " + muted.join(" or ") + " string" + (muted.length > 1 ? "s" : "") + " (✕).";
+  return t;
+}
+function selectChord(chord) {
+  current = chord;
+  cards.forEach((el, name) => el.classList.toggle("on", (chord ? chord.name : "Open") === name));
+  document.getElementById("now-chord").textContent = chord ? "Chord: " + chord.name : "Open strings";
+  document.getElementById("now-tip").textContent = tipFor(chord);
+  refreshStrings();
+}
+function flashRow(i) {
+  const row = rows[i];
+  row.classList.add("hit");
+  setTimeout(() => row.classList.remove("hit"), 220);
+}
+function pluck(i) {
+  const m = stringMidi(i);
+  flashRow(i);
+  if (m === null) {
+    document.getElementById("now-note").textContent =
+      "The " + STRING_NAMES[i] + " string stays quiet in this chord (✕)";
+    return;
+  }
+  playNote(m);
+  document.getElementById("now-note").textContent =
+    "♪ " + STRING_NAMES[i] + " string — " + midiName(m);
+}
+let strumCount = 0;
+function strum() {
+  if (!samplesReady) return;
+  ensureAudio();
+  const t0 = actx.currentTime + 0.03;
+  const played = [];
+  for (let i = 0; i < 6; i++) {
+    const m = stringMidi(i);
+    if (m === null) continue;
+    playNote(m, 0.95, t0 + i * 0.055);
+    played.push(m);
+    setTimeout(() => flashRow(i), 40 + i * 55);
+  }
+  lastPlayed = played;
+  strumCount++;
+  document.getElementById("now-note").textContent =
+    "♪♪ Strummed " + (current ? "the " + current.name + " chord" : "all the open strings") + "!";
+}
+document.getElementById("btn-strum").addEventListener("click", () => {
+  ensureAudio(); loadSamples().then(strum);
+});
+
+/* Pluck by tapping a string; strum by dragging across the strings. */
+let dragging = false, dragHit = new Set();
+function stringAt(y) {
+  for (let i = 0; i < 6; i++) {
+    const r = rows[i].getBoundingClientRect();
+    if (y >= r.top && y <= r.bottom) return i;
+  }
+  return -1;
+}
+stringsEl.addEventListener("pointerdown", e => {
+  ensureAudio();
+  loadSamples();
+  dragging = true; dragHit.clear();
+  const i = stringAt(e.clientY);
+  if (i >= 0) { dragHit.add(i); pluck(i); }
+  e.preventDefault();
+});
+stringsEl.addEventListener("pointermove", e => {
+  if (!dragging) return;
+  const i = stringAt(e.clientY);
+  if (i >= 0 && !dragHit.has(i)) { dragHit.add(i); pluck(i); }
+});
+["pointerup", "pointercancel", "pointerleave"].forEach(ev =>
+  stringsEl.addEventListener(ev, () => { dragging = false; }));
+
+loadSamples().then(() => {
+  document.getElementById("loading").textContent = "";
+  selectChord(null);
+}).catch(() => {
+  document.getElementById("loading").textContent = "Guitar sounds could not load — check the box and reload.";
+});
+refreshStrings();
+
+/* Test hook (used by the box's verification harness). */
+window.__guitar = {
+  chords: CHORDS.map(c => ({
+    name: c.name, frets: c.frets.slice(), fingers: c.fingers.slice(),
+    midis: c.frets.map((f, i) => (f < 0 ? null : OPEN_MIDI[i] + f)),
+  })),
+  state() {
+    return {
+      samplesReady, chord: current ? current.name : "Open",
+      lastPlayed: lastPlayed.slice(), strumCount,
+    };
+  },
+  selectChord(name) {
+    if (name === "Open") return selectChord(null);
+    const c = CHORDS.find(x => x.name === name);
+    if (c) selectChord(c);
+  },
+  pluck, strum,
+  playNote(midi) { playNote(midi); },
+};
+</script>
+<script src="../../assets/homebar.js" defer></script>
+</body>
+</html>

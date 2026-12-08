@@ -1,0 +1,24 @@
+Guitar — credits
+
+A first-chords teacher for Out of the Box, made for a child who has
+a real guitar: pick a chord card to see exactly where the fingers
+go (the same shape as on her own guitar), strum it to hear how it
+should sound, and pluck the strings one by one. Page code written
+for Out of the Box.
+
+CHORD SHAPES
+From chords-db by tombatossals (GitHub: tombatossals/chords-db),
+licensed under the MIT License. The first (open) position of each
+chord is used: C, G, D, A, E, Am, Em, Dm. Every shape was checked
+against the standard open-chord reference shapes before shipping
+(x32010, 320003, xx0232, x02220, 022100, x02210, 022000, xx0231).
+
+GUITAR SOUNDS
+Per-note recordings from the MusyngKite acoustic (nylon) guitar
+soundfont, distributed by gleitz/midi-js-soundfonts (GitHub),
+licensed under the MIT License (Copyright (c) 2012 Benjamin
+Gleitzman). Files: every note the eight chords and the open strings
+can reach, E2 to G4.
+
+No ads, no trackers, no external requests: everything on this page
+loads from the box itself.

@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Piano — Out of the Box</title>
+<link rel="stylesheet" href="../../assets/shell.css">
+<style>
+  #stage {
+    position: fixed;
+    top: 56px; left: 0; right: 0; bottom: 0;
+    background: linear-gradient(#fdf6ec, #f7e8d0);
+    overflow: hidden;
+    display: flex; flex-direction: column;
+    -webkit-user-select: none; user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  header.top { padding: 10px 12px 4px; text-align: center; }
+  header.top h1 { font-size: clamp(26px, 7vw, 38px); color: #8a5a2b; margin: 0; }
+  header.top p { font-size: 16px; color: #5b4632; margin: 2px 0 8px; }
+  .modes { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  .mode-btn {
+    font-family: inherit; font-size: 19px; font-weight: 800; cursor: pointer;
+    border-radius: 999px; padding: 10px 20px; border: 3px solid #e0aa4e;
+    background: #fff7e6; color: #5b4632;
+  }
+  .mode-btn.on { background: #8a5a2b; color: #fff; border-color: #8a5a2b; }
+  #loading { font-size: 16px; color: #8a5a2b; font-weight: 700; min-height: 21px; text-align: center; padding: 2px 10px; }
+
+  /* Learn bar */
+  #learnbar {
+    display: none; margin: 4px auto 2px; width: min(560px, 94vw);
+    background: rgba(255,255,255,.8); border: 3px solid #e0aa4e; border-radius: 18px;
+    padding: 8px 14px; text-align: center;
+  }
+  #learn-prompt { font-size: 23px; font-weight: 800; color: #2b2118; }
+  #learn-prompt .note-name { color: #b3541e; font-size: 27px; }
+  #learn-prog { font-size: 15px; font-weight: 700; color: #8a5a2b; margin-top: 2px; }
+  #learnbar .row-btns { display: flex; gap: 10px; justify-content: center; margin-top: 8px; flex-wrap: wrap; }
+  .mini-btn {
+    font-family: inherit; font-size: 16px; font-weight: 800; cursor: pointer;
+    border-radius: 999px; padding: 8px 16px; border: none;
+    background: #8a5a2b; color: #fff;
+  }
+  .mini-btn.alt { background: #ffe1a8; color: #2b2118; border: 2px solid #e0aa4e; }
+
+  /* Song picker */
+  #picker { display: none; overflow-y: auto; padding: 6px 16px 26px; }
+  #picker h2 { text-align: center; color: #8a5a2b; font-size: 24px; margin: 8px 0 4px; }
+  #picker p { text-align: center; color: #5b4632; font-size: 16px; margin: 0 0 14px; }
+  .songs { display: flex; flex-direction: column; gap: 12px; width: min(520px, 94vw); margin: 0 auto; }
+  .song-btn {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    font-family: inherit; font-size: 21px; font-weight: 800; color: #2b2118;
+    background: #ffe1a8; border: 3px solid #e0aa4e; border-radius: 20px;
+    padding: 15px 18px; cursor: pointer; text-align: left;
+    box-shadow: 0 3px 8px rgba(90,60,20,.25);
+  }
+  .song-btn .n { font-size: 15px; font-weight: 700; color: #8a5a2b; white-space: nowrap; }
+
+  /* Done panel */
+  #done {
+    display: none; margin: 6px auto; width: min(520px, 94vw); text-align: center;
+    background: rgba(255,255,255,.85); border: 3px solid #7bc47f; border-radius: 20px; padding: 16px;
+  }
+  #done .big { font-size: 52px; }
+  #done h2 { color: #2e6b34; margin: 2px 0 6px; font-size: 28px; }
+  #done p { color: #5b4632; font-size: 18px; margin: 0 0 12px; }
+  #done .row-btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+
+  /* Play bar */
+  #playbar {
+    display: flex; align-items: center; justify-content: center; gap: 14px;
+    padding: 4px 10px 2px; flex-wrap: wrap;
+  }
+  #last-note { font-size: 21px; font-weight: 800; color: #5b4632; min-width: 170px; text-align: center; }
+  #last-note .note-name { color: #b3541e; font-size: 25px; }
+  .oct-btn {
+    font-family: inherit; font-size: 18px; font-weight: 800; cursor: pointer;
+    border-radius: 999px; padding: 9px 16px; border: 3px solid #e0aa4e;
+    background: #fff7e6; color: #5b4632;
+  }
+  .oct-btn[disabled] { opacity: .4; }
+
+  /* Keyboard */
+  #kb-wrap { flex: 1; display: flex; align-items: flex-end; padding: 8px 6px 14px; min-height: 0; }
+  #kb { position: relative; width: 100%; height: 100%; min-height: 210px; }
+  .wkey {
+    position: absolute; top: 0; bottom: 0; box-sizing: border-box;
+    background: linear-gradient(#ffffff, #f3ead8);
+    border: 2px solid #b8a888; border-top: none; border-radius: 0 0 8px 8px;
+    cursor: pointer; touch-action: none; z-index: 1;
+    display: flex; align-items: flex-end; justify-content: center; padding-bottom: 8px;
+  }
+  .wkey .lab { font-size: 14px; font-weight: 800; color: #8a7a5c; pointer-events: none; }
+  .wkey.down { background: linear-gradient(#ffe1a8, #ffd98c); }
+  .bkey {
+    position: absolute; top: 0; height: 58%; box-sizing: border-box;
+    background: linear-gradient(#4a3b5c, #241a30);
+    border: 2px solid #171021; border-top: none; border-radius: 0 0 6px 6px;
+    cursor: pointer; touch-action: none; z-index: 2;
+  }
+  .bkey.down { background: linear-gradient(#8a5a2b, #6b4423); }
+  .wkey.target, .bkey.target {
+    animation: glow 0.9s ease-in-out infinite alternate;
+    box-shadow: 0 0 0 4px #ffb020, 0 0 22px 6px rgba(255,176,32,.85);
+    z-index: 3;
+  }
+  @keyframes glow {
+    from { box-shadow: 0 0 0 3px #ffb020, 0 0 12px 3px rgba(255,176,32,.6); }
+    to   { box-shadow: 0 0 0 5px #ffb020, 0 0 26px 9px rgba(255,176,32,.95); }
+  }
+  .wkey.got, .bkey.got { background: linear-gradient(#a8e6a1, #7bc47f) !important; }
+</style>
+</head>
+<body>
+
+<div id="stage">
+  <header class="top">
+    <h1>🎹 Piano</h1>
+    <p>Tap the keys to play — or learn a song, one glowing key at a time.</p>
+    <div class="modes">
+      <button class="mode-btn on" id="mode-play" type="button">🎹 Play</button>
+      <button class="mode-btn" id="mode-learn" type="button">🎵 Learn a song</button>
+    </div>
+  </header>
+  <div id="loading">Loading piano sounds…</div>
+
+  <div id="learnbar">
+    <div id="learn-prompt">Play: <span class="note-name" id="learn-note">C</span></div>
+    <div id="learn-prog">♪ 0 / 42</div>
+    <div class="row-btns">
+      <button class="mini-btn alt" id="btn-quit-learn" type="button">✕ Stop learning</button>
+    </div>
+  </div>
+
+  <div id="done">
+    <div class="big">🎉</div>
+    <h2>You did it!</h2>
+    <p id="done-msg">You played the whole song!</p>
+    <div class="row-btns">
+      <button class="mini-btn" id="btn-again" type="button">▶ Play it again</button>
+      <button class="mini-btn alt" id="btn-other" type="button">🎵 Pick another song</button>
+    </div>
+  </div>
+
+  <div id="picker">
+    <h2>Pick a song to learn</h2>
+    <p>The next key glows. Play it at your own pace — there's no timer and no way to lose.</p>
+    <div class="songs" id="song-list"></div>
+  </div>
+
+  <div id="playbar">
+    <button class="oct-btn" id="oct-down" type="button">◀ Lower</button>
+    <div id="last-note">Tap a key!</div>
+    <button class="oct-btn" id="oct-up" type="button">Higher ▶</button>
+  </div>
+
+  <div id="kb-wrap"><div id="kb"></div></div>
+</div>
+
+<script>
+"use strict";
+/* =====================================================================
+   Piano — Out of the Box. A playable sampled piano with a
+   follow-the-lights learn mode (no timer, no score, no fail state).
+   Sampler pattern follows Tone.js / @tonejs/piano (MIT): samples
+   every minor third (the Salamander Grand, CC-BY 3.0), other notes
+   pitch-shifted from the nearest sample. See CREDITS.txt.
+   ===================================================================== */
+
+/* ---------------- Song charts (traditional / public-domain) -------- */
+const SONGS = [
+  { id: "twinkle",  title: "Twinkle Twinkle Little Star", chart:
+    "C4:1 C4:1 G4:1 G4:1 A4:1 A4:1 G4:2 F4:1 F4:1 E4:1 E4:1 D4:1 D4:1 C4:2 " +
+    "G4:1 G4:1 F4:1 F4:1 E4:1 E4:1 D4:2 G4:1 G4:1 F4:1 F4:1 E4:1 E4:1 D4:2 " +
+    "C4:1 C4:1 G4:1 G4:1 A4:1 A4:1 G4:2 F4:1 F4:1 E4:1 E4:1 D4:1 D4:1 C4:2" },
+  { id: "mary",     title: "Mary Had a Little Lamb", chart:
+    "E4:1 D4:1 C4:1 D4:1 E4:1 E4:1 E4:2 D4:1 D4:1 D4:2 E4:1 G4:1 G4:2 " +
+    "E4:1 D4:1 C4:1 D4:1 E4:1 E4:1 E4:1 E4:1 D4:1 D4:1 E4:1 D4:1 C4:4" },
+  { id: "ode",      title: "Ode to Joy", chart:
+    "E4:1 E4:1 F4:1 G4:1 G4:1 F4:1 E4:1 D4:1 C4:1 C4:1 D4:1 E4:1 E4:1.5 D4:0.5 D4:2 " +
+    "E4:1 E4:1 F4:1 G4:1 G4:1 F4:1 E4:1 D4:1 C4:1 C4:1 D4:1 E4:1 D4:1.5 C4:0.5 C4:2" },
+  { id: "buns",     title: "Hot Cross Buns", chart:
+    "E4:1 D4:1 C4:2 E4:1 D4:1 C4:2 C4:0.5 C4:0.5 C4:0.5 C4:0.5 " +
+    "D4:0.5 D4:0.5 D4:0.5 D4:0.5 E4:1 D4:1 C4:2" },
+  { id: "jacques",  title: "Frère Jacques", chart:
+    "C4:1 D4:1 E4:1 C4:1 C4:1 D4:1 E4:1 C4:1 E4:1 F4:1 G4:2 E4:1 F4:1 G4:2 " +
+    "G4:0.5 A4:0.5 G4:0.5 F4:0.5 E4:1 C4:1 G4:0.5 A4:0.5 G4:0.5 F4:0.5 E4:1 C4:1 " +
+    "C4:1 G3:1 C4:2 C4:1 G3:1 C4:2" },
+  { id: "jingle",   title: "Jingle Bells", chart:
+    "E4:1 E4:1 E4:2 E4:1 E4:1 E4:2 E4:1 G4:1 C4:1.5 D4:0.5 E4:4 " +
+    "F4:1 F4:1 F4:1.5 F4:0.5 F4:1 E4:1 E4:1 E4:1 E4:1 E4:0.5 E4:0.5 E4:1 D4:1 D4:1 E4:1 D4:2 G4:2" },
+  { id: "birthday", title: "Happy Birthday", chart:
+    "G4:0.75 G4:0.25 A4:1 G4:1 C5:1 B4:2 G4:0.75 G4:0.25 A4:1 G4:1 D5:1 C5:2 " +
+    "G4:0.75 G4:0.25 G5:1 E5:1 C5:1 B4:1 A4:2 F5:0.75 F5:0.25 E5:1 C5:1 D5:1 C5:2" },
+  { id: "macdonald", title: "Old MacDonald", chart:
+    "C4:1 C4:1 C4:1 G4:1 A4:1 A4:1 G4:2 E4:1 E4:1 D4:1 D4:1 C4:2 " +
+    "G4:1 C4:1 C4:1 C4:2 G4:1 C4:1 C4:1 C4:2 C4:1 C4:1 C4:1 C4:1 C4:1 C4:1 C4:2" },
+  { id: "rowboat",  title: "Row, Row, Row Your Boat", chart:
+    "C4:3 C4:1 C4:1 D4:1 E4:3 E4:1 D4:1 E4:1 F4:1 G4:6 " +
+    "C6:1 C6:1 C6:1 G4:1 G4:1 G4:1 E4:1 E4:1 E4:1 C4:1 C4:1 C4:1 G4:1 F4:1 E4:1 D4:1 C4:6" },
+];
+const NOTE_OFF = { C:0, D:2, E:4, F:5, G:7, A:9, B:11 };
+function noteToMidi(name) {
+  const m = /^([A-G])(#|s)?(\d)$/.exec(name);
+  if (!m) throw new Error("bad note " + name);
+  return 12 * (parseInt(m[3], 10) + 1) + NOTE_OFF[m[1]] + (m[2] ? 1 : 0);
+}
+SONGS.forEach(s => {
+  s.notes = s.chart.trim().split(/\s+/).map(tok => {
+    const [n] = tok.split(":");
+    return { name: n, midi: noteToMidi(n) };
+  });
+});
+const NAMES = ["C","C♯","D","D♯","E","F","F♯","G","G♯","A","A♯","B"];
+function midiName(m) { return NAMES[m % 12] + (Math.floor(m / 12) - 1); }
+
+/* ---------------- Sampled piano (Salamander, CC-BY 3.0) ------------ */
+const ANCHORS = [["C3",48],["Ds3",51],["Fs3",54],["A3",57],["C4",60],["Ds4",63],
+                 ["Fs4",66],["A4",69],["C5",72],["Ds5",75],["Fs5",78],["A5",81],
+                 ["C6",84],["Ds6",87],["Fs6",90],["A6",93],["C7",96]];
+let actx = null, master = null;
+const buffers = {};
+let samplesReady = false, samplesPromise = null;
+
+function ensureAudio() {
+  if (!actx) {
+    actx = new (window.AudioContext || window.webkitAudioContext)();
+    master = actx.createGain();
+    master.gain.value = 0.9;
+    master.connect(actx.destination);
+    window.__audioCtx = actx;
+    window.__musicMaster = master;
+  }
+  if (actx.state === "suspended") actx.resume();
+  return actx;
+}
+function loadSamples() {
+  if (samplesPromise) return samplesPromise;
+  ensureAudio();
+  samplesPromise = Promise.all(ANCHORS.map(([name, midi]) =>
+    fetch("samples/" + name + ".mp3")
+      .then(r => { if (!r.ok) throw new Error("sample " + name); return r.arrayBuffer(); })
+      .then(ab => actx.decodeAudioData(ab))
+      .then(buf => { buffers[midi] = buf; })
+  )).then(() => { samplesReady = true; });
+  return samplesPromise;
+}
+let lastPlayed = null;
+function playNote(midi, velocity) {
+  if (!samplesReady) return;
+  ensureAudio();
+  let best = null, bd = 1e9;
+  for (const k in buffers) { const d = Math.abs(midi - k); if (d < bd) { bd = d; best = +k; } }
+  const src = actx.createBufferSource();
+  src.buffer = buffers[best];
+  src.playbackRate.value = Math.pow(2, (midi - best) / 12);
+  const g = actx.createGain();
+  g.gain.value = velocity == null ? 0.9 : velocity;
+  src.connect(g); g.connect(master);
+  src.start();
+  lastPlayed = midi;
+}
+
+/* ---------------- Keyboard ----------------------------------------- */
+const BASES = [48, 60, 72];        // window starts: C3, C4, C5
+let baseIdx = 1;                   // start on C4..C6
+let base = BASES[baseIdx];
+const kb = document.getElementById("kb");
+const keyEls = new Map();          // midi -> element
+const WHITE_OFF = [0, 2, 4, 5, 7, 9, 11];
+
+function buildKeyboard() {
+  kb.innerHTML = "";
+  keyEls.clear();
+  // whites: offsets 0..24 semitones, collect white midis in order
+  const whiteMidis = [];
+  for (let s = 0; s <= 24; s++) if (WHITE_OFF.includes(s % 12)) whiteMidis.push(base + s);
+  const nW = whiteMidis.length;                    // 15
+  const wPct = 100 / nW;
+  whiteMidis.forEach((m, i) => {
+    const el = document.createElement("div");
+    el.className = "wkey";
+    el.style.left = (i * wPct) + "%";
+    el.style.width = wPct + "%";
+    el.dataset.midi = m;
+    const lab = document.createElement("span");
+    lab.className = "lab";
+    lab.textContent = (m % 12 === 0) ? midiName(m) : NAMES[m % 12];
+    el.appendChild(lab);
+    kb.appendChild(el);
+    keyEls.set(m, el);
+  });
+  // black keys sit between white i and i+1 when the semitone exists
+  whiteMidis.forEach((m, i) => {
+    if (i === whiteMidis.length - 1) return;
+    const bm = m + 1;
+    if (bm >= base + 25) return;
+    if ((bm % 12 === 1) || (bm % 12 === 3) || (bm % 12 === 6) || (bm % 12 === 8) || (bm % 12 === 10)) {
+      const el = document.createElement("div");
+      el.className = "bkey";
+      el.style.left = ((i + 1) * wPct - wPct * 0.31) + "%";
+      el.style.width = (wPct * 0.62) + "%";
+      el.dataset.midi = bm;
+      kb.appendChild(el);
+      keyEls.set(bm, el);
+    }
+  });
+  keyEls.forEach((el, m) => {
+    el.addEventListener("pointerdown", e => {
+      e.preventDefault();
+      ensureAudio();
+      pressKey(m, el);
+    });
+    const release = () => el.classList.remove("down");
+    el.addEventListener("pointerup", release);
+    el.addEventListener("pointerleave", release);
+    el.addEventListener("pointercancel", release);
+  });
+  document.getElementById("oct-down").disabled = baseIdx === 0;
+  document.getElementById("oct-up").disabled = baseIdx === BASES.length - 1;
+  markTarget();
+}
+function setBase(idx) {
+  baseIdx = Math.max(0, Math.min(BASES.length - 1, idx));
+  base = BASES[baseIdx];
+  buildKeyboard();
+}
+document.getElementById("oct-down").addEventListener("click", () => setBase(baseIdx - 1));
+document.getElementById("oct-up").addEventListener("click", () => setBase(baseIdx + 1));
+
+/* ---------------- Modes & learn ------------------------------------ */
+let mode = "play";                 // play | pick | learn | done
+let learn = null;                  // { song, pos }
+
+function pressKey(midi, el) {
+  playNote(midi);
+  if (el) {
+    el.classList.add("down");
+    setTimeout(() => el.classList.remove("down"), 180);
+  }
+  document.getElementById("last-note").innerHTML =
+    "You played: <span class='note-name'>" + midiName(midi) + "</span>";
+  if (mode === "learn" && learn) {
+    const target = learn.song.notes[learn.pos];
+    if (target && midi === target.midi) {
+      const tEl = keyEls.get(midi);
+      if (tEl) { tEl.classList.add("got"); setTimeout(() => tEl.classList.remove("got"), 350); }
+      learn.pos++;
+      if (learn.pos >= learn.song.notes.length) { finishLearn(); return; }
+      updateLearnUI();
+    }
+  }
+}
+function windowFor(midi) {
+  // smallest base index whose window [base, base+24] contains midi
+  for (let i = 0; i < BASES.length; i++)
+    if (midi >= BASES[i] && midi <= BASES[i] + 24) return i;
+  return baseIdx;
+}
+function markTarget() {
+  keyEls.forEach(el => el.classList.remove("target"));
+  if (mode !== "learn" || !learn) return;
+  const t = learn.song.notes[learn.pos];
+  if (!t) return;
+  const el = keyEls.get(t.midi);
+  if (el) el.classList.add("target");
+}
+function updateLearnUI() {
+  const t = learn.song.notes[learn.pos];
+  document.getElementById("learn-note").textContent = t ? midiName(t.midi) : "—";
+  document.getElementById("learn-prog").textContent =
+    "♪ " + learn.pos + " / " + learn.song.notes.length + " — " + learn.song.title;
+  if (t) {
+    const need = windowFor(t.midi);
+    if (need !== baseIdx) setBase(need); else markTarget();
+  }
+}
+function startLearn(song) {
+  mode = "learn";
+  learn = { song, pos: 0 };
+  document.getElementById("picker").style.display = "none";
+  document.getElementById("done").style.display = "none";
+  document.getElementById("learnbar").style.display = "block";
+  document.getElementById("kb-wrap").style.display = "flex";
+  updateLearnUI();
+}
+function finishLearn() {
+  mode = "done";
+  document.getElementById("learnbar").style.display = "none";
+  const d = document.getElementById("done");
+  d.style.display = "block";
+  document.getElementById("done-msg").textContent =
+    "You played every note of “" + learn.song.title + "” — all " +
+    learn.song.notes.length + " notes, all by yourself!";
+  markTarget();
+}
+function quitLearn() {
+  mode = "play";
+  learn = null;
+  document.getElementById("learnbar").style.display = "none";
+  document.getElementById("done").style.display = "none";
+  document.getElementById("picker").style.display = "none";
+  document.getElementById("kb-wrap").style.display = "flex";
+  setModeButtons();
+  markTarget();
+}
+function setModeButtons() {
+  document.getElementById("mode-play").classList.toggle("on", mode === "play");
+  document.getElementById("mode-learn").classList.toggle("on", mode !== "play");
+}
+document.getElementById("mode-play").addEventListener("click", quitLearn);
+document.getElementById("mode-learn").addEventListener("click", () => {
+  ensureAudio();
+  loadSamples().then(() => {
+    mode = "pick";
+    learn = null;
+    document.getElementById("learnbar").style.display = "none";
+    document.getElementById("done").style.display = "none";
+    document.getElementById("picker").style.display = "block";
+    setModeButtons();
+    markTarget();
+  });
+});
+document.getElementById("btn-quit-learn").addEventListener("click", quitLearn);
+document.getElementById("btn-again").addEventListener("click", () => { if (learn) startLearn(learn.song); });
+document.getElementById("btn-other").addEventListener("click", () => {
+  mode = "pick";
+  document.getElementById("done").style.display = "none";
+  document.getElementById("picker").style.display = "block";
+  setModeButtons();
+});
+
+/* Song picker */
+const listEl = document.getElementById("song-list");
+SONGS.forEach(s => {
+  const b = document.createElement("button");
+  b.className = "song-btn"; b.type = "button";
+  b.innerHTML = "<span>" + s.title + "</span><span class='n'>" + s.notes.length + " notes</span>";
+  b.addEventListener("click", () => { ensureAudio(); loadSamples().then(() => startLearn(s)); });
+  listEl.appendChild(b);
+});
+
+loadSamples().then(() => {
+  document.getElementById("loading").textContent = "";
+}).catch(() => {
+  document.getElementById("loading").textContent = "Piano sounds could not load — check the box and reload.";
+});
+
+buildKeyboard();
+
+/* Test hook (used by the box's verification harness). */
+window.__piano = {
+  songs: SONGS.map(s => ({ id: s.id, title: s.title, notes: s.notes.length })),
+  state() {
+    return {
+      mode, base, samplesReady, lastPlayed,
+      learn: learn ? {
+        title: learn.song.title, pos: learn.pos, len: learn.song.notes.length,
+        target: learn.pos < learn.song.notes.length ? learn.song.notes[learn.pos].midi : null,
+        targetVisible: learn.pos < learn.song.notes.length ? keyEls.has(learn.song.notes[learn.pos].midi) : false,
+        targetGlowing: (() => {
+          if (learn.pos >= learn.song.notes.length) return false;
+          const el = keyEls.get(learn.song.notes[learn.pos].midi);
+          return !!(el && el.classList.contains("target"));
+        })(),
+      } : null,
+      keyCount: keyEls.size,
+    };
+  },
+  playNote,
+  startLearn(i) { return loadSamples().then(() => startLearn(SONGS[i])); },
+  pressKey(midi) { const el = keyEls.get(midi); pressKey(midi, el || null); },
+  setBaseIdx(i) { setBase(i); },
+};
+</script>
+<script src="../../assets/homebar.js" defer></script>
+</body>
+</html>

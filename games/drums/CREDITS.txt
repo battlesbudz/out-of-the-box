@@ -1,0 +1,16 @@
+Drums — credits
+
+Big tappable drum pads for Out of the Box, playing real recorded
+drum sounds. Page code written for Out of the Box.
+
+DRUM SOUNDS
+From the Tone.js audio collection (github.com/Tonejs/audio), the
+sample library maintained for the Tone.js project (MIT,
+(c) Yotam Mann and contributors):
+  - Kick, snare, hi-hat and three toms: the "acoustic-kit" folder.
+  - Crash cymbal: the collection's Berklee recordings
+    ("berklee/crash_cymbal1.mp3") — the acoustic kit has no crash,
+    so the crash comes from another folder of the same collection.
+
+No ads, no trackers, no external requests: everything on this page
+loads from the box itself.
