@@ -791,7 +791,8 @@
     }
 
     // Global stretch springs, one per axis. Dough rules: the driven axis
-    // never goes below 0.55 (no pancakes) and never past 2.2 tall / 1.9
+    // never goes below 0.72 (round 8: 0.55 rendered as a pancake on
+    // screen whatever the world-space floors said) and never past 2.2 tall / 1.9
     // sideways (no thin blades); the cross axes squash back only
     // partway, so the body always keeps its thickness. Slow, heavy
     // springs: stiffness 55, damping 11.5 — a soft settle with the
@@ -909,7 +910,9 @@
       // squash has already taken, the dent + downward pull together may
       // only take what is left above the floor.
       var sy = Math.max(squash.sy.v, 0.05);
-      var allowed = sy < 1 ? def.restH * Math.max(0, 1 - 0.57 / sy) : Infinity;
+      // the 0.70 here is the round-8 height floor the local terms
+      // must respect (feel floor 0.72, enforcer floor 0.70)
+      var allowed = sy < 1 ? def.restH * Math.max(0, 1 - 0.70 / sy) : Infinity;
       var worstLocal = dentDepth + Math.max(0, -press.pull.y);
       var localScale = worstLocal > allowed ? allowed / Math.max(worstLocal, 1e-6) : 1;
       var dentEff = dentDepth * localScale;
@@ -954,10 +957,13 @@
     // face landmarks, and if any floor is breached, rescale the
     // deformed vertices about the dumpling's base centre and measure
     // again (up to 3 passes) until the floors hold:
-    //   height >= 0.55x rest under any drag;
+    //   height >= 0.70x rest under any drag (round 8: raised from
+    //   0.55 — on screen the 0.55 shape is a flat disc whose face is
+    //   a thin strip, whatever the extents said; the round-8 check
+    //   asserts the SCREEN-space result, feature spacing >= 0.62x);
     //   under a mostly-sideways drag: height >= 0.70x, thickness
     //   (z) >= 0.75x rest;
-    //   eye–mouth spacing >= 0.52x rest (the check asserts 0.50x,
+    //   eye–mouth spacing >= 0.65x rest (the check asserts 0.60x,
     //   the enforcer aims a little higher so it lands above).
     // Because the correction is applied to the final vertices and
     // re-measured in world space, no drag distance, hold time, drift
@@ -1193,9 +1199,9 @@
       if (!en) return;
       var side = !!(press.down && press.sideways);
       var down7 = !!(press.down && press.downward);
-      var hFloor = en.restH * (side ? 0.70 : 0.55);
+      var hFloor = en.restH * 0.70;
       var dFloor = side ? en.restD * 0.75 : 0;
-      var emFloor = en.restEyeMouth * 0.52;
+      var emFloor = en.restEyeMouth * 0.65;
       var thFloor = side ? en.restThick * 0.78 : 0;
       var pcaFloor = side ? en.restPcaThick * 0.78 : 0;
       var pos = d.body.geometry.attributes.position;
@@ -1659,7 +1665,8 @@
 
     // Drag targets, dough rules: drag in any direction stretches the
     // dumpling that way. Down (or holding a press still) flattens — but
-    // never past 0.55, and any extra goes into side bulge instead. Up
+    // never past 0.72 (round 8: the old 0.55 floor WAS the pancake —
+    // see dragTargets), and any extra goes into side bulge instead. Up
     // ALWAYS stretches tall (holding never fights an upward pull).
     // Sideways caps at 1.9 (round 3's 2.2 smeared the face into slits);
     // the rest of a sideways drag goes into lean and whole-body shift,
@@ -1688,13 +1695,25 @@
       press.sideways = Math.abs(dx) > 2 * Math.abs(dy) && Math.abs(dx) > 60;
       // ...or mostly downward (round 7's pitch floor keys off this)
       press.downward = dy > 24 && dy > 1.5 * Math.abs(dx);
-      var rawY = clamp(1 + stretchUp - flatten, 0.55, 2.2);
+      // Round 8: the down-squash floor is 0.72, not 0.55. Rounds 5-7
+      // certified 0.55 as "not a pancake" using world-space extents
+      // and the face patch's normal — but the patch normal cannot see
+      // anisotropic scale, and on screen (round-8 diagnostic, the
+      // inspector's exact drags projected through the real camera)
+      // sy 0.55 with sx 1.32 / sz 1.11 turned the face into exactly
+      // what Scout's render inspection kept reporting: eye-mouth
+      // spacing 0.55x rest, the features compressed into a thin band
+      // at the bottom rim of a 2.6:1 disc, the pleated slope the
+      // biggest region on screen. The floor itself was the defect.
+      // At 0.72 the screen-space feature spacing tracks ~0.72x and
+      // the squash still reads clearly (28% shorter, ~20% wider).
+      var rawY = clamp(1 + stretchUp - flatten, 0.72, 2.2);
       var rawX = 1 + stretchX;
       if (rawY < 1) rawX += (1 - rawY) * 0.7;       // pressed flat → bulge wide
       if (rawY > 1.05) rawX *= clamp(Math.pow(rawY, -0.22), 0.62, 1); // tall → a little thinner
       if (rawX > 1.05 && rawY >= 1) rawY *= clamp(Math.pow(rawX, -0.15), 0.7, 1);
       rawX = clamp(rawX, 0.6, 1.9);
-      rawY = clamp(rawY, 0.55, 2.2);
+      rawY = clamp(rawY, 0.72, 2.2);
       squash.sx.target = rawX;
       squash.sy.target = rawY;
       squash.sz.target = clamp(Math.pow(rawX * rawY, -0.32), 0.78, 1.5);
@@ -1710,8 +1729,8 @@
       // lean still sells the tug; the capsule came from the big one.
       squash.leanZ.target = clamp(-dx * 0.00035, -0.10, 0.10);
       // Round 7: a downward drag gets a COUNTER-pitch, not the old
-      // small forward tip. The down-squash is anisotropic (sy 0.55
-      // against sz ~0.85), and non-uniform scale rotates every
+      // small forward tip. The down-squash is anisotropic (sy below
+      // sz), and non-uniform scale rotates every
       // surface direction that is not axis-aligned: the face patch's
       // rest normal already tilts ~9 degrees below horizontal, so
       // squashing pitches the painted face forward ~9-10 degrees —
@@ -1893,7 +1912,7 @@
     // A small handle so the page can be checked from outside: did the
     // scene build, how many dumplings are on the shelf, what mode are we in.
     window.DumplingScene = {
-      version: "bao-7",
+      version: "bao-8",
       THREE: THREE,
       scene: scene,
       camera: camera,
