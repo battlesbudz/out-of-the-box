@@ -23,6 +23,13 @@
       "title": "Dog And Mirror"
     },
     {
+      "duration": 22,
+      "kind": "short",
+      "poster": null,
+      "src": "media/library/Shorts/hamsters-eating.mp4",
+      "title": "Hamsters Eating"
+    },
+    {
       "duration": 10,
       "kind": "short",
       "poster": null,
@@ -35,6 +42,20 @@
       "poster": null,
       "src": "media/library/Shorts/kitten-playing.mp4",
       "title": "Kitten Playing"
+    },
+    {
+      "duration": 23,
+      "kind": "short",
+      "poster": null,
+      "src": "media/library/Shorts/puppies-playing.mp4",
+      "title": "Puppies Playing"
+    },
+    {
+      "duration": 21,
+      "kind": "short",
+      "poster": null,
+      "src": "media/library/Shorts/red-panda.mp4",
+      "title": "Red Panda"
     },
     {
       "duration": 16,

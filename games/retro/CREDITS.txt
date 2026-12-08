@@ -18,6 +18,12 @@ NES
   Source: https://github.com/NovaSquirrel/NovaTheSquirrel
 - Spacegulls — by Morphcat Games (2021). Freeware, released free by the author.
   Source: https://morphcatgames.itch.io/spacegulls
+- Falling — by xram64. MIT License.
+  Source: https://github.com/xram64/falling-nes
+- Snake (openNES Snake) — by Sebastian Dine. Zlib License.
+  Source: https://github.com/sebastiandine/openNES-Snake
+- RoboRun — by heaven-hm. GPL-3.0.
+  Source: https://github.com/heaven-hm/roborun-nes
 
 SNES
 - Super Boss Gaiden — by Dieter von Laser and ChronoMoogle (2016).
@@ -26,6 +32,10 @@ SNES
 - N-Warp Daisakusen — by d4s (2008). Freeware homebrew, released free
   by its author.
   Source: https://www.romhacking.net/homebrew/13/
+- Space Rescue Squad (demo) — by undisbeliever (Marcus Rowe).
+  Game code under the zlib License; the demo was released free by its
+  author on the project's GitHub releases page.
+  Source: https://github.com/undisbeliever/space-rescue-squad
 
 Game Boy / Game Boy Color
 - Tobu Tobu Girl — by Tangram Games (2017). Code MIT License; assets
@@ -33,6 +43,8 @@ Game Boy / Game Boy Color
   Source: https://github.com/SimonLarsen/tobutobugirl
 - µCity — by AntonioND (2021). Code GPLv3+; media CC BY-SA 4.0.
   Source: https://github.com/AntonioND/ucity
+- Guarda con las GBC — by afska (Gonzalo de Santos Garcia). MIT License.
+  Source: https://github.com/afska/guarda-con-las-gbc
 
 Sega Genesis
 - Cave Story MD — Genesis port by andwn (2019) of Cave Story by Studio
@@ -44,6 +56,9 @@ Sega Genesis
 - Break An Egg — by Studio Vetea (2017). Freeware, released free by
   the author.
   Source: https://buildbot.libretro.com/assets/ (RetroArch free content)
+- Tank Battle, Battle 4Tris, Pong, Snake Arena, Space Shooter and
+  Breakout — by Luis Montes (monteslu). MIT License.
+  Source: https://github.com/monteslu/retro-homebrew-games
 
 Flash
 - No Flash games are bundled: we could not find one with a clearly free

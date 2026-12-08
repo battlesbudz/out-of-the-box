@@ -37,6 +37,24 @@ Volcano Experiment — volcano-experiment.mp4
   https://commons.wikimedia.org/wiki/File:Chemical_volcano_experiment.ogv
   (Converted from Ogg Theora to MP4 for the box.)
 
+Puppies Playing — puppies-playing.mp4
+  Source: "Puppies playing - Tokyo area - Jan 7 2020" by Nesnad,
+  Wikimedia Commons. License: CC BY 4.0.
+  https://commons.wikimedia.org/wiki/File:Puppiesplaying-tokyoarea-jan7-2020.webm
+  (Transcoded to MP4 at 480p for the box.)
+
+Hamsters Eating — hamsters-eating.mp4
+  Source: "Dwarf hamsters eating cucumber - 01" by Anna Frodesiak,
+  Wikimedia Commons. License: CC0 1.0 (public domain dedication).
+  https://commons.wikimedia.org/wiki/File:Dwarf_hamsters_eating_cucumber_-_01.ogv
+  (Converted from Ogg Theora to MP4 for the box.)
+
+Red Panda — red-panda.mp4
+  Source: "Red Panda National Zoo" by Gplefka,
+  Wikimedia Commons. License: Public domain.
+  https://commons.wikimedia.org/wiki/File:Red_Panda_National_Zoo.ogv
+  (Converted from Ogg Theora to MP4 for the box.)
+
 MOVIES (in library/Movies/)
 ---------------------------
 Betty Boop Taking The Blame — betty-boop-taking-the-blame.webm
