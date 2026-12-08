@@ -565,6 +565,781 @@
       "src": "media/library/Talks/south-africa-school-food.mp4",
       "stream": "https://www.youtube-nocookie.com/embed/EOvTK41NFKo",
       "title": "South Africa School Food"
+    },
+    {
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/SJ8cc9A_Acw/hqdefault.jpg",
+      "service": "Sesame Street",
+      "src": "media/library/Talks/santas-sleigh-song-wheels-on-the-bus-remix-sesamestreet-sj8cc9a_acw.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/SJ8cc9A_Acw",
+      "title": "Santa's Sleigh Song (Wheels on the Bus Remix) #sesamestreet"
+    },
+    {
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/60uahYsxiUU/hqdefault.jpg",
+      "service": "Sesame Street",
+      "src": "media/library/Talks/12-days-of-christmas-with-elmo-the-grinch-oscar-60uahysxiuu.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/60uahYsxiUU",
+      "title": "12 Days of Christmas with Elmo, The Grinch, & Oscar \ud83d\udc9a \ud83c\udf84 | Sesame Street Songs"
+    },
+    {
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/z2CnxDIxNGk/hqdefault.jpg",
+      "service": "Sesame Street",
+      "src": "media/library/Talks/find-the-treasure-with-the-mecha-builders-z2cnxdixngk.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/z2CnxDIxNGk",
+      "title": "Find the Treasure with the Mecha Builders! \ud83e\ude8e\ud83d\uddfa\ufe0f | Sesame Street Full Episode"
+    },
+    {
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/Ri-FuFz0Nes/hqdefault.jpg",
+      "service": "Sesame Street",
+      "src": "media/library/Talks/abbys-magical-beasties-ri-fufz0nes.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/Ri-FuFz0Nes",
+      "title": "Abby\u2019s Magical Beasties \u2728 | Sesame Street Full Episode"
+    },
+    {
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/uUudukv3bEI/hqdefault.jpg",
+      "service": "Sesame Street",
+      "src": "media/library/Talks/the-thankful-song-with-elmo-and-chris-pratt-uuudukv3bei.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/uUudukv3bEI",
+      "title": "The Thankful Song with Elmo and Chris Pratt \ud83e\udde1 \ud83c\udf42  | Sesame Street Songs"
+    },
+    {
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/HqAG_kACajc/hqdefault.jpg",
+      "service": "Sesame Street",
+      "src": "media/library/Talks/elmo-and-tangos-puppy-playdate-hqag_kacajc.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/HqAG_kACajc",
+      "title": "Elmo and Tango's Puppy Playdate \ud83d\udc36 \ud83d\udc3e | Sesame Street Full Episode"
+    },
+    {
+      "duration": 94,
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/Ye8mB6VsUHw/hqdefault.jpg",
+      "service": "Sesame Street",
+      "src": "media/library/Talks/sesame-street-cookie-monster-sings-c-is-for-cookie-ye8mb6vsuhw.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/Ye8mB6VsUHw",
+      "title": "Sesame Street: Cookie Monster Sings C is for Cookie"
+    },
+    {
+      "duration": 108,
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/51BQfPeSK8k/hqdefault.jpg",
+      "service": "Sesame Street",
+      "src": "media/library/Talks/sesame-street-its-not-easy-being-green-kermits-song-51bqfpesk8k.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/51BQfPeSK8k",
+      "title": "Sesame Street: It's Not Easy Being Green (Kermit's Song)"
+    },
+    {
+      "duration": 150,
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/rxgWHzMvXOY/hqdefault.jpg",
+      "service": "Sesame Street",
+      "src": "media/library/Talks/sesame-street-i-love-trash-rxgwhzmvxoy.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/rxgWHzMvXOY",
+      "title": "Sesame Street: I Love Trash"
+    },
+    {
+      "duration": 204,
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/W6_d22aMqZs/hqdefault.jpg",
+      "service": "Sesame Street",
+      "src": "media/library/Talks/sesame-street-do-de-rubber-duck-with-ernie-w6_d22amqzs.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/W6_d22aMqZs",
+      "title": "Sesame Street: Do De Rubber Duck With Ernie"
+    },
+    {
+      "duration": 197,
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/vSYadh2xmcI/hqdefault.jpg",
+      "service": "Sesame Street",
+      "src": "media/library/Talks/sesame-street-elmos-song-vsyadh2xmci.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/vSYadh2xmcI",
+      "title": "Sesame Street: Elmo's Song"
+    },
+    {
+      "duration": 141,
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/fZ9WiuJPnNA/hqdefault.jpg",
+      "service": "Sesame Street",
+      "src": "media/library/Talks/sesame-street-feist-sings-1234-fz9wiujpnna.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/fZ9WiuJPnNA",
+      "title": "Sesame Street: Feist sings 1,2,3,4"
+    },
+    {
+      "duration": 1449,
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/jGO4LaH0zOA/hqdefault.jpg",
+      "service": "PBS Kids",
+      "src": "media/library/Talks/work-it-out-wombats-full-episode-jgo4lah0zoa.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/jGO4LaH0zOA",
+      "title": "Work It Out Wombats! FULL EPISODE | Hanukkah and the Snowy Day / The Fishmans' Menorah \ud83d\udd4e | PBS KIDS"
+    },
+    {
+      "duration": 1432,
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/Mt4srJxjMsw/hqdefault.jpg",
+      "service": "PBS Kids",
+      "src": "media/library/Talks/clifford-the-big-red-dog-full-ep-mt4srjxjmsw.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/Mt4srJxjMsw",
+      "title": "Clifford the Big Red Dog FULL EP | Walkin' In a Clifford Wonderland / Bye Bye, Big Bluey! | PBS KIDS"
+    },
+    {
+      "duration": 1675,
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/fAjc1PWnYEc/hqdefault.jpg",
+      "service": "PBS Kids",
+      "src": "media/library/Talks/word-world-full-episode-fajc1pwnyec.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/fAjc1PWnYEc",
+      "title": "Word World FULL EPISODE | Pies, Pies, Pies! / Waterlogged \ud83d\udc37\ud83e\udd67 | PBS KIDS"
+    },
+    {
+      "duration": 1624,
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/0N77zq0PMto/hqdefault.jpg",
+      "service": "PBS Kids",
+      "src": "media/library/Talks/sesame-street-full-episode-0n77zq0pmto.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/0N77zq0PMto",
+      "title": "Sesame Street FULL EPISODE | Elmo & Tango's Puppy Playdate \ud83d\udc36 with Zara Larsson! | PBS KIDS"
+    },
+    {
+      "duration": 1549,
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/DOuRjoRYby8/hqdefault.jpg",
+      "service": "PBS Kids",
+      "src": "media/library/Talks/super-why-full-episode-dourjoryby8.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/DOuRjoRYby8",
+      "title": "Super Why! FULL EPISODE! | Cinderella: The Prince's Side of the Story | PBS KIDS"
+    },
+    {
+      "duration": 1549,
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/GVwmdzzZEVg/hqdefault.jpg",
+      "service": "PBS Kids",
+      "src": "media/library/Talks/super-why-full-episode-gvwmdzzzevg.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/GVwmdzzZEVg",
+      "title": "Super Why! FULL EPISODE | Roxie's Missing Music Book | PBS KIDS"
+    },
+    {
+      "duration": 1534,
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/jRIWOjBIa2A/hqdefault.jpg",
+      "service": "PBS Kids",
+      "src": "media/library/Talks/super-why-full-episode-jriwojbia2a.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/jRIWOjBIa2A",
+      "title": "SUPER WHY! FULL EPISODE | Judith's Happy Chanukah | PBS KIDS"
+    },
+    {
+      "duration": 1548,
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/H2avDFWhV9o/hqdefault.jpg",
+      "service": "PBS Kids",
+      "src": "media/library/Talks/super-why-full-episode-h2avdfwhv9o.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/H2avDFWhV9o",
+      "title": "SUPER WHY! FULL EPISODE | Twas the Night Before Christmas \ud83c\udf85\ud83c\udf84 | PBS KIDS"
+    },
+    {
+      "duration": 1549,
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/PZfirg_qTvY/hqdefault.jpg",
+      "service": "PBS Kids",
+      "src": "media/library/Talks/super-why-full-episode-pzfirg_qtvy.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/PZfirg_qTvY",
+      "title": "Super Why! FULL EPISODE | \ud83d\udc7b The Ghost Who Was Afraid of Halloween \ud83d\udc7b | PBS KIDS"
+    },
+    {
+      "duration": 1548,
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/9NN8FBYeELI/hqdefault.jpg",
+      "service": "PBS Kids",
+      "src": "media/library/Talks/super-why-full-episode-9nn8fbyeeli.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/9NN8FBYeELI",
+      "title": "SUPER WHY! Full Episode | Sleeping Beauty | PBS KIDS"
+    },
+    {
+      "duration": 1610,
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/Z-iBxPy-ims/hqdefault.jpg",
+      "service": "PBS Kids",
+      "src": "media/library/Talks/wild-kratts-full-episode-z-ibxpy-ims.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/Z-iBxPy-ims",
+      "title": "Wild Kratts FULL EPISODE | Turkey Day (ASL) \ud83e\udd83 | PBS KIDS"
+    },
+    {
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/xBPJQeYY4Co/hqdefault.jpg",
+      "service": "Nat Geo Kids",
+      "src": "media/library/Talks/giraffes-love-their-salads-with-extra-lettuce-xbpjqeyy4co.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/xBPJQeYY4Co",
+      "title": "Giraffes love their salads with extra lettuce! \ud83e\udd6c\ud83e\udd92 | Sam's Zookeeper Challenge | Nat Geo Kids"
+    },
+    {
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/0QZpUKDAWYM/hqdefault.jpg",
+      "service": "Nat Geo Kids",
+      "src": "media/library/Talks/finding-treasure-in-ancient-egypt-0qzpukdawym.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/0QZpUKDAWYM",
+      "title": "Finding Treasure in Ancient Egypt \ud83d\udc2a | Lost Treasures of Egypt Full Episode | Nat Geo Kids"
+    },
+    {
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/oOLDIXq5n7k/hqdefault.jpg",
+      "service": "Nat Geo Kids",
+      "src": "media/library/Talks/natures-ultimate-hide-seek-masters-can-you-spot-them-all-ooldixq5n7k.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/oOLDIXq5n7k",
+      "title": "Nature's Ultimate Hide & Seek Masters! \ud83e\udd8e Can You Spot Them All? | Nat Geo Kids"
+    },
+    {
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/p_aYfeJvghU/hqdefault.jpg",
+      "service": "Nat Geo Kids",
+      "src": "media/library/Talks/how-to-be-the-best-pet-owner-p_ayfejvghu.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/p_aYfeJvghU",
+      "title": "How to be the best pet owner! | Awesome Animal Vets | Nat Geo Kids"
+    },
+    {
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/Qz5drQxe8oE/hqdefault.jpg",
+      "service": "Nat Geo Kids",
+      "src": "media/library/Talks/lettuce-tell-you-some-good-food-jokes-qz5drqxe8oe.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/Qz5drQxe8oE",
+      "title": "Lettuce tell you some good food jokes \ud83e\udd23 | Just Joking | Nat Geo Kids"
+    },
+    {
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/IGwGwBMTq6A/hqdefault.jpg",
+      "service": "Nat Geo Kids",
+      "src": "media/library/Talks/race-cars-that-are-built-for-speed-and-built-to-race-igwgwbmtq6a.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/IGwGwBMTq6A",
+      "title": "Race cars that are built for speed and built to race! | Weirdest, Bestest, Truest | Nat Geo Kids"
+    },
+    {
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/53hUvGeM6ks/hqdefault.jpg",
+      "service": "Nat Geo Kids",
+      "src": "media/library/Talks/wolves-gotta-wolf-and-kids-gotta-kid-53huvgem6ks.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/53hUvGeM6ks",
+      "title": "Wolves gotta wolf, and kids gotta kid \ud83d\udc3a | Kids React to Wolves Up Close | Nat Geo Kids"
+    },
+    {
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/QM2jXpoRiRs/hqdefault.jpg",
+      "service": "Nat Geo Kids",
+      "src": "media/library/Talks/this-car-is-the-ultimate-rock-crawler-qm2jxporirs.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/QM2jXpoRiRs",
+      "title": "This Car is the Ultimate Rock Crawler \ud83d\udefb | Mad Scientists Full Episode | Nat Geo Kids"
+    },
+    {
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/ir2JIqBoF5I/hqdefault.jpg",
+      "service": "Nat Geo Kids",
+      "src": "media/library/Talks/the-strangest-creatures-in-the-ocean-they-look-like-aliens-ir2jiqbof5i.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/ir2JIqBoF5I",
+      "title": "The Strangest Creatures in the Ocean... They Look Like Aliens! \ud83d\udc19 | Nat Geo Kids"
+    },
+    {
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/0jKoOUZ1GBM/hqdefault.jpg",
+      "service": "SciShow Kids",
+      "src": "media/library/Talks/every-kind-of-volcano-0jkoouz1gbm.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/0jKoOUZ1GBM",
+      "title": "Every Kind of Volcano | SciShow Kids"
+    },
+    {
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/8qdYCpSW2eY/hqdefault.jpg",
+      "service": "SciShow Kids",
+      "src": "media/library/Talks/the-biggest-volcano-ever-is-in-space-8qdycpsw2ey.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/8qdYCpSW2eY",
+      "title": "The Biggest Volcano Ever is in Space! | SciShow Kids"
+    },
+    {
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/YR4wtGWK7eE/hqdefault.jpg",
+      "service": "SciShow Kids",
+      "src": "media/library/Talks/hawaii-land-of-volcanoes-yr4wtgwk7ee.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/YR4wtGWK7eE",
+      "title": "Hawai\u2019i: Land of Volcanoes | SciShow Kids"
+    },
+    {
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/kKqd0_cydZM/hqdefault.jpg",
+      "service": "SciShow Kids",
+      "src": "media/library/Talks/iceland-a-land-of-ice-and-fire-kkqd0_cydzm.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/kKqd0_cydZM",
+      "title": "Iceland: A Land of Ice AND Fire! | SciShow Kids"
+    },
+    {
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/HhXnRfyUbeQ/hqdefault.jpg",
+      "service": "SciShow Kids",
+      "src": "media/library/Talks/the-fiordlands-of-new-zealand-hhxnrfyubeq.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/HhXnRfyUbeQ",
+      "title": "The Fiordlands of New Zealand! | SciShow Kids"
+    },
+    {
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/0U4lOGo593k/hqdefault.jpg",
+      "service": "SciShow Kids",
+      "src": "media/library/Talks/yellowstone-the-worlds-first-national-park-0u4logo593k.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/0U4lOGo593k",
+      "title": "Yellowstone: The World\u2019s First National Park! | SciShow Kids"
+    },
+    {
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/vKxpbmdPSyk/hqdefault.jpg",
+      "service": "SciShow Kids",
+      "src": "media/library/Talks/senses-you-didnt-know-you-have-vkxpbmdpsyk.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/vKxpbmdPSyk",
+      "title": "Senses You Didn\u2019t Know You Have | SciShow Kids"
+    },
+    {
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/6WNHyAXIN8c/hqdefault.jpg",
+      "service": "SciShow Kids",
+      "src": "media/library/Talks/how-ears-let-us-hear-the-world-6wnhyaxin8c.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/6WNHyAXIN8c",
+      "title": "How Ears Let Us Hear the World! | SciShow Kids"
+    },
+    {
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/RvRU_4XWPlw/hqdefault.jpg",
+      "service": "SciShow Kids",
+      "src": "media/library/Talks/solving-problems-around-the-fort-rvru_4xwplw.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/RvRU_4XWPlw",
+      "title": "Solving Problems Around the Fort! | SciShow Kids"
+    },
+    {
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/v8cDsAf0nN0/hqdefault.jpg",
+      "service": "SciShow Kids",
+      "src": "media/library/Talks/squeaks-adventure-around-the-world-v8cdsaf0nn0.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/v8cDsAf0nN0",
+      "title": "Squeaks' Adventure Around The World! | SciShow Kids"
+    },
+    {
+      "duration": 356,
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/5mGn6mrlrfw/hqdefault.jpg",
+      "service": "SciShow Kids",
+      "src": "media/library/Talks/the-coolest-machine-ever-5mgn6mrlrfw.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/5mGn6mrlrfw",
+      "title": "The Coolest Machine Ever!"
+    },
+    {
+      "duration": 213,
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/yItH9wyF8YA/hqdefault.jpg",
+      "service": "SciShow Kids",
+      "src": "media/library/Talks/make-your-own-secret-ink-yith9wyf8ya.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/yItH9wyF8YA",
+      "title": "Make Your Own Secret Ink!"
+    },
+    {
+      "duration": 222,
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/cZKGpg_fttw/hqdefault.jpg",
+      "service": "SciShow Kids",
+      "src": "media/library/Talks/see-your-own-fingerprints-czkgpg_fttw.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/cZKGpg_fttw",
+      "title": "See Your Own Fingerprints!"
+    },
+    {
+      "duration": 289,
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/5spUhmGneGw/hqdefault.jpg",
+      "service": "SciShow Kids",
+      "src": "media/library/Talks/grow-your-own-potatoes-5spuhmgnegw.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/5spUhmGneGw",
+      "title": "Grow Your Own Potatoes!"
+    },
+    {
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/VBpTerm0YpY/hqdefault.jpg",
+      "service": "Art for Kids Hub",
+      "src": "media/library/Talks/how-to-draw-a-funny-christmas-cactus-vbpterm0ypy.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/VBpTerm0YpY",
+      "title": "How To Draw A Funny Christmas Cactus"
+    },
+    {
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/8g_6BC_MgZ0/hqdefault.jpg",
+      "service": "Art for Kids Hub",
+      "src": "media/library/Talks/how-to-draw-a-christmas-teddy-bear-8g_6bc_mgz0.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/8g_6BC_MgZ0",
+      "title": "How To Draw A Christmas Teddy Bear"
+    },
+    {
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/pr_QK_B4Y1Q/hqdefault.jpg",
+      "service": "Art for Kids Hub",
+      "src": "media/library/Talks/draw-your-dream-snow-fort-pr_qk_b4y1q.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/pr_QK_B4Y1Q",
+      "title": "Draw Your Dream Snow Fort! | Sketchbook Challenge"
+    },
+    {
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/BaFlk9rycFk/hqdefault.jpg",
+      "service": "Art for Kids Hub",
+      "src": "media/library/Talks/how-to-draw-a-dj-party-turkey-folding-surprise-baflk9rycfk.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/BaFlk9rycFk",
+      "title": "How To Draw A DJ Party Turkey Folding Surprise"
+    },
+    {
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/Z04AYSn2iY4/hqdefault.jpg",
+      "service": "Art for Kids Hub",
+      "src": "media/library/Talks/draw-your-own-thanksgiving-parade-z04aysn2iy4.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/Z04AYSn2iY4",
+      "title": "Draw Your Own Thanksgiving Parade! | Sketchbook Challenge"
+    },
+    {
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/7l5OrVT9UxA/hqdefault.jpg",
+      "service": "Art for Kids Hub",
+      "src": "media/library/Talks/how-to-draw-a-pizza-delivery-truck-7l5orvt9uxa.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/7l5OrVT9UxA",
+      "title": "How To Draw A Pizza Delivery Truck"
+    },
+    {
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/ADYpYw8nPYU/hqdefault.jpg",
+      "service": "Art for Kids Hub",
+      "src": "media/library/Talks/how-to-draw-a-pizza-delivery-turkey-adypyw8npyu.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/ADYpYw8nPYU",
+      "title": "How To Draw A Pizza Delivery Turkey"
+    },
+    {
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/M7-_g08CGtM/hqdefault.jpg",
+      "service": "Art for Kids Hub",
+      "src": "media/library/Talks/olivias-longest-goodbye-m7-_g08cgtm.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/M7-_g08CGtM",
+      "title": "Olivia\u2019s Longest Goodbye! \ud83d\udc4b\ud83d\ude02"
+    },
+    {
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/2KfJSgTk1w4/hqdefault.jpg",
+      "service": "Art for Kids Hub",
+      "src": "media/library/Talks/do-giraffes-wear-shoes-2kfjsgtk1w4.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/2KfJSgTk1w4",
+      "title": "Do Giraffes Wear Shoes? \ud83e\udd92\ud83d\ude02"
+    },
+    {
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/fKm_1mSNR-0/hqdefault.jpg",
+      "service": "Art for Kids Hub",
+      "src": "media/library/Talks/olivias-heart-is-flying-away-fkm_1msnr-0.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/fKm_1mSNR-0",
+      "title": "Olivia\u2019s Heart Is Flying Away! \u2764\ufe0f"
+    },
+    {
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/YhsS4lw8x78/hqdefault.jpg",
+      "service": "Art for Kids Hub",
+      "src": "media/library/Talks/olivia-turned-her-pizza-into-a-spider-yhss4lw8x78.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/YhsS4lw8x78",
+      "title": "Olivia Turned Her Pizza Into a Spider! \ud83c\udf55\ud83d\udd77\ufe0f"
+    },
+    {
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/8YiaftbdbK8/hqdefault.jpg",
+      "service": "Cosmic Kids Yoga",
+      "src": "media/library/Talks/unlock-your-imagination-at-bedtime-8yiaftbdbk8.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/8YiaftbdbK8",
+      "title": "Unlock Your Imagination at Bedtime"
+    },
+    {
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/QWnQqlUSWh0/hqdefault.jpg",
+      "service": "Cosmic Kids Yoga",
+      "src": "media/library/Talks/turn-into-a-soft-marshmallow-qwnqqluswh0.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/QWnQqlUSWh0",
+      "title": "Turn Into a Soft Marshmallow"
+    },
+    {
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/wl7FzTZane8/hqdefault.jpg",
+      "service": "Cosmic Kids Yoga",
+      "src": "media/library/Talks/the-grinchs-wonderful-awful-idea-wl7fztzane8.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/wl7FzTZane8",
+      "title": "The Grinch\u2019s Wonderful Awful Idea \ud83c\udf84"
+    },
+    {
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/AoQXX2JUMg8/hqdefault.jpg",
+      "service": "Cosmic Kids Yoga",
+      "src": "media/library/Talks/birthday-yoga-party-with-betsy-aoqxx2jumg8.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/AoQXX2JUMg8",
+      "title": "Birthday Yoga Party with Betsy"
+    },
+    {
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/W5biNt4GsfQ/hqdefault.jpg",
+      "service": "Cosmic Kids Yoga",
+      "src": "media/library/Talks/sleepover-at-the-magic-museum-w5bint4gsfq.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/W5biNt4GsfQ",
+      "title": "Sleepover at the Magic Museum \ud83e\ude84"
+    },
+    {
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/8yO7BEz7_Is/hqdefault.jpg",
+      "service": "Cosmic Kids Yoga",
+      "src": "media/library/Talks/lets-build-olaf-with-frozen-yoga-8yo7bez7_is.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/8yO7BEz7_Is",
+      "title": "Let\u2019s Build Olaf with Frozen Yoga"
+    },
+    {
+      "duration": 903,
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/BkRN9WTQcOE/hqdefault.jpg",
+      "service": "Cosmic Kids Yoga",
+      "src": "media/library/Talks/big-boingy-boing-bkrn9wtqcoe.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/BkRN9WTQcOE",
+      "title": "Big Boingy Boing | Jaime's Yoga Adventures! | Kids Animated Yoga"
+    },
+    {
+      "duration": 915,
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/xgOcLt8y50c/hqdefault.jpg",
+      "service": "Cosmic Kids Yoga",
+      "src": "media/library/Talks/giggle-blossom-xgoclt8y50c.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/xgOcLt8y50c",
+      "title": "Giggle Blossom | Jaime's Yoga Adventures! | Kids Animated Yoga"
+    },
+    {
+      "duration": 909,
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/ER0MqatX3ro/hqdefault.jpg",
+      "service": "Cosmic Kids Yoga",
+      "src": "media/library/Talks/melody-button-er0mqatx3ro.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/ER0MqatX3ro",
+      "title": "Melody Button | Jaime's Yoga Adventures! | Kids Animated Yoga"
+    },
+    {
+      "duration": 1073,
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/YZi_Dq6_dkA/hqdefault.jpg",
+      "service": "Cosmic Kids Yoga",
+      "src": "media/library/Talks/thanksgiving-yoga-for-kids-bongo-the-bear-yzi_dq6_dka.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/YZi_Dq6_dkA",
+      "title": "Thanksgiving Yoga for Kids - Bongo the Bear | A Cosmic Kids Yoga Adventure!"
+    },
+    {
+      "duration": 135,
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/16LdAdVN0q0/hqdefault.jpg",
+      "service": "Super Simple Songs",
+      "src": "media/library/Talks/we-are-elves-16ldadvn0q0.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/16LdAdVN0q0",
+      "title": "We Are Elves | @NoodleAndPals make toys in Santa's workshop! | Christmas Song | Super Simple Songs"
+    },
+    {
+      "duration": 128,
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/PIWYVP6hBEM/hqdefault.jpg",
+      "service": "Super Simple Songs",
+      "src": "media/library/Talks/scrubbity-rubbity-doo-piwyvp6hbem.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/PIWYVP6hBEM",
+      "title": "Scrubbity Rubbity Doo \ud83e\uddfc | Wash Your Hands & Face | Fun Kids Hygiene Song | Super Simple Songs"
+    },
+    {
+      "duration": 164,
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/Ne-ZcF58px4/hqdefault.jpg",
+      "service": "Super Simple Songs",
+      "src": "media/library/Talks/halloween-night-ne-zcf58px4.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/Ne-ZcF58px4",
+      "title": "Halloween Night | \ud83c\udf55 Dress Up As Food You Like for Halloween Night! | Super Simple Songs"
+    },
+    {
+      "duration": 139,
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/uBweptmCYZg/hqdefault.jpg",
+      "service": "Super Simple Songs",
+      "src": "media/library/Talks/our-listening-ears-ubweptmcyzg.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/uBweptmCYZg",
+      "title": "Our Listening Ears \ud83d\udc42 | Animal Sounds & Guessing Game for Kids! | Super Simple Songs"
+    },
+    {
+      "duration": 153,
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/iHP8FGwzjJg/hqdefault.jpg",
+      "service": "Super Simple Songs",
+      "src": "media/library/Talks/everybody-celebrate-ihp8fgwzjjg.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/iHP8FGwzjJg",
+      "title": "\ud83c\udf89 Everybody Celebrate \ud83c\udf89 | Best Celebration Song for Kids | 20 Years of Super Simple Songs!"
+    },
+    {
+      "duration": 185,
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/YaFSwBg1qvg/hqdefault.jpg",
+      "service": "Super Simple Songs",
+      "src": "media/library/Talks/put-on-your-shoes-yafswbg1qvg.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/YaFSwBg1qvg",
+      "title": "Put on Your Shoes | Featuring Tobee and the Super Simple Puppets! | Super Simple Songs"
+    },
+    {
+      "duration": 154,
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/-HOQGg7uuQQ/hqdefault.jpg",
+      "service": "Super Simple Songs",
+      "src": "media/library/Talks/counting-up-to-20--hoqgg7uuqq.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/-HOQGg7uuQQ",
+      "title": "Counting Up To 20 | Sea Animals Kids Math Song with @NoodleAndPals | Super Simple Songs"
+    },
+    {
+      "duration": 196,
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/wtX9hMdLuew/hqdefault.jpg",
+      "service": "Super Simple Songs",
+      "src": "media/library/Talks/im-going-on-a-trip-wtx9hmdluew.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/wtX9hMdLuew",
+      "title": "I'm Going On A Trip | \ud83d\uddfa\ufe0f \ud83c\udf92 Pack your bag for your adventure! | Super Simple Songs"
+    },
+    {
+      "duration": 175,
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/hDqWTltrGJ8/hqdefault.jpg",
+      "service": "Super Simple Songs",
+      "src": "media/library/Talks/shapes-i-see-at-the-beach-hdqwtltrgj8.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/hDqWTltrGJ8",
+      "title": "Shapes I See At The Beach \ud83c\udfd6\ufe0f | Oval, Star, Rectangle | Super Simple Songs"
+    },
+    {
+      "duration": 163,
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/CXb9llX_LoU/hqdefault.jpg",
+      "service": "Super Simple Songs",
+      "src": "media/library/Talks/sports-cxb9llx_lou.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/CXb9llX_LoU",
+      "title": "Sports! | Kids Song | Song of Summer \u26bd\ufe0f | Super Simple Songs"
+    },
+    {
+      "duration": 165,
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/DDjOLRNby20/hqdefault.jpg",
+      "service": "Super Simple Songs",
+      "src": "media/library/Talks/fruit-is-yummy-ddjolrnby20.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/DDjOLRNby20",
+      "title": "Fruit Is Yummy | High Contrast Kids Video \ud83e\udd5d\ud83e\udd6d\ud83c\udf4d | Super Simple Songs"
+    },
+    {
+      "duration": 129,
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/tjT_nFtKTas/hqdefault.jpg",
+      "service": "Super Simple Songs",
+      "src": "media/library/Talks/healthy-eating-song-for-kids-tjt_nftktas.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/tjT_nFtKTas",
+      "title": "Healthy Eating Song for Kids | I Love Eating Vegetables \ud83e\udd55 | Bumble Nums & Super Simple Songs"
+    },
+    {
+      "duration": 128,
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/ecm9HEFcfdQ/hqdefault.jpg",
+      "service": "Super Simple Songs",
+      "src": "media/library/Talks/the-family-tree-ecm9hefcfdq.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/ecm9HEFcfdQ",
+      "title": "The Family Tree \ud83c\udf33 | Learn & Sing Family Words! | Super Simple Songs"
+    },
+    {
+      "duration": 181,
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/PmpJzVCIisc/hqdefault.jpg",
+      "service": "Super Simple Songs",
+      "src": "media/library/Talks/theres-an-animal-that-i-see-pmpjzvciisc.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/PmpJzVCIisc",
+      "title": "There's An Animal That I See | Explore and Discover Animals! | Super Simple Songs"
+    },
+    {
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/9FCShwud4nM/hqdefault.jpg",
+      "service": "StoryBots",
+      "src": "media/library/Talks/why-do-people-look-different-ask-the-storybots-full-episode-9fcshwud4nm.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/9FCShwud4nM",
+      "title": "Why Do People Look Different? \ud83d\udc40 Ask the StoryBots FULL EPISODE | Netflix Jr"
+    },
+    {
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/0ECPrtjnoCg/hqdefault.jpg",
+      "service": "StoryBots",
+      "src": "media/library/Talks/how-do-people-catch-a-cold-ask-the-storybots-full-episode-0ecprtjnocg.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/0ECPrtjnoCg",
+      "title": "How Do People Catch a Cold? \ud83e\udd12 Ask the StoryBots FULL EPISODE | Netflix Jr"
+    },
+    {
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/MyE_xjcTSkg/hqdefault.jpg",
+      "service": "StoryBots",
+      "src": "media/library/Talks/wash-your-hands-song-for-kids-storybots-mye_xjctskg.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/MyE_xjcTSkg",
+      "title": "'Wash Your Hands' Song for Kids \ud83d\ude4c StoryBots | Netflix Jr"
+    },
+    {
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/la6nXuAw-Oo/hqdefault.jpg",
+      "service": "StoryBots",
+      "src": "media/library/Talks/what-is-a-virus-song-storybots-la6nxuaw-oo.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/la6nXuAw-Oo",
+      "title": "'What is a Virus?' Song \ud83c\udfb6 StoryBots | Netflix Jr"
+    },
+    {
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/XTI_a3lOxxw/hqdefault.jpg",
+      "service": "StoryBots",
+      "src": "media/library/Talks/how-do-volcanoes-erupt-storybots-music-video-xti_a3loxxw.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/XTI_a3lOxxw",
+      "title": "How Do Volcanoes Erupt? \ud83c\udf0b  StoryBots Music Video | Netflix Jr"
+    },
+    {
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/6V0WeETNIFY/hqdefault.jpg",
+      "service": "StoryBots",
+      "src": "media/library/Talks/what-makes-airplanes-fly-song-ask-the-storybots-6v0weetnify.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/6V0WeETNIFY",
+      "title": "What Makes Airplanes Fly? Song \u2708\ufe0f Ask the StoryBots | Netflix Jr"
+    },
+    {
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/plL1qvjuqtU/hqdefault.jpg",
+      "service": "StoryBots",
+      "src": "media/library/Talks/night-and-day-sun-and-moon-song-ask-the-storybots-pll1qvjuqtu.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/plL1qvjuqtU",
+      "title": "Night and Day, Sun and Moon! Song \ud83c\udf1d\ud83c\udf1a Ask the StoryBots | Netflix Jr"
+    },
+    {
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/GOR4YDdY9dk/hqdefault.jpg",
+      "service": "StoryBots",
+      "src": "media/library/Talks/ankylosaurus-dinosaur-song-ask-the-storybots-gor4yddy9dk.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/GOR4YDdY9dk",
+      "title": "Ankylosaurus Dinosaur Song \ud83e\udd95 Ask the StoryBots | Netflix Jr"
+    },
+    {
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/bvd0VvgOhT4/hqdefault.jpg",
+      "service": "StoryBots",
+      "src": "media/library/Talks/the-chicken-song-ask-the-storybots-bvd0vvgoht4.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/bvd0VvgOhT4",
+      "title": "The Chicken Song! \ud83d\udc23 Ask the StoryBots | Netflix Jr"
+    },
+    {
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/Zx1oKxy9EKo/hqdefault.jpg",
+      "service": "StoryBots",
+      "src": "media/library/Talks/barnyard-animals-storybots-super-songs-episode-10-zx1okxy9eko.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/Zx1oKxy9EKo",
+      "title": "\"Barnyard Animals\" - StoryBots Super Songs Episode 10 | Netflix Jr"
+    },
+    {
+      "kind": "talk",
+      "poster": "https://i.ytimg.com/vi/lGHo63pPDBc/hqdefault.jpg",
+      "service": "StoryBots",
+      "src": "media/library/Talks/shapes-storybots-super-songs-episode-4-lgho63ppdbc.mp4",
+      "stream": "https://www.youtube-nocookie.com/embed/lGHo63pPDBc",
+      "title": "\"Shapes\" - StoryBots Super Songs Episode 4 | Netflix Jr"
     }
   ]
 }
