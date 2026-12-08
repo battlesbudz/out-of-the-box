@@ -215,10 +215,12 @@
   // Singing Monsters — an ensemble music toy. Eight original monsters
   // stand on a little island; every one of them performs exactly one
   // part of one shared recorded song, "Roller Fever" by Loyalty Freak
-  // Music (CC0 1.0), split into eight synced loops. Tap a monster and
-  // its part joins at the start of the next bar; tap it again and it
-  // hushes at the next bar. No coins, no breeding, no feeding, no
-  // timers, no rarity, no scores, no unlocks. Just the music.
+  // Music (CC0 1.0), split into eight synced parts — the full song,
+  // start to finish. Tap a monster and its part joins at the start of
+  // the next bar; tap it again and it hushes at the next bar. When the
+  // song ends it stops, and Play starts it again from the top. No
+  // coins, no breeding, no feeding, no timers, no rarity, no scores,
+  // no unlocks. Just the music.
 
   (function () {
     "use strict";
@@ -506,13 +508,14 @@
       n.el.setAttribute("fill", NOTE_COLORS[m.id] || "#8a5a2b");
     }
 
-// ---------------- The song: one recorded loop, eight parts ----------------
+// ---------------- The song: one recorded song, eight parts ----------------
     // "Roller Fever" by Loyalty Freak Music (CC0 1.0), via Free Music
-    // Archive — split into parts with Demucs and trimmed to one 8-bar
-    // loop (130 BPM). Every part file is exactly the same length, so
-    // all eight loops start together on one clock and stay together.
-    // Tapping a monster fades its own part in or out at the next bar
-    // line; the song itself never stops. No coins, no breeding, no
+    // Archive — split into parts with Demucs, every part the full song
+    // (2:25 at 130 BPM). Every part file is exactly the same length, so
+    // all eight start together on one clock and stay together to the
+    // end. Tapping a monster fades its own part in or out at the next
+    // bar line. When the song ends, playback stops and resets; Play
+    // starts it again from the top. No coins, no breeding, no
     // feeding, no timers, no rarity, no scores, no unlocks.
     var FILES = {
       kick: "audio/bombo.ogg",     // Bombo — the kick-drum band of the drums
@@ -521,17 +524,22 @@
       bass: "audio/humbo.ogg",     // Humbo — the bass line
       doo: "audio/doodle.ogg",     // Doodle — the lead riff layer (the song has no sung line)
       lala: "audio/lulu.ogg",      // Lulu — the warm chord layer
-      piano: "audio/plinka.ogg",   // Plinka — the piano line
-      marimba: "audio/tinka.ogg"   // Tinka — the bright sparkle layer on top
+      piano: "audio/plinka.ogg",   // Plinka — the piano line (rests while the guitar plays)
+      marimba: "audio/tinka.ogg"   // Tinka — the guitar line (rests while the piano plays)
     };
-    var LOOP_BARS = 8;
+    // The song's bar grid, locked from the recording itself: one bar
+    // is 651311/8 samples at 44.1 kHz (130 BPM), and the first bar
+    // line falls 19560 samples in — the parts all start at sample 0,
+    // so bar lines land at GRID_OFF + k * BAR_LEN after the start.
+    var BAR_LEN = 651311 / 8 / 44100;
+    var GRID_OFF = 19560 / 44100;
 
     // ---------------- Audio engine ----------------
     var ctx = null, master = null;
     var playing = false, starting = false;
-    var T0 = 0;                // ctx time the loops started — the one clock
-    var loopLen = 0;           // seconds; identical for every part
-    var barLen = 0;            // loopLen / LOOP_BARS
+    var T0 = 0;                // ctx time the song started — the one clock
+    var songLen = 0;           // seconds; the shortest part — every part is this long
+    var barLen = BAR_LEN;      // seconds per bar on the song's own grid
     var buffers = {};          // id -> AudioBuffer
     var buffersReady = null;   // Promise, set by ensureCtx
     var loadState = "idle";    // idle | loading | ready | failed
@@ -578,19 +586,19 @@
           .then(function (ab) { return ctx.decodeAudioData(ab); })
           .then(function (buf) { buffers[m.id] = buf; });
       })).then(function () {
-        // One shared loop length: the shortest decoded part. Every
-        // source loops at exactly this length, so the parts can never
-        // drift apart, whatever padding a decoder added.
-        loopLen = Math.min.apply(null, MONSTERS.map(function (m) {
+        // One shared song length: the shortest decoded part. Every
+        // part was rendered to exactly the same sample length, so the
+        // parts start together and end together, whatever padding a
+        // decoder added.
+        songLen = Math.min.apply(null, MONSTERS.map(function (m) {
           return buffers[m.id].duration;
         }));
-        barLen = loopLen / LOOP_BARS;
         loadState = "ready";
       });
       buffersReady.catch(function () { loadState = "failed"; });
     }
 
-    // The startup fix: never start the loops against a frozen clock.
+    // The startup fix: never start the song against a frozen clock.
     // play() waits until the context is CONFIRMED running — resume()
     // asked for, statechange listened for, state re-checked — and only
     // then are the sources started. If the context will not run, the
@@ -619,9 +627,9 @@
     }
 
     function nextBarAfter(t) {
-      var k = Math.ceil((t - T0) / barLen - 1e-9);
+      var k = Math.ceil((t - T0 - GRID_OFF) / barLen - 1e-9);
       if (k < 0) k = 0;
-      return T0 + k * barLen;
+      return T0 + GRID_OFF + k * barLen;
     }
 
     // Fold any scheduled change whose time has passed into stateNow.
@@ -691,11 +699,11 @@
             hintEl.textContent = "The song could not load — its files are missing from the page.";
             return;
           }
-          startLoops();
+          startSong();
         })
         .catch(function () { starting = false; });
     }
-    function startLoops() {
+    function startSong() {
       master.gain.cancelScheduledValues(ctx.currentTime);
       master.gain.setValueAtTime(0.9, ctx.currentTime);
       T0 = ctx.currentTime + 0.08;
@@ -703,9 +711,9 @@
         var p = parts[m.id];
         var src = ctx.createBufferSource();
         src.buffer = buffers[m.id];
-        src.loop = true;
-        src.loopStart = 0;
-        src.loopEnd = loopLen;
+        // No looping: each part plays the full song once, start to
+        // finish. The first part to run out ends the song for all.
+        src.onended = songEnded;
         src.connect(p.gain);
         p.gain.gain.cancelScheduledValues(ctx.currentTime);
         p.gain.gain.setValueAtTime(m.want ? 1 : 0, T0);
@@ -722,6 +730,37 @@
       timer = setInterval(tick, 40);
       tick();
       playBtn.textContent = "⏹ Stop the song";
+    }
+    // The song ran out: stop cleanly and reset, so Play starts it
+    // again from the top. (A manual stop also ends the sources, but
+    // it lands long before the end of the song, so it never lands
+    // here — the time check keeps the two apart.)
+    function songEnded() {
+      if (!playing || !ctx) return;
+      if (ctx.currentTime < T0 + songLen - 0.5) return;
+      playing = false;
+      clearInterval(timer);
+      timer = null;
+      notePool.forEach(function (n) { n.t0 = -1; n.el.setAttribute("opacity", "0"); });
+      MONSTERS.forEach(function (m) {
+        var p = parts[m.id];
+        if (p) {
+          if (p.src) { try { p.src.disconnect(); } catch (e) {} p.src = null; }
+          p.stateNow = false;
+          p.target = m.want;
+          p.pendingChange = null;
+          p.changes = [];
+        }
+        m.sounding = false;
+        m.pending = false;
+        m.level = 0;
+        m.glowEl.setAttribute("opacity", "0");
+        m.bounceEl.removeAttribute("transform");
+        m.mouthEl.setAttribute("ry", m.mouthMin);
+        if (m.handL) m.handL.removeAttribute("transform");
+        if (m.handR) m.handR.removeAttribute("transform");
+      });
+      playBtn.textContent = "▶ Play the song";
     }
     function stop() {
       if (!playing) return;
@@ -811,7 +850,7 @@
       var beatFloat = 0, spb = 0;
       if (now >= 0 && barLen > 0) {
         spb = barLen / 4;
-        beatFloat = (now - T0) / spb;
+        beatFloat = (now - T0 - GRID_OFF) / spb;
         MONSTERS.forEach(settlePart);
       }
 
@@ -907,8 +946,8 @@
       isPlaying: function () { return playing; },
       context: function () { return ctx; },
       loadState: function () { return loadState; },
-      loop: function () {
-        return { len: loopLen, bar: barLen, bars: LOOP_BARS, t0: T0 };
+      song: function () {
+        return { len: songLen, bar: barLen, off: GRID_OFF, t0: T0 };
       },
       partState: function (id) {
         var p = parts[id];
