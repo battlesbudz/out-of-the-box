@@ -363,6 +363,21 @@
   function catalogUrl() { return new URL("media/catalog.json", rootUrl).href; }
   function resolveSrc(entry) { return new URL(entry.src, rootUrl).href; }
 
+  // A short can also carry a "stream": the same clip on a public host
+  // (Wikimedia Commons), used by the online preview. The file on this
+  // device always wins — check for it first, and only stream when the
+  // box does not have its own copy of the clip yet.
+  function resolvePlayUrl(entry) {
+    var local = resolveSrc(entry);
+    if (!entry.stream) { return Promise.resolve(local); }
+    if (!entry._playUrl) {
+      entry._playUrl = fetch(local, { method: "HEAD" })
+        .then(function (r) { return r.ok ? local : entry.stream; })
+        .catch(function () { return entry.stream; });
+    }
+    return entry._playUrl;
+  }
+
   function shuffle(a) {
     for (var i = a.length - 1; i > 0; i--) {
       var j = Math.floor(Math.random() * (i + 1));
@@ -389,19 +404,24 @@
     } catch (e) { /* an old browser saying no is not an error */ }
   }
 
+  var showSeq = 0;
   function show(i, direction) {
     if (!items.length) { return; }
     idx = ((i % items.length) + items.length) % items.length;
     var entry = items[idx];
-    video.src = resolveSrc(entry);
-    video.muted = !soundOn;
+    var seq = ++showSeq;
     titleEl.textContent = entry.title || "";
     stage.classList.remove("entering-next", "entering-prev");
     // Restart the animation even for the same direction twice in a row.
     void stage.offsetWidth;
     if (direction > 0) { stage.classList.add("entering-next"); }
     if (direction < 0) { stage.classList.add("entering-prev"); }
-    tryPlay();
+    resolvePlayUrl(entry).then(function (url) {
+      if (seq !== showSeq) { return; }  // a newer swipe already won
+      video.muted = !soundOn;
+      if (video.src !== url) { video.src = url; }
+      tryPlay();
+    });
   }
 
   function next() { show(idx + 1, 1); }

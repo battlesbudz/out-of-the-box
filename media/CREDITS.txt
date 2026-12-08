@@ -41,27 +41,177 @@ Puppies Playing — puppies-playing.mp4
   Source: "Puppies playing - Tokyo area - Jan 7 2020" by Nesnad,
   Wikimedia Commons. License: CC BY 4.0.
   https://commons.wikimedia.org/wiki/File:Puppiesplaying-tokyoarea-jan7-2020.webm
-  (Transcoded to MP4 at 480p for the box.)
+  (Linked from Wikimedia Commons: on the preview it plays straight
+  from upload.wikimedia.org; the box downloads its own copy.)
 
 Hamsters Eating — hamsters-eating.mp4
   Source: "Dwarf hamsters eating cucumber - 01" by Anna Frodesiak,
   Wikimedia Commons. License: CC0 1.0 (public domain dedication).
   https://commons.wikimedia.org/wiki/File:Dwarf_hamsters_eating_cucumber_-_01.ogv
-  (Converted from Ogg Theora to MP4 for the box.)
+  (Linked from Wikimedia Commons: on the preview it plays straight
+  from upload.wikimedia.org; the box downloads its own copy.)
 
 Red Panda — red-panda.mp4
   Source: "Red Panda National Zoo" by Gplefka,
   Wikimedia Commons. License: Public domain.
   https://commons.wikimedia.org/wiki/File:Red_Panda_National_Zoo.ogv
-  (Converted from Ogg Theora to MP4 for the box.)
+  (Linked from Wikimedia Commons: on the preview it plays straight
+  from upload.wikimedia.org; the box downloads its own copy.)
 
-MOVIES (in library/Movies/)
----------------------------
-Betty Boop Taking The Blame — betty-boop-taking-the-blame.webm
-  "Betty Boop — Taking the Blame" (1935), Fleischer Studios.
-  Public domain. Via Wikimedia Commons:
-  https://commons.wikimedia.org/wiki/File:Betty_Boop_-_Taking_the_blame_(1935).webm
-  (Kept as the original WebM file.)
+LINKED SHORTS (in library/Shorts/ on the box)
+--------------------------------------------
+These shorts are not stored on the box's web pages at all. On the
+preview they play straight from Wikimedia Commons, where each one
+lives under the license named. When the box is built, it downloads
+its own copy of each into library/Shorts/, and the same list then
+plays the local files with no internet involved.
 
-Posters in media/posters/ are single frames grabbed from the movie
-files themselves by the box's ingest script (ffmpeg).
+A Freezing Soap Bubble — a-freezing-soap-bubble.mp4
+  Source: "A freezing soap bubble in McGregor, Minnesota" by Lorie Shaull / Lorie Shaull,
+  Wikimedia Commons. License: CC BY 2.0.
+  https://commons.wikimedia.org/wiki/File:A_freezing_soap_bubble_in_McGregor,_Minnesota.webm
+  (Linked WebM transcode, 854x480.)
+
+Aquarium Fish — aquarium-fish.mp4
+  Source: "Aquarium Boka - species 01" by BuhaM,
+  Wikimedia Commons. License: CC0 1.0 (public domain dedication).
+  https://commons.wikimedia.org/wiki/File:Aquarium_Boka_-_species_01.webm
+  (Linked WebM transcode, 854x480.)
+
+Baby Chick Hatching — baby-chick-hatching.mp4
+  Source: "Baby Chick Hatching" by Two Drs Homestead,
+  Wikimedia Commons. License: CC BY 3.0.
+  https://commons.wikimedia.org/wiki/File:Baby_Chick_Hatching.webm
+  (Linked WebM transcode, 270x480.)
+
+Baby Elephant — baby-elephant.mp4
+  Source: "Baby Elephant at Toledo Zoo" by Mbrickn,
+  Wikimedia Commons. License: CC BY 4.0.
+  https://commons.wikimedia.org/wiki/File:Baby_Elephant_at_Toledo_Zoo.webm
+  (Linked WebM transcode, 854x480.)
+
+Baby Frog Jumping — baby-frog-jumping.mp4
+  Source: "Baby frog jumping" by Subhashish Panigrahi,
+  Wikimedia Commons. License: CC BY-SA 3.0.
+  https://commons.wikimedia.org/wiki/File:Baby_frog_jumping.webm
+  (Linked WebM transcode, 854x480.)
+
+Bees and Butterflies on Flowers — bees-and-butterflies-on-flowers.mp4
+  Source: "Pollinators (20210622-FPAC-KLS-0001)" by USDAgov,
+  Wikimedia Commons. License: Public domain.
+  https://commons.wikimedia.org/wiki/File:Pollinators_(20210622-FPAC-KLS-0001).webm
+  (Linked WebM transcode, 854x480.)
+
+Black and Tuxedo Kittens — black-and-tuxedo-kittens.mp4
+  Source: "Black and tuxedo kittens" by Eteil,
+  Wikimedia Commons. License: CC BY-SA 4.0.
+  https://commons.wikimedia.org/wiki/File:Black_and_tuxedo_kittens.webm
+  (Linked WebM transcode, 854x480.)
+
+Butterfly on a Flower — butterfly-on-a-flower.mp4
+  Source: "Butterfly resting on flower" by Bigmacthealmanac,
+  Wikimedia Commons. License: CC BY-SA 4.0.
+  https://commons.wikimedia.org/wiki/File:Butterfly_resting_on_flower.webm
+  (Linked WebM transcode, 270x480.)
+
+Calico Kitten Playing — calico-kitten-playing.mp4
+  Source: "Calico kitten playing" by باسم,
+  Wikimedia Commons. License: CC BY-SA 4.0.
+  https://commons.wikimedia.org/wiki/File:Calico_kitten_playing.webm
+  (Linked WebM transcode, 264x480.)
+
+Cardinal in the Snow — cardinal-in-the-snow.mp4
+  Source: "Cardinal in the Snow (30761094854)" by U.S. Fish and Wildlife Service - Midwest Region,
+  Wikimedia Commons. License: Public domain.
+  https://commons.wikimedia.org/wiki/File:Cardinal_in_the_Snow_(30761094854).webm
+  (Linked WebM transcode, 854x480.)
+
+Ducklings with Mother Duck — ducklings-with-mother-duck.mp4
+  Source: "20250626 mallard hen with chicks glastonbury meadows wm" by Paul Danese,
+  Wikimedia Commons. License: CC BY-SA 4.0.
+  https://commons.wikimedia.org/wiki/File:20250626_mallard_hen_with_chicks_glastonbury_meadows_wm.webm
+  (Linked WebM transcode, 854x480.)
+
+Garden Snail, Speeded Up — garden-snail-speeded-up.mp4
+  Source: "Garden Snail - Speed 4×" by Rick J. Pelleg,
+  Wikimedia Commons. License: CC BY-SA 3.0.
+  https://commons.wikimedia.org/wiki/File:Garden_Snail_-_Speed_4%C3%97.webm
+  (Linked WebM transcode, 854x480.)
+
+Goldfish in a Tank — goldfish-in-a-tank.mp4
+  Source: "Goldfish in a tank" by Jelene Morris,
+  Wikimedia Commons. License: CC BY 2.0.
+  https://commons.wikimedia.org/wiki/File:Goldfish_in_a_tank.webm
+  (Linked WebM transcode, 640x480.)
+
+Hedgehog Family — hedgehog-family.mp4
+  Source: "Hedgehog family in the sun - Igelfamilie" by Pittigrilli,
+  Wikimedia Commons. License: CC BY-SA 4.0.
+  https://commons.wikimedia.org/wiki/File:Hedgehog_family_in_the_sun_-_Igelfamilie.webm
+  (Linked WebM transcode, Original 1280x720.)
+
+Hummingbirds in Slow Motion — hummingbirds-in-slow-motion.mp4
+  Source: "Ruby Throated Hummingbirds in Slow Motion" by Gabrielm199,
+  Wikimedia Commons. License: CC BY-SA 4.0.
+  https://commons.wikimedia.org/wiki/File:Ruby_Throated_Hummingbirds_in_Slow_Motion.webm
+  (Linked WebM transcode, 854x480.)
+
+Koala Eating — koala-eating.mp4
+  Source: "Koala Conservation Centre (7 January 2020) - eating" by Evad37,
+  Wikimedia Commons. License: CC0 1.0 (public domain dedication).
+  https://commons.wikimedia.org/wiki/File:Koala_Conservation_Centre_(7_January_2020)_-_eating.ogv
+  (Linked WebM transcode, 854x480.)
+
+Ladybug — ladybug.mp4
+  Source: "Ladybug lapping" by Fowler&fowler,
+  Wikimedia Commons. License: CC BY-SA 4.0.
+  https://commons.wikimedia.org/wiki/File:Ladybug_lapping.webm
+  (Linked WebM transcode, 270x480.)
+
+Mother Hen and Chicks — mother-hen-and-chicks.mp4
+  Source: "A mother hen with chicks" by NairobiPapel,
+  Wikimedia Commons. License: CC BY-SA 3.0.
+  https://commons.wikimedia.org/wiki/File:A_mother_hen_with_chicks.webm
+  (Linked WebM transcode, 270x480.)
+
+Penguins Walking — penguins-walking.mp4
+  Source: "20130924 African penguins walking" by Vassia Atanassova - Spiritia,
+  Wikimedia Commons. License: CC BY-SA 3.0.
+  https://commons.wikimedia.org/wiki/File:20130924_African_penguins_walking.webm
+  (Linked WebM transcode, 640x480.)
+
+Puppies Playing in Slow Motion — puppies-playing-in-slow-motion.mp4
+  Source: "Goldendoodle and Black Lab puppies playing in slow motion" by Tim Sweet,
+  Wikimedia Commons. License: CC BY-SA 3.0.
+  https://commons.wikimedia.org/wiki/File:Goldendoodle_and_Black_Lab_puppies_playing_in_slow_motion.webm
+  (Linked WebM transcode, 854x480.)
+
+Sea Turtle Swimming — sea-turtle-swimming.mp4
+  Source: "Aerial view of a green sea turtle (Chelonia mydas) swimming in the reef at Lady Musgrave Island, Queensland, Australia" by Adam Fish,
+  Wikimedia Commons. License: CC BY 3.0.
+  https://commons.wikimedia.org/wiki/File:Aerial_view_of_a_green_sea_turtle_(Chelonia_mydas)_swimming_in_the_reef_at_Lady_Musgrave_Island,_Queensland,_Australia.webm
+  (Linked WebM transcode, 854x480.)
+
+Seal Pup Following Mom — seal-pup-following-mom.mp4
+  Source: "Fur Seal Pup Following Mom" by Katja Schulz,
+  Wikimedia Commons. License: CC BY 2.0.
+  https://commons.wikimedia.org/wiki/File:Fur_Seal_Pup_Following_Mom.webm
+  (Linked WebM transcode, 854x480.)
+
+Soap Bubbles in Slow Motion — soap-bubbles-in-slow-motion.mp4
+  Source: "Soap bubbles being formed by a bubble wand - slow motion - 2022 July 28" by Nesnad,
+  Wikimedia Commons. License: CC BY 4.0.
+  https://commons.wikimedia.org/wiki/File:Soap_bubbles_being_formed_by_a_bubble_wand_-_slow_motion_-_2022_July_28.webm
+  (Linked WebM transcode, 854x434.)
+
+Squirrel Eating Pumpkin Seeds — squirrel-eating-pumpkin-seeds.mp4
+  Source: "Squirrel eating pumpkin seeds" by Dennis.insect.filmer,
+  Wikimedia Commons. License: CC BY-SA 4.0.
+  https://commons.wikimedia.org/wiki/File:Squirrel_eating_pumpkin_seeds.webm
+  (Linked WebM transcode, 854x480.)
+
+Two Baby Goats — two-baby-goats.mp4
+  Source: "Two Baby Goats in Himalaya" by Diikshachauhan3147,
+  Wikimedia Commons. License: CC BY-SA 4.0.
+  https://commons.wikimedia.org/wiki/File:Two_Baby_Goats_in_Himalaya.webm
+  (Linked WebM transcode, 268x480.)

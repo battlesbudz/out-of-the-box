@@ -2,11 +2,84 @@
   "version": 1,
   "videos": [
     {
-      "duration": 381,
-      "kind": "long",
-      "poster": "media/posters/betty-boop-taking-the-blame-ac7e1bd572.jpg",
-      "src": "media/library/Movies/betty-boop-taking-the-blame.webm",
-      "title": "Betty Boop Taking The Blame"
+      "duration": 24,
+      "kind": "short",
+      "poster": null,
+      "src": "media/library/Shorts/a-freezing-soap-bubble.mp4",
+      "stream": "https://upload.wikimedia.org/wikipedia/commons/transcoded/8/88/A_freezing_soap_bubble_in_McGregor%2C_Minnesota.webm/A_freezing_soap_bubble_in_McGregor%2C_Minnesota.webm.480p.vp9.webm",
+      "title": "A Freezing Soap Bubble"
+    },
+    {
+      "duration": 28,
+      "kind": "short",
+      "poster": null,
+      "src": "media/library/Shorts/aquarium-fish.mp4",
+      "stream": "https://upload.wikimedia.org/wikipedia/commons/transcoded/5/56/Aquarium_Boka_-_species_01.webm/Aquarium_Boka_-_species_01.webm.480p.vp9.webm",
+      "title": "Aquarium Fish"
+    },
+    {
+      "duration": 24,
+      "kind": "short",
+      "poster": null,
+      "src": "media/library/Shorts/baby-chick-hatching.mp4",
+      "stream": "https://upload.wikimedia.org/wikipedia/commons/transcoded/d/dd/Baby_Chick_Hatching.webm/Baby_Chick_Hatching.webm.480p.vp9.webm",
+      "title": "Baby Chick Hatching"
+    },
+    {
+      "duration": 10,
+      "kind": "short",
+      "poster": null,
+      "src": "media/library/Shorts/baby-elephant.mp4",
+      "stream": "https://upload.wikimedia.org/wikipedia/commons/transcoded/6/68/Baby_Elephant_at_Toledo_Zoo.webm/Baby_Elephant_at_Toledo_Zoo.webm.480p.vp9.webm",
+      "title": "Baby Elephant"
+    },
+    {
+      "duration": 10,
+      "kind": "short",
+      "poster": null,
+      "src": "media/library/Shorts/baby-frog-jumping.mp4",
+      "stream": "https://upload.wikimedia.org/wikipedia/commons/transcoded/a/a3/Baby_frog_jumping.webm/Baby_frog_jumping.webm.480p.vp9.webm",
+      "title": "Baby Frog Jumping"
+    },
+    {
+      "duration": 58,
+      "kind": "short",
+      "poster": null,
+      "src": "media/library/Shorts/bees-and-butterflies-on-flowers.mp4",
+      "stream": "https://upload.wikimedia.org/wikipedia/commons/transcoded/e/e6/Pollinators_%2820210622-FPAC-KLS-0001%29.webm/Pollinators_%2820210622-FPAC-KLS-0001%29.webm.480p.vp9.webm",
+      "title": "Bees and Butterflies on Flowers"
+    },
+    {
+      "duration": 61,
+      "kind": "short",
+      "poster": null,
+      "src": "media/library/Shorts/black-and-tuxedo-kittens.mp4",
+      "stream": "https://upload.wikimedia.org/wikipedia/commons/transcoded/7/7a/Black_and_tuxedo_kittens.webm/Black_and_tuxedo_kittens.webm.480p.vp9.webm",
+      "title": "Black and Tuxedo Kittens"
+    },
+    {
+      "duration": 8,
+      "kind": "short",
+      "poster": null,
+      "src": "media/library/Shorts/butterfly-on-a-flower.mp4",
+      "stream": "https://upload.wikimedia.org/wikipedia/commons/transcoded/7/78/Butterfly_resting_on_flower.webm/Butterfly_resting_on_flower.webm.480p.vp9.webm",
+      "title": "Butterfly on a Flower"
+    },
+    {
+      "duration": 14,
+      "kind": "short",
+      "poster": null,
+      "src": "media/library/Shorts/calico-kitten-playing.mp4",
+      "stream": "https://upload.wikimedia.org/wikipedia/commons/transcoded/d/d2/Calico_kitten_playing.webm/Calico_kitten_playing.webm.480p.vp9.webm",
+      "title": "Calico Kitten Playing"
+    },
+    {
+      "duration": 59,
+      "kind": "short",
+      "poster": null,
+      "src": "media/library/Shorts/cardinal-in-the-snow.mp4",
+      "stream": "https://upload.wikimedia.org/wikipedia/commons/transcoded/0/0d/Cardinal_in_the_Snow_%2830761094854%29.webm/Cardinal_in_the_Snow_%2830761094854%29.webm.480p.vp9.webm",
+      "title": "Cardinal in the Snow"
     },
     {
       "duration": 14,
@@ -23,11 +96,52 @@
       "title": "Dog And Mirror"
     },
     {
+      "duration": 13,
+      "kind": "short",
+      "poster": null,
+      "src": "media/library/Shorts/ducklings-with-mother-duck.mp4",
+      "stream": "https://upload.wikimedia.org/wikipedia/commons/transcoded/5/52/20250626_mallard_hen_with_chicks_glastonbury_meadows_wm.webm/20250626_mallard_hen_with_chicks_glastonbury_meadows_wm.webm.480p.vp9.webm",
+      "title": "Ducklings with Mother Duck"
+    },
+    {
+      "duration": 36,
+      "kind": "short",
+      "poster": null,
+      "src": "media/library/Shorts/garden-snail-speeded-up.mp4",
+      "stream": "https://upload.wikimedia.org/wikipedia/commons/transcoded/3/3a/Garden_Snail_-_Speed_4%C3%97.webm/Garden_Snail_-_Speed_4%C3%97.webm.480p.vp9.webm",
+      "title": "Garden Snail, Speeded Up"
+    },
+    {
+      "duration": 42,
+      "kind": "short",
+      "poster": null,
+      "src": "media/library/Shorts/goldfish-in-a-tank.mp4",
+      "stream": "https://upload.wikimedia.org/wikipedia/commons/transcoded/1/17/Goldfish_in_a_tank.webm/Goldfish_in_a_tank.webm.480p.vp9.webm",
+      "title": "Goldfish in a Tank"
+    },
+    {
       "duration": 22,
       "kind": "short",
       "poster": null,
       "src": "media/library/Shorts/hamsters-eating.mp4",
+      "stream": "https://upload.wikimedia.org/wikipedia/commons/transcoded/c/cf/Dwarf_hamsters_eating_cucumber_-_01.ogv/Dwarf_hamsters_eating_cucumber_-_01.ogv.480p.vp9.webm",
       "title": "Hamsters Eating"
+    },
+    {
+      "duration": 31,
+      "kind": "short",
+      "poster": null,
+      "src": "media/library/Shorts/hedgehog-family.mp4",
+      "stream": "https://upload.wikimedia.org/wikipedia/commons/c/cb/Hedgehog_family_in_the_sun_-_Igelfamilie.webm",
+      "title": "Hedgehog Family"
+    },
+    {
+      "duration": 11,
+      "kind": "short",
+      "poster": null,
+      "src": "media/library/Shorts/hummingbirds-in-slow-motion.mp4",
+      "stream": "https://upload.wikimedia.org/wikipedia/commons/transcoded/e/e8/Ruby_Throated_Hummingbirds_in_Slow_Motion.webm/Ruby_Throated_Hummingbirds_in_Slow_Motion.webm.480p.vp9.webm",
+      "title": "Hummingbirds in Slow Motion"
     },
     {
       "duration": 10,
@@ -44,18 +158,100 @@
       "title": "Kitten Playing"
     },
     {
+      "duration": 17,
+      "kind": "short",
+      "poster": null,
+      "src": "media/library/Shorts/koala-eating.mp4",
+      "stream": "https://upload.wikimedia.org/wikipedia/commons/transcoded/e/ef/Koala_Conservation_Centre_%287_January_2020%29_-_eating.ogv/Koala_Conservation_Centre_%287_January_2020%29_-_eating.ogv.480p.vp9.webm",
+      "title": "Koala Eating"
+    },
+    {
+      "duration": 24,
+      "kind": "short",
+      "poster": null,
+      "src": "media/library/Shorts/ladybug.mp4",
+      "stream": "https://upload.wikimedia.org/wikipedia/commons/transcoded/b/b0/Ladybug_lapping.webm/Ladybug_lapping.webm.480p.vp9.webm",
+      "title": "Ladybug"
+    },
+    {
+      "duration": 26,
+      "kind": "short",
+      "poster": null,
+      "src": "media/library/Shorts/mother-hen-and-chicks.mp4",
+      "stream": "https://upload.wikimedia.org/wikipedia/commons/transcoded/2/28/A_mother_hen_with_chicks.webm/A_mother_hen_with_chicks.webm.480p.vp9.webm",
+      "title": "Mother Hen and Chicks"
+    },
+    {
+      "duration": 28,
+      "kind": "short",
+      "poster": null,
+      "src": "media/library/Shorts/penguins-walking.mp4",
+      "stream": "https://upload.wikimedia.org/wikipedia/commons/transcoded/e/e5/20130924_African_penguins_walking.webm/20130924_African_penguins_walking.webm.480p.vp9.webm",
+      "title": "Penguins Walking"
+    },
+    {
       "duration": 23,
       "kind": "short",
       "poster": null,
       "src": "media/library/Shorts/puppies-playing.mp4",
+      "stream": "https://upload.wikimedia.org/wikipedia/commons/transcoded/5/5a/Puppiesplaying-tokyoarea-jan7-2020.webm/Puppiesplaying-tokyoarea-jan7-2020.webm.480p.vp9.webm",
       "title": "Puppies Playing"
+    },
+    {
+      "duration": 64,
+      "kind": "short",
+      "poster": null,
+      "src": "media/library/Shorts/puppies-playing-in-slow-motion.mp4",
+      "stream": "https://upload.wikimedia.org/wikipedia/commons/transcoded/5/54/Goldendoodle_and_Black_Lab_puppies_playing_in_slow_motion.webm/Goldendoodle_and_Black_Lab_puppies_playing_in_slow_motion.webm.480p.vp9.webm",
+      "title": "Puppies Playing in Slow Motion"
     },
     {
       "duration": 21,
       "kind": "short",
       "poster": null,
       "src": "media/library/Shorts/red-panda.mp4",
+      "stream": "https://upload.wikimedia.org/wikipedia/commons/transcoded/9/99/Red_Panda_National_Zoo.ogv/Red_Panda_National_Zoo.ogv.480p.vp9.webm",
       "title": "Red Panda"
+    },
+    {
+      "duration": 64,
+      "kind": "short",
+      "poster": null,
+      "src": "media/library/Shorts/sea-turtle-swimming.mp4",
+      "stream": "https://upload.wikimedia.org/wikipedia/commons/transcoded/4/4d/Aerial_view_of_a_green_sea_turtle_%28Chelonia_mydas%29_swimming_in_the_reef_at_Lady_Musgrave_Island%2C_Queensland%2C_Australia.webm/Aerial_view_of_a_green_sea_turtle_%28Chelonia_mydas%29_swimming_in_the_reef_at_Lady_Musgrave_Island%2C_Queensland%2C_Australia.webm.480p.vp9.webm",
+      "title": "Sea Turtle Swimming"
+    },
+    {
+      "duration": 79,
+      "kind": "short",
+      "poster": null,
+      "src": "media/library/Shorts/seal-pup-following-mom.mp4",
+      "stream": "https://upload.wikimedia.org/wikipedia/commons/transcoded/1/1e/Fur_Seal_Pup_Following_Mom.webm/Fur_Seal_Pup_Following_Mom.webm.480p.vp9.webm",
+      "title": "Seal Pup Following Mom"
+    },
+    {
+      "duration": 17,
+      "kind": "short",
+      "poster": null,
+      "src": "media/library/Shorts/soap-bubbles-in-slow-motion.mp4",
+      "stream": "https://upload.wikimedia.org/wikipedia/commons/transcoded/5/51/Soap_bubbles_being_formed_by_a_bubble_wand_-_slow_motion_-_2022_July_28.webm/Soap_bubbles_being_formed_by_a_bubble_wand_-_slow_motion_-_2022_July_28.webm.480p.vp9.webm",
+      "title": "Soap Bubbles in Slow Motion"
+    },
+    {
+      "duration": 47,
+      "kind": "short",
+      "poster": null,
+      "src": "media/library/Shorts/squirrel-eating-pumpkin-seeds.mp4",
+      "stream": "https://upload.wikimedia.org/wikipedia/commons/transcoded/9/9c/Squirrel_eating_pumpkin_seeds.webm/Squirrel_eating_pumpkin_seeds.webm.480p.vp9.webm",
+      "title": "Squirrel Eating Pumpkin Seeds"
+    },
+    {
+      "duration": 10,
+      "kind": "short",
+      "poster": null,
+      "src": "media/library/Shorts/two-baby-goats.mp4",
+      "stream": "https://upload.wikimedia.org/wikipedia/commons/transcoded/2/27/Two_Baby_Goats_in_Himalaya.webm/Two_Baby_Goats_in_Himalaya.webm.480p.vp9.webm",
+      "title": "Two Baby Goats"
     },
     {
       "duration": 16,
