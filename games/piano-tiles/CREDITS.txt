@@ -1,0 +1,49 @@
+Piano Tiles — credits
+
+GAME ENGINE
+Adapted from Piano-Tiles by AJLoveChina (GitHub, (c) 2015 AJLoveChina),
+licensed under the MIT License:
+
+  Permission is hereby granted, free of charge, to any person obtaining
+  a copy of this software and associated documentation files (the
+  "Software"), to deal in the Software without restriction, including
+  without limitation the rights to use, copy, modify, merge, publish,
+  distribute, sublicense, and/or sell copies of the Software, and to
+  permit persons to whom the Software is furnished to do so, subject
+  to the following conditions:
+
+  The above copyright notice and this permission notice shall be
+  included in all copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+  EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+  MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+  NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS
+  BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN
+  ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+  CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+  SOFTWARE.
+
+The scrolling row model, hit-testing and fail behaviour follow that
+project's structure, rewritten for Out of the Box (no jQuery, song
+charts instead of endless random rows, a sampled piano for sound).
+
+PIANO SOUNDS
+Salamander Grand Piano by Alexander Holm, licensed under Creative
+Commons Attribution 3.0 (CC-BY 3.0):
+https://creativecommons.org/licenses/by/3.0/
+Sample files (MP3 conversions distributed by the Tone.js project,
+github.com/Tonejs/audio, folder "salamander"): C4, Ds4, Fs4, A4, C5,
+Ds5, Fs5, A5, C6 — a Yamaha C5 grand sampled every minor third.
+Other notes are pitch-shifted from the nearest sampled note, the
+sampler pattern established by Tone.js and @tonejs/piano (MIT,
+(c) Yotam Mann and contributors).
+
+SONGS
+All melodies are traditional / public-domain tunes (Twinkle Twinkle
+Little Star, Mary Had a Little Lamb, Ode to Joy, Hot Cross Buns,
+Frère Jacques, Jingle Bells, Happy Birthday, Old MacDonald, Row Row
+Row Your Boat). Note charts were written for Out of the Box.
+
+No ads, no trackers, no external requests: everything on this page
+loads from the box itself.

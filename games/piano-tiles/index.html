@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Piano Tiles — Out of the Box</title>
+<link rel="stylesheet" href="../../assets/shell.css">
+<style>
+  #stage {
+    position: fixed;
+    top: 56px; left: 0; right: 0; bottom: 0;
+    background: linear-gradient(#fdf6ec, #f7e8d0);
+    overflow: hidden;
+    touch-action: none;
+    -webkit-user-select: none; user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #hud {
+    position: absolute; top: 0; left: 0; right: 0;
+    display: none; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; row-gap: 6px;
+    padding: 10px 12px; pointer-events: none; z-index: 5;
+  }
+  /* The song title is on the picker and the end panel; in the HUD it
+     crowded the progress pill on narrow phones, so it is not shown. */
+  #hud .title { display: none; }
+  #hud .prog {
+    font-size: 16px; font-weight: 800; color: #5b4632; white-space: nowrap;
+    background: rgba(255,255,255,.75); border-radius: 999px; padding: 6px 12px;
+  }
+  #hud button {
+    pointer-events: auto; font-size: 17px; font-weight: 800; border: none;
+    border-radius: 999px; padding: 7px 14px; background: #8a5a2b; color: #fff;
+    cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,.25);
+  }
+  .panel {
+    position: absolute; inset: 0; z-index: 10;
+    display: flex; flex-direction: column; align-items: center;
+    padding: 22px 16px 30px; overflow-y: auto;
+    background: linear-gradient(#fdf6ec, #f7e8d0);
+  }
+  .panel h1 { font-size: clamp(30px, 8vw, 44px); color: #8a5a2b; margin: 6px 0 2px; text-align: center; }
+  .panel p.intro { font-size: 18px; color: #5b4632; margin: 2px 0 16px; text-align: center; }
+  .songs { display: flex; flex-direction: column; gap: 12px; width: min(520px, 94vw); }
+  .song-btn {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    font-family: inherit; font-size: 21px; font-weight: 800; color: #2b2118;
+    background: #ffe1a8; border: 3px solid #e0aa4e; border-radius: 20px;
+    padding: 15px 18px; cursor: pointer; text-align: left;
+    box-shadow: 0 3px 8px rgba(90,60,20,.25);
+  }
+  .song-btn:active { transform: scale(.98); }
+  .song-btn .n { font-size: 15px; font-weight: 700; color: #8a5a2b; white-space: nowrap; }
+  .song-btn[disabled] { opacity: .55; }
+  .big-emoji { font-size: 64px; line-height: 1.1; }
+  .panel .msg { font-size: 21px; color: #5b4632; text-align: center; margin: 8px 0 20px; }
+  .row-btns { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+  .btn {
+    font-family: inherit; font-size: 21px; font-weight: 800; border: none; cursor: pointer;
+    border-radius: 999px; padding: 14px 26px; background: #8a5a2b; color: #fff;
+    box-shadow: 0 3px 8px rgba(90,60,20,.3);
+  }
+  .btn.alt { background: #ffe1a8; color: #2b2118; border: 3px solid #e0aa4e; }
+  .btn:active { transform: scale(.97); }
+  #loading { font-size: 17px; color: #8a5a2b; font-weight: 700; min-height: 22px; text-align: center; }
+</style>
+</head>
+<body>
+
+<div id="stage">
+  <canvas id="cv"></canvas>
+
+  <div id="hud">
+    <span class="title" id="hud-title"></span>
+    <span class="prog" id="hud-prog"></span>
+    <button id="hud-stop" type="button">✕ Stop</button>
+  </div>
+
+  <div class="panel" id="picker">
+    <div class="big-emoji">🎹</div>
+    <h1>Piano Tiles</h1>
+    <p class="intro">Tap the dark tiles as they reach the bottom.<br>Every tap plays the next note of the song.<br>Don't tap the white — and don't let a tile slip past!</p>
+    <div id="loading">Loading piano sounds…</div>
+    <div class="songs" id="song-list"></div>
+  </div>
+
+  <div class="panel" id="endpanel" style="display:none">
+    <div class="big-emoji" id="end-emoji">🎉</div>
+    <h1 id="end-title">You did it!</h1>
+    <p class="msg" id="end-msg"></p>
+    <div class="row-btns">
+      <button class="btn" id="btn-again" type="button">▶ Play again</button>
+      <button class="btn alt" id="btn-picker" type="button">🎵 Pick a song</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* =====================================================================
+   Piano Tiles — Out of the Box.
+   Game engine adapted from AJLoveChina/Piano-Tiles (MIT, (c) 2015
+   AJLoveChina): the scrolling row model (model array, pushOneToModel,
+   renderModel, the tick that advances rows, whichClicked hit-testing,
+   and the stop/fail behaviour) follows that project's structure,
+   rewritten without jQuery, with requestAnimationFrame, song charts
+   (one tap = the next note of a real song), and a sampled piano.
+   See CREDITS.txt in this folder.
+   ===================================================================== */
+
+/* ---------------- Song charts (traditional / public-domain) -------- */
+const SONGS = [
+  { id: "twinkle",  title: "Twinkle Twinkle Little Star", chart:
+    "C4:1 C4:1 G4:1 G4:1 A4:1 A4:1 G4:2 F4:1 F4:1 E4:1 E4:1 D4:1 D4:1 C4:2 " +
+    "G4:1 G4:1 F4:1 F4:1 E4:1 E4:1 D4:2 G4:1 G4:1 F4:1 F4:1 E4:1 E4:1 D4:2 " +
+    "C4:1 C4:1 G4:1 G4:1 A4:1 A4:1 G4:2 F4:1 F4:1 E4:1 E4:1 D4:1 D4:1 C4:2" },
+  { id: "mary",     title: "Mary Had a Little Lamb", chart:
+    "E4:1 D4:1 C4:1 D4:1 E4:1 E4:1 E4:2 D4:1 D4:1 D4:2 E4:1 G4:1 G4:2 " +
+    "E4:1 D4:1 C4:1 D4:1 E4:1 E4:1 E4:1 E4:1 D4:1 D4:1 E4:1 D4:1 C4:4" },
+  { id: "ode",      title: "Ode to Joy", chart:
+    "E4:1 E4:1 F4:1 G4:1 G4:1 F4:1 E4:1 D4:1 C4:1 C4:1 D4:1 E4:1 E4:1.5 D4:0.5 D4:2 " +
+    "E4:1 E4:1 F4:1 G4:1 G4:1 F4:1 E4:1 D4:1 C4:1 C4:1 D4:1 E4:1 D4:1.5 C4:0.5 C4:2" },
+  { id: "buns",     title: "Hot Cross Buns", chart:
+    "E4:1 D4:1 C4:2 E4:1 D4:1 C4:2 C4:0.5 C4:0.5 C4:0.5 C4:0.5 " +
+    "D4:0.5 D4:0.5 D4:0.5 D4:0.5 E4:1 D4:1 C4:2" },
+  { id: "jacques",  title: "Frère Jacques", chart:
+    "C4:1 D4:1 E4:1 C4:1 C4:1 D4:1 E4:1 C4:1 E4:1 F4:1 G4:2 E4:1 F4:1 G4:2 " +
+    "G4:0.5 A4:0.5 G4:0.5 F4:0.5 E4:1 C4:1 G4:0.5 A4:0.5 G4:0.5 F4:0.5 E4:1 C4:1 " +
+    "C4:1 G3:1 C4:2 C4:1 G3:1 C4:2" },
+  { id: "jingle",   title: "Jingle Bells", chart:
+    "E4:1 E4:1 E4:2 E4:1 E4:1 E4:2 E4:1 G4:1 C4:1.5 D4:0.5 E4:4 " +
+    "F4:1 F4:1 F4:1.5 F4:0.5 F4:1 E4:1 E4:1 E4:1 E4:0.5 E4:0.5 E4:1 D4:1 D4:1 E4:1 D4:2 G4:2" },
+  { id: "birthday", title: "Happy Birthday", chart:
+    "G4:0.75 G4:0.25 A4:1 G4:1 C5:1 B4:2 G4:0.75 G4:0.25 A4:1 G4:1 D5:1 C5:2 " +
+    "G4:0.75 G4:0.25 G5:1 E5:1 C5:1 B4:1 A4:2 F5:0.75 F5:0.25 E5:1 C5:1 D5:1 C5:2" },
+  { id: "macdonald", title: "Old MacDonald", chart:
+    "C4:1 C4:1 C4:1 G4:1 A4:1 A4:1 G4:2 E4:1 E4:1 D4:1 D4:1 C4:2 " +
+    "G4:1 C4:1 C4:1 C4:2 G4:1 C4:1 C4:1 C4:2 C4:1 C4:1 C4:1 C4:1 C4:1 C4:1 C4:2" },
+  { id: "rowboat",  title: "Row, Row, Row Your Boat", chart:
+    "C4:3 C4:1 C4:1 D4:1 E4:3 E4:1 D4:1 E4:1 F4:1 G4:6 " +
+    "C6:1 C6:1 C6:1 G4:1 G4:1 G4:1 E4:1 E4:1 E4:1 C4:1 C4:1 C4:1 G4:1 F4:1 E4:1 D4:1 C4:6" },
+];
+const NOTE_OFF = { C:0, D:2, E:4, F:5, G:7, A:9, B:11 };
+function noteToMidi(name) {
+  const m = /^([A-G])(#|s)?(\d)$/.exec(name);
+  if (!m) throw new Error("bad note " + name);
+  return 12 * (parseInt(m[3], 10) + 1) + NOTE_OFF[m[1]] + (m[2] ? 1 : 0);
+}
+function parseChart(chart) {
+  return chart.trim().split(/\s+/).map(tok => {
+    const [n, b] = tok.split(":");
+    return { name: n, midi: noteToMidi(n), beats: parseFloat(b) };
+  });
+}
+SONGS.forEach(s => { s.notes = parseChart(s.chart); });
+
+/* ---------------- Sampled piano (Salamander, CC-BY 3.0) ------------ */
+/* Sampler approach follows the established Tone.js / @tonejs/piano
+   (MIT) pattern: samples recorded every minor third, other notes are
+   pitch-shifted from the nearest sampled note. */
+const ANCHORS = [["C4",60],["Ds4",63],["Fs4",66],["A4",69],["C5",72],
+                 ["Ds5",75],["Fs5",78],["A5",81],["C6",84]];
+let actx = null, master = null;
+const buffers = {};   // midi -> AudioBuffer
+let samplesReady = false, samplesPromise = null;
+
+function ensureAudio() {
+  if (!actx) {
+    actx = new (window.AudioContext || window.webkitAudioContext)();
+    master = actx.createGain();
+    master.gain.value = 0.9;
+    master.connect(actx.destination);
+    window.__audioCtx = actx;
+    window.__musicMaster = master;
+  }
+  if (actx.state === "suspended") actx.resume();
+  return actx;
+}
+function loadSamples() {
+  if (samplesPromise) return samplesPromise;
+  ensureAudio();
+  samplesPromise = Promise.all(ANCHORS.map(([name, midi]) =>
+    fetch("samples/" + name + ".mp3")
+      .then(r => { if (!r.ok) throw new Error("sample " + name); return r.arrayBuffer(); })
+      .then(ab => actx.decodeAudioData(ab))
+      .then(buf => { buffers[midi] = buf; })
+  )).then(() => { samplesReady = true; });
+  return samplesPromise;
+}
+function playNote(midi, velocity) {
+  if (!samplesReady) return;
+  ensureAudio();
+  let best = null, bd = 1e9;
+  for (const k in buffers) { const d = Math.abs(midi - k); if (d < bd) { bd = d; best = +k; } }
+  const src = actx.createBufferSource();
+  src.buffer = buffers[best];
+  src.playbackRate.value = Math.pow(2, (midi - best) / 12);
+  const g = actx.createGain();
+  g.gain.value = velocity == null ? 0.9 : velocity;
+  src.connect(g); g.connect(master);
+  src.start();
+}
+
+/* ---------------- Game (adapted engine) ---------------------------- */
+const COLS = 4, ROWS = 4;
+const stage = document.getElementById("stage");
+const cv = document.getElementById("cv");
+const ctx2d = cv.getContext("2d");
+let W = 0, H = 0, stepx = 0, stepy = 0;
+
+let mode = "picker";           // picker | ready | playing | failed | done
+let song = null;
+let model = [];                // rows, model[0] is the lowest (upstream order)
+let noteIndex = 0;             // next song note to sound
+let speed = 0;                 // px per second
+let rafId = null, lastTs = 0;
+let wrongMark = null;          // {x, y, until}
+let rngState = 1;
+
+function rand() {               // small seeded rng so a song's columns repeat
+  rngState = (rngState * 1103515245 + 12345) & 0x7fffffff;
+  return rngState / 0x7fffffff;
+}
+function resize() {
+  const r = stage.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  W = r.width; H = r.height;
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
+  stepx = W / COLS; stepy = H / ROWS;
+  render();
+}
+window.addEventListener("resize", resize);
+
+function colFor(note, prevCol) {
+  // Bias the column by pitch (higher note, further right) + a wiggle,
+  // like the melody is walking across the keys; never the same column
+  // three times running.
+  const t = (note.midi - 60) / 24;                    // C4..C6 -> 0..1
+  let col = Math.round(t * (COLS - 1) + (rand() * 2 - 1));
+  col = Math.max(0, Math.min(COLS - 1, col));
+  if (prevCol != null && col === prevCol && rand() < 0.45)
+    col = (col + (rand() < 0.5 ? 1 : COLS - 1)) % COLS;
+  return col;
+}
+
+function startSong(s) {
+  song = s;
+  rngState = 1234567 + s.id.length * 977;
+  noteIndex = 0;
+  model = [];
+  // Build the whole song as rows stacked upward from the start line.
+  // Row 0 (lowest) is the start tile; song tiles follow above it.
+  const startY = H;                       // bottom edge of the lowest row
+  model.push({ index: -1, y: startY, col: 0, start: true, clicked: false, opacity: 1 });
+  let prevCol = null;
+  s.notes.forEach((n, i) => {
+    const col = colFor(n, prevCol); prevCol = col;
+    model.push({ index: i, y: startY - stepy * (i + 1), col, clicked: false, opacity: 1 });
+  });
+  speed = 0;
+  mode = "ready";
+  document.getElementById("picker").style.display = "none";
+  document.getElementById("endpanel").style.display = "none";
+  const hud = document.getElementById("hud");
+  hud.style.display = "flex";
+  document.getElementById("hud-title").textContent = s.title;
+  updateProg();
+  render();
+}
+function updateProg() {
+  document.getElementById("hud-prog").textContent =
+    "♪ " + Math.min(noteIndex, song.notes.length) + " / " + song.notes.length;
+}
+function currentSpeed() {
+  // Upstream grew speed with log(index); same idea in px/second.
+  return Math.min(430, 175 + 30 * Math.log(1 + noteIndex) / Math.log(1.6));
+}
+function tick(ts) {
+  if (mode !== "playing") return;
+  const dt = Math.min(0.05, (ts - lastTs) / 1000 || 0.016);
+  lastTs = ts;
+  speed = currentSpeed();
+  // If the lowest unclicked song row has slipped past the bottom: fail
+  // (upstream: model[0] past the bottom unclicked -> stop + fail).
+  const first = model.find(r => !r.clicked);
+  if (first && !first.start && first.y - stepy > H + 2) { doFail(null); return; }
+  model = model.filter(r => r.y - stepy < H + stepy * 1.5 || r.clicked && r.y - stepy < H + 40);
+  for (const r of model) {
+    r.y += speed * dt;
+    if (r.clicked && r.opacity > 0.25) r.opacity = Math.max(0.25, r.opacity - dt * 3.2);
+  }
+  render();
+  if (mode === "playing") rafId = requestAnimationFrame(tick);
+}
+function beginScroll() {
+  mode = "playing";
+  lastTs = performance.now();
+  rafId = requestAnimationFrame(tick);
+}
+function doFail(wrong) {
+  mode = "failed";
+  if (rafId) cancelAnimationFrame(rafId);
+  if (wrong) { wrongMark = wrong; render(); }
+  setTimeout(() => showEnd(false), wrong ? 450 : 150);
+}
+function doDone() {
+  mode = "done";
+  if (rafId) cancelAnimationFrame(rafId);
+  showEnd(true);
+}
+function showEnd(won) {
+  document.getElementById("hud").style.display = "none";
+  const p = document.getElementById("endpanel");
+  p.style.display = "flex";
+  document.getElementById("end-emoji").textContent = won ? "🎉" : "🎵";
+  document.getElementById("end-title").textContent =
+    won ? "You played the whole song!" : "The song stopped";
+  document.getElementById("end-msg").textContent = won
+    ? "Every tile of “" + song.title + "” — all " + song.notes.length + " notes. Beautiful playing!"
+    : "You played " + noteIndex + " of " + song.notes.length + " notes of “" + song.title + "”. Try again — you can do it!";
+}
+
+/* Rendering follows upstream renderModel: clear, lane lines, row
+   lines, black tiles (fading once clicked), red flash for a wrong tap. */
+function render() {
+  if (!W) return;
+  ctx2d.clearRect(0, 0, W, H);
+  ctx2d.fillStyle = "#fffdf7";
+  ctx2d.fillRect(0, 0, W, H);
+  // hit line near the bottom
+  ctx2d.fillStyle = "rgba(224,170,78,.20)";
+  ctx2d.fillRect(0, H - stepy, W, stepy);
+  // lane lines
+  ctx2d.strokeStyle = "#d9c9a8"; ctx2d.lineWidth = 1;
+  ctx2d.beginPath();
+  for (let i = 1; i < COLS; i++) { ctx2d.moveTo(stepx * i + 0.5, 0); ctx2d.lineTo(stepx * i + 0.5, H); }
+  ctx2d.stroke();
+  for (const r of model) {
+    const top = r.y - stepy;
+    if (top > H || r.y < -stepy) continue;
+    // row line
+    ctx2d.strokeStyle = "#e3d5b8";
+    ctx2d.beginPath(); ctx2d.moveTo(0, r.y + 0.5); ctx2d.lineTo(W, r.y + 0.5); ctx2d.stroke();
+    if (r.start) {
+      ctx2d.fillStyle = "#7bc47f";
+      roundRect(stepx * 0 + 4, top + 4, W - 8, stepy - 8, 14); ctx2d.fill();
+      ctx2d.fillStyle = "#14401a";
+      ctx2d.font = "800 " + Math.min(30, stepy * 0.22) + "px system-ui, sans-serif";
+      ctx2d.textAlign = "center"; ctx2d.textBaseline = "middle";
+      ctx2d.fillText("▶  TAP TO START", W / 2, top + stepy / 2);
+      continue;
+    }
+    const x = r.col * stepx;
+    if (!r.clicked) {
+      const g = ctx2d.createLinearGradient(x, top, x, r.y);
+      g.addColorStop(0, "#4a3b5c"); g.addColorStop(1, "#241a30");
+      ctx2d.fillStyle = g;
+      roundRect(x + 3, top + 3, stepx - 6, stepy - 6, 12); ctx2d.fill();
+      ctx2d.fillStyle = "rgba(255,255,255,.85)";
+      ctx2d.font = "" + Math.min(34, stepy * 0.26) + "px system-ui, sans-serif";
+      ctx2d.textAlign = "center"; ctx2d.textBaseline = "middle";
+      ctx2d.fillText("♪", x + stepx / 2, top + stepy / 2);
+    } else {
+      ctx2d.save();
+      ctx2d.globalAlpha = r.opacity;
+      ctx2d.fillStyle = "#b9ac93";
+      roundRect(x + 3, top + 3, stepx - 6, stepy - 6, 12); ctx2d.fill();
+      ctx2d.restore();
+    }
+  }
+  if (wrongMark) {
+    ctx2d.fillStyle = "rgba(230,60,50,.75)";
+    roundRect(wrongMark.x + 3, wrongMark.y + 3, stepx - 6, stepy - 6, 12); ctx2d.fill();
+  }
+  if (mode === "ready") {
+    ctx2d.fillStyle = "rgba(43,33,24,.55)";
+    ctx2d.font = "700 " + Math.min(22, W * 0.055) + "px system-ui, sans-serif";
+    ctx2d.textAlign = "center";
+    ctx2d.fillText("Tap the green tile to start!", W / 2, 34);
+  }
+}
+function roundRect(x, y, w, h, r) {
+  ctx2d.beginPath();
+  ctx2d.moveTo(x + r, y);
+  ctx2d.arcTo(x + w, y, x + w, y + h, r);
+  ctx2d.arcTo(x + w, y + h, x, y + h, r);
+  ctx2d.arcTo(x, y + h, x, y, r);
+  ctx2d.arcTo(x, y, x + w, y, r);
+  ctx2d.closePath();
+}
+
+/* Hit testing follows upstream whichClicked: find the row band the
+   tap fell in; the black tile in that band is a hit, anything else in
+   the band is a wrong tap. */
+function whichClicked(x, y) {
+  if (mode === "ready") {
+    const r = model[0];
+    if (r && r.start && y < r.y && y > r.y - stepy) {
+      r.clicked = true;
+      beginScroll();
+    }
+    return;
+  }
+  if (mode !== "playing") return;
+  for (let i = 0; i < model.length; i++) {
+    const r = model[i];
+    if (r.start || r.clicked) continue;
+    if (y < r.y && y > r.y - stepy) {
+      const tx = r.col * stepx;
+      if (x > tx && x < tx + stepx) {
+        r.clicked = 1;
+        playNote(song.notes[noteIndex].midi);
+        noteIndex++;
+        updateProg();
+        if (noteIndex >= song.notes.length) { render(); doDone(); }
+      } else {
+        doFail({ x: Math.floor(x / stepx) * stepx, y: r.y - stepy });
+      }
+      break;
+    }
+  }
+}
+cv.addEventListener("pointerdown", e => {
+  ensureAudio();
+  const r = cv.getBoundingClientRect();
+  whichClicked(e.clientX - r.left, e.clientY - r.top);
+  e.preventDefault();
+}, { passive: false });
+
+/* ---------------- UI wiring ---------------------------------------- */
+const listEl = document.getElementById("song-list");
+SONGS.forEach(s => {
+  const b = document.createElement("button");
+  b.className = "song-btn"; b.type = "button"; b.disabled = true;
+  b.innerHTML = "<span>" + s.title + "</span><span class='n'>" + s.notes.length + " notes</span>";
+  b.addEventListener("click", () => { ensureAudio(); loadSamples().then(() => startSong(s)); });
+  listEl.appendChild(b);
+});
+loadSamples().then(() => {
+  document.getElementById("loading").textContent = "Pick a song to play!";
+  listEl.querySelectorAll("button").forEach(b => { b.disabled = false; });
+}).catch(() => {
+  document.getElementById("loading").textContent = "Piano sounds could not load — check the box and reload.";
+});
+document.getElementById("hud-stop").addEventListener("click", () => {
+  if (rafId) cancelAnimationFrame(rafId);
+  mode = "picker";
+  document.getElementById("hud").style.display = "none";
+  document.getElementById("endpanel").style.display = "none";
+  document.getElementById("picker").style.display = "flex";
+  render();
+});
+document.getElementById("btn-again").addEventListener("click", () => startSong(song));
+document.getElementById("btn-picker").addEventListener("click", () => {
+  mode = "picker";
+  document.getElementById("endpanel").style.display = "none";
+  document.getElementById("picker").style.display = "flex";
+});
+
+/* Test hook (used by the box's verification harness). */
+window.__tilesGame = {
+  songs: SONGS.map(s => ({ id: s.id, title: s.title, notes: s.notes.length })),
+  state() {
+    return {
+      mode, noteIndex, songLen: song ? song.notes.length : 0,
+      speed, stepx, stepy, W, H, samplesReady,
+      model: model.map(r => ({ index: r.index, col: r.col, y: r.y, top: r.y - stepy, clicked: !!r.clicked, start: !!r.start })),
+    };
+  },
+  startSong(i) { return loadSamples().then(() => startSong(SONGS[i])); },
+  playNote,
+};
+
+resize();
+</script>
+<script src="../../assets/homebar.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,35 @@
+Cat Tiles — credits
+
+An original Out of the Box game in the shape of the "cat piano
+tiles / cat hop" games Sophia likes (Cat Hop, Magic Meow: Music Cat
+Tiles, Cat Cute Tiles — commercial games by other studios; this page
+is an independent, original implementation and is not affiliated
+with them): a cat bounces from tile to tile, every landing plays the
+next note of the song, and the whole song can be sung in meows.
+All page code, the cat artwork and the meow synthesiser are original
+to Out of the Box.
+
+PIANO SOUNDS
+Salamander Grand Piano by Alexander Holm, licensed under Creative
+Commons Attribution 3.0 (CC-BY 3.0):
+https://creativecommons.org/licenses/by/3.0/
+Sample files (MP3 conversions distributed by the Tone.js project,
+github.com/Tonejs/audio, folder "salamander"): C4, Ds4, Fs4, A4, C5,
+Ds5, Fs5, A5, C6 — a Yamaha C5 grand sampled every minor third.
+Other notes are pitch-shifted from the nearest sampled note, the
+sampler pattern established by Tone.js and @tonejs/piano (MIT,
+(c) Yotam Mann and contributors).
+
+MEOW SOUNDS
+Synthesised live with the Web Audio API (a pitch-gliding voice run
+through sweeping formant filters, pitched to each note of the
+melody). No recordings of real cats are used.
+
+SONGS
+All melodies are traditional / public-domain tunes (Twinkle Twinkle
+Little Star, Mary Had a Little Lamb, Ode to Joy, Hot Cross Buns,
+Frère Jacques, Jingle Bells, Happy Birthday, Old MacDonald, Row Row
+Row Your Boat). Note charts were written for Out of the Box.
+
+No ads, no trackers, no external requests: everything on this page
+loads from the box itself.
