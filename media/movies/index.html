@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Movies — Out of the Box</title>
 <link rel="stylesheet" href="../../assets/shell.css">
+<link rel="stylesheet" href="../../assets/skin.css">
 <style>
   header { text-align: center; padding: 22px 16px 2px; }
   header .art { font-size: 56px; line-height: 1; }
@@ -12,7 +13,7 @@
   header p { font-size: 20px; color: #5b4632; margin: 4px 0 8px; }
   main { max-width: 1060px; margin: 0 auto; padding: 10px 16px 56px; }
 
-  .row-title { font-size: 28px; color: #5b4632; margin: 18px 0 12px; }
+  .row-title { font-size: 28px; color: #fff; margin: 18px 0 12px; }
   .grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
@@ -215,10 +216,19 @@
 </head>
 <body>
 
-<header>
-  <div class="art" aria-hidden="true">🍿</div>
-  <h1>Movies</h1>
-  <p>Pick a movie and press play.</p>
+<nav class="app-nav" aria-label="Movies app menu">
+  <a href="../index.html">Home</a>
+  <a href="../shorts/index.html?view=shows">Channels</a>
+  <a href="index.html" class="active">Movies</a>
+  <a href="../shorts/index.html?view=shows">Shows</a>
+  <a href="../index.html#home-videos">Home Videos</a>
+</nav>
+
+<header class="hero" id="hero">
+  <div class="kicker">★ Feature Presentation</div>
+  <h1 id="hero-title">Movie Night</h1>
+  <p id="hero-sub">Pick a movie and press play.</p>
+  <button class="play-btn" id="hero-play" type="button" style="display:none">▶ Play</button>
 </header>
 
 <main>
@@ -253,7 +263,7 @@
   </div>
 </div>
 
-<script src="../../assets/homebar.js"></script>
+<script src="../../assets/skin.js" data-dark defer></script>
 <script>
 (function () {
   "use strict";
@@ -463,6 +473,34 @@
   }
   fsBtn.addEventListener("click", toggleFullscreen);
 
+  function setHero(all) {
+    var title = document.getElementById("hero-title");
+    var sub = document.getElementById("hero-sub");
+    var play = document.getElementById("hero-play");
+    if (movies.length) {
+      var f = movies[0];
+      title.textContent = f.title;
+      sub.textContent = "Feature · " + fmtDuration(f.duration);
+      play.style.display = "";
+      play.addEventListener("click", function () { openPlayer(f); });
+      return;
+    }
+    var talks = all.filter(function (v) { return v.kind === "talk"; });
+    var feat = null;
+    for (var i = 0; i < talks.length; i++) {
+      if (talks[i].service === "Ms. Rachel") { feat = talks[i]; break; }
+    }
+    if (!feat) { feat = talks[0]; }
+    if (feat) {
+      title.textContent = feat.title;
+      sub.textContent = "Tonight's feature · " + (feat.service || "Shows") + " · " + fmtDuration(feat.duration);
+      play.style.display = "";
+      play.addEventListener("click", function () {
+        location.href = "../shorts/index.html?view=shows&talk=" + encodeURIComponent(feat.title);
+      });
+    }
+  }
+
   fetch(new URL("media/catalog.json", rootUrl).href)
     .then(function (r) {
       if (!r.ok) { throw new Error("catalog " + r.status); }
@@ -471,6 +509,18 @@
     .then(function (catalog) {
       var all = (catalog && catalog.videos) || [];
       movies = all.filter(function (v) { return v.kind === "long"; });
+      setHero(all);
+      // Deep link from the Movies app home: ?play=<exact title> opens
+      // that movie or home video in the player.
+      var wanted = new URLSearchParams(location.search).get("play");
+      if (wanted) {
+        for (var i = 0; i < all.length; i++) {
+          if (all[i].title === wanted && (all[i].kind === "long" || all[i].kind === "homevideo")) {
+            openPlayer(all[i]);
+            break;
+          }
+        }
+      }
       if (!movies.length) {
         document.getElementById("empty").style.display = "block";
         return;
