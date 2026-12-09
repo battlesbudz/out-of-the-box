@@ -2,12 +2,14 @@ body {
   height: 100vh;
   overflow-x: hidden;
   overflow-y: hidden;
+  overscroll-behavior: contain;
 }
 
 #canvas {
   background-color: #a3e84f;
   font-weight: bold;
   font-size: 25px;
+  overscroll-behavior: contain;
 }
 
 #main-toolbar #activity-button {
@@ -110,6 +112,10 @@ body {
 
 #board {
   width: 50%;
+  /* Touches that start on the board move pieces; the browser must not
+     claim the gesture as a page scroll. */
+  touch-action: none;
+  overscroll-behavior: contain;
 }
 
 #chess-panel {
@@ -138,6 +144,7 @@ body {
   height: 50%;
   width: 90%;
   overflow: auto;
+  overscroll-behavior: contain;
   margin: 5%;
   background-color: #f0d9b5;
   box-shadow: 0 4px 8px 0 rgba(0, 0, 0, 0.5);
@@ -269,12 +276,12 @@ body {
   }
 
   #board {
-    width: 50vw;
+    width: 100%;
   }
 
   #chess-panel {
-    width: 50vw;
-    height: 30%;
+    width: 100%;
+    height: 24%;
     flex-direction: row;
     margin-top: 1%;
     margin-left: 0px;

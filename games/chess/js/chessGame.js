@@ -260,23 +260,30 @@ var ChessGame = {
 
     $('#player-clock .usrlogo').css('background-image', 'url(' + generateXOLogoWithColor(this.currentuser.colorvalue) + ')');
 
-    // Handle resize
-    window.addEventListener("resize", function() {
+    // Handle resize (also run once now, so the board is sized on load,
+    // not only after the first window resize)
+    var layoutBoard = function() {
       var toolbarElem = document.getElementById("main-toolbar");
-      var toolbarHeight = toolbarElem.style.opacity == 1 ? toolbarElem.offsetHeight + 3 : 0;
+      var toolbarHeight = toolbarElem && toolbarElem.style.opacity == 1 ? toolbarElem.offsetHeight + 3 : 0;
       var newCanvasHeight = window.innerHeight - toolbarHeight;
       var ratio = window.innerWidth / window.innerHeight;
 
       if (ratio < 1) {
 
-        if (toolbarHeight != 0) {
-          $('#board').css('width', '60vw');
-          $('#chess-panel').css('width', '60vw');
-        } else {
-          $('#board').css('width', '65vw');
-          $('#chess-panel').css('width', '65vw');
+        // Portrait (phones): the board takes the full width of the canvas,
+        // capped only by the height left over after a slim panel strip
+        // below it (clocks + move list side by side). The panel spans the
+        // same width under the board instead of squeezing the board.
+        var canvasElem = document.getElementById("canvas");
+        var canvasW = canvasElem ? canvasElem.clientWidth : window.innerWidth;
+        var canvasH = canvasElem ? canvasElem.clientHeight : newCanvasHeight;
+        var panelH = Math.max(104, Math.round(canvasH * 0.22));
+        var boardW = Math.min(canvasW - 6, canvasH - panelH - 12);
+        if (boardW > 0) {
+          $('#board').css('width', boardW + 'px');
+          $('#chess-panel').css('width', boardW + 'px');
+          $('#chess-panel').css('height', panelH + 'px');
         }
-        $('#chess-panel').css('height', '30%');
       } else if (ratio > 1 && ratio < 1.3) {
         if (toolbarHeight != 0) {
           $('#board').css('width', 0.75 * newCanvasHeight + 'px');
@@ -294,7 +301,21 @@ var ChessGame = {
       }
 
       vm.board.resize();
-    });
+    };
+    window.addEventListener("resize", layoutBoard);
+    layoutBoard();
+
+    // Touch drags that start on the board must move pieces, never scroll
+    // the page. chessboard.js calls preventDefault() from a jQuery window
+    // touchmove handler, which Chrome registers as passive and ignores;
+    // a non-passive listener on the board itself (plus touch-action: none
+    // in the CSS) keeps the gesture for the game.
+    var boardElem = document.getElementById("board");
+    if (boardElem) {
+      boardElem.addEventListener("touchmove", function(e) {
+        e.preventDefault();
+      }, { passive: false });
+    }
 
   },
   methods: {
