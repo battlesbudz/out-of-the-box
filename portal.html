@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Portal — Out of the Box</title>
+<link rel="stylesheet" href="assets/shell.css">
+<link rel="stylesheet" href="assets/skin.css">
+<style>
+  .portal { max-width: 640px; margin: 0 auto; padding: 8px 16px 40px; text-align: center; }
+  .portal h1 { font-size: 40px; margin: 6px 0 2px; }
+  .portal p { font-size: 20px; line-height: 1.45; color: var(--brown); }
+  .spiral { font-size: 110px; line-height: 1; margin: 10px 0; animation: spin 14s linear infinite; display: inline-block; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .portal .enter {
+    font-family: inherit;
+    font-size: 28px;
+    font-weight: 800;
+    color: #fff;
+    background: var(--ink);
+    border: 4px solid var(--ink);
+    border-radius: 999px;
+    padding: 14px 44px;
+    cursor: pointer;
+    box-shadow: 0 4px 0 rgba(30, 63, 143, .35);
+  }
+  .portal .enter:active { transform: translateY(3px); box-shadow: none; }
+  .portal .landed { font-size: 22px; font-weight: 800; min-height: 30px; margin-top: 16px; }
+  .portal .landed a { font-weight: 800; }
+  .portal .small { font-size: 16px; }
+</style>
+</head>
+<body>
+
+<main class="portal">
+  <div class="spiral" aria-hidden="true">🌀</div>
+  <h1>The Portal</h1>
+  <p>Press ENTER and the Portal drops you somewhere in the box — a game, a tool, a map, a show. You never know where you will land.</p>
+  <button class="enter" id="enter" type="button">ENTER 🌀</button>
+  <div class="landed" id="landed" aria-live="polite"></div>
+  <p class="small">The Portal's own little worlds — robots, birds, caves, wonders — arrive in a later stage. For now it teleports you around the box we already have.</p>
+</main>
+
+<script src="assets/skin.js" defer></script>
+<script>
+(function () {
+  "use strict";
+  // Stage 1 Portal: a real random teleport across the places the box
+  // already has. Stage 7 replaces the destination list with the
+  // authored topic mini-sites; the ENTER button and the spiral stay.
+  var PLACES = [
+    { name: "Dumplings", href: "games/dumplings/index.html" },
+    { name: "Singing Monsters", href: "games/singing-monsters/index.html" },
+    { name: "Pixel Art", href: "games/pixel-art/index.html" },
+    { name: "Retro Games", href: "games/retro/index.html" },
+    { name: "Maps", href: "maps/index.html" },
+    { name: "Wikipedia", href: "frame.html?tool=wikipedia" },
+    { name: "Piano", href: "games/piano/index.html" },
+    { name: "Chess", href: "games/chess/index.html" },
+    { name: "SculptGL", href: "frame.html?tool=sculptgl" },
+    { name: "Whiteboard", href: "frame.html?tool=excalidraw" },
+    { name: "Music Blocks", href: "games/music-blocks/index.html" },
+    { name: "Videos", href: "media/shorts/index.html" },
+    { name: "Movies", href: "media/movies/index.html" },
+    { name: "Tangram", href: "games/tangram/index.html" },
+    { name: "2048", href: "games/2048/index.html" },
+    { name: "Scratch", href: "games/scratch/index.html" },
+    { name: "Human Body", href: "games/human-body/index.html" },
+    { name: "Fototoon", href: "games/fototoon/index.html" }
+  ];
+  var landed = document.getElementById("landed");
+  document.getElementById("enter").addEventListener("click", function () {
+    var pick = PLACES[Math.floor(Math.random() * PLACES.length)];
+    landed.innerHTML = "";
+    var a = document.createElement("a");
+    a.href = pick.href;
+    a.textContent = "You landed on " + pick.name + "! Go there →";
+    landed.appendChild(a);
+    // A second press goes straight there.
+    setTimeout(function () { location.href = pick.href; }, 900);
+  });
+})();
+</script>
+</body>
+</html>
