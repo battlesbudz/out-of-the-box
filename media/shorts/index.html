@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Videos — Out of the Box</title>
 <link rel="stylesheet" href="../../assets/shell.css">
+<link rel="stylesheet" href="../../assets/skin.css">
 <style>
   html, body { height: 100%; }
   body {
@@ -19,7 +20,7 @@
   /* --- Shorts / Shows switcher ------------------------------------- */
   #switcher {
     position: fixed;
-    top: 64px;
+    top: 76px;
     left: 50%;
     transform: translateX(-50%);
     z-index: 50;
@@ -338,7 +339,7 @@
   <div id="player-note"></div>
 </div>
 
-<script src="../../assets/homebar.js"></script>
+<script src="../../assets/skin.js" data-compact data-dark defer></script>
 <script>
 (function () {
   "use strict";
@@ -749,6 +750,16 @@
       var all = (catalog && catalog.videos) || [];
       talks = all.filter(function (v) { return v.kind === "talk"; });
       buildShelf();
+      // Deep links from the Movies app: ?view=shows opens the Shows
+      // shelf; ?talk=<exact title> opens that talk in the locked player.
+      var params = new URLSearchParams(location.search);
+      if (params.get("view") === "shows") { setMode("shows"); }
+      var wanted = params.get("talk");
+      if (wanted) {
+        for (var i = 0; i < talks.length; i++) {
+          if (talks[i].title === wanted) { setMode("shows"); openTalk(talks[i]); break; }
+        }
+      }
     })
     .catch(function () {
       talks = [];
