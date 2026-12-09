@@ -513,6 +513,20 @@
       document.getElementById("loading").style.display = "none";
       var all = (catalog && catalog.videos) || [];
       items = shuffle(all.filter(function (v) { return v.kind === "short"; }).slice());
+      // Deep link from the Movies app: ?short=<exact title> puts the
+      // tapped short first on the stage; the rest of the feed stays
+      // shuffled behind it.
+      var wantedShort = new URLSearchParams(location.search).get("short");
+      if (wantedShort) {
+        for (var si = 0; si < items.length; si++) {
+          if (items[si].title === wantedShort) {
+            var swapTmp = items[0];
+            items[0] = items[si];
+            items[si] = swapTmp;
+            break;
+          }
+        }
+      }
       if (!items.length) {
         document.getElementById("empty").style.display = "flex";
         return;

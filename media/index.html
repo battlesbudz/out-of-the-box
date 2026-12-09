@@ -14,7 +14,7 @@
   <a href="shorts/index.html?view=shows">Channels</a>
   <a href="movies/index.html">Movies</a>
   <a href="shorts/index.html?view=shows">Shows</a>
-  <a href="#home-videos">Home Videos</a>
+  <a href="shorts/index.html">Shorts</a>
 </nav>
 
 <header class="hero" id="hero">
@@ -41,12 +41,6 @@
     <h2>📚 Shows</h2>
     <div class="row-scroll" id="shows-row"></div>
     <div class="app-empty" id="shows-empty" style="display:none">No shows yet.</div>
-  </section>
-
-  <section class="app-row" id="home-videos">
-    <h2>🏠 Home Videos</h2>
-    <div class="row-scroll" id="home-row"></div>
-    <div class="app-empty" id="home-empty" style="display:none">No home videos yet. A grown-up can put family clips in a folder named <b>Home Videos</b> — on a USB drive, or on the <a href="../add.html">Add page</a> — and they show up right here.</div>
   </section>
 
   <section class="app-row" id="row-shorts">
@@ -116,7 +110,6 @@
       var longs = all.filter(function (v) { return v.kind === "long"; });
       var talks = all.filter(function (v) { return v.kind === "talk"; });
       var shorts = all.filter(function (v) { return v.kind === "short"; });
-      var home = all.filter(function (v) { return v.kind === "homevideo"; });
 
       // Hero: first movie, else tonight's feature talk.
       var heroTitle = document.getElementById("hero-title");
@@ -164,24 +157,16 @@
         srow.appendChild(card(t, "shorts/index.html?view=shows&talk=" + encodeURIComponent(t.title), t.service || ""));
       });
 
-      // Home Videos row: family clips play in the Movies player.
-      var hrow = document.getElementById("home-row");
-      if (!home.length) { document.getElementById("home-empty").style.display = ""; }
-      home.forEach(function (v) {
-        hrow.appendChild(card(v, "movies/index.html?play=" + encodeURIComponent(v.title)));
-      });
-
       // Shorts row: a taste of the feed.
       var shrow = document.getElementById("shorts-row");
       shorts.slice(0, 12).forEach(function (v) {
-        shrow.appendChild(card(v, "shorts/index.html"));
+        shrow.appendChild(card(v, "shorts/index.html?short=" + encodeURIComponent(v.title)));
       });
     })
     .catch(function () {
       document.getElementById("movies-empty").style.display = "";
       document.getElementById("channels-empty").style.display = "";
       document.getElementById("shows-empty").style.display = "";
-      document.getElementById("home-empty").style.display = "";
     });
 })();
 </script>

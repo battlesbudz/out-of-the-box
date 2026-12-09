@@ -221,7 +221,7 @@
   <a href="../shorts/index.html?view=shows">Channels</a>
   <a href="index.html" class="active">Movies</a>
   <a href="../shorts/index.html?view=shows">Shows</a>
-  <a href="../index.html#home-videos">Home Videos</a>
+  <a href="../shorts/index.html">Shorts</a>
 </nav>
 
 <header class="hero" id="hero">
@@ -515,7 +515,7 @@
       var wanted = new URLSearchParams(location.search).get("play");
       if (wanted) {
         for (var i = 0; i < all.length; i++) {
-          if (all[i].title === wanted && (all[i].kind === "long" || all[i].kind === "homevideo")) {
+          if (all[i].title === wanted && all[i].kind === "long") {
             openPlayer(all[i]);
             break;
           }
