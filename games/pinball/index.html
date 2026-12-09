@@ -204,10 +204,16 @@
     /* ---------- flippers ---------- */
     function flipper(pivotX, pivotY, restAngle, side) {
       var len = 58, thick = 15;
-      var cx = pivotX + Math.cos(restAngle) * len / 2;
-      var cy = pivotY + Math.sin(restAngle) * len / 2;
-      var b = Bodies.rectangle(cx, cy, len, thick, {
-        angle: restAngle, density: 0.12, friction: 0.1,
+      // Build the body along +x at angle 0 and pin it FIRST, then rotate
+      // it into its rest pose with setAngle/setPosition. Creating a
+      // Matter body with the `angle` option desyncs the pin constraint
+      // in Matter 0.20: the constraint then holds the pin point as if
+      // the body had started unrotated and drags the flipper off its
+      // pivot by 2*(len/2)*sin(restAngle/2) — 18px for the left flipper
+      // and 55px for the right one, which left the right flipper lying
+      // off its hinge entirely (Battles's phone test, 2026-12-09).
+      var b = Bodies.rectangle(pivotX + len / 2, pivotY, len, thick, {
+        density: 0.12, friction: 0.1,
         restitution: 0.1, label: "flipper",
         chamfer: { radius: 7 }
       });
@@ -217,6 +223,11 @@
         stiffness: 1, length: 0
       });
       Composite.add(world, [b, pin]);
+      Body.setAngle(b, restAngle);
+      Body.setPosition(b, {
+        x: pivotX + Math.cos(restAngle) * len / 2,
+        y: pivotY + Math.sin(restAngle) * len / 2
+      });
       return {
         body: b, side: side, rest: restAngle,
         active: side === "left" ? -0.28 : Math.PI + 0.28,
@@ -224,29 +235,27 @@
       };
     }
     // Left flipper points right-down at rest; right one mirrors it.
+    // Pressed, the left one's angle falls to -0.28 (tip up-right) and
+    // the right one's rises to PI+0.28 (tip up-left): both strike
+    // toward the table centre.
     var flipL = flipper(128, 570, 0.62, "left");
     var flipR = flipper(256, 570, Math.PI - 0.62, "right");
-    flipR.active = Math.PI + 0.28 - 0; // swings up-left when pressed
-    // (For the right flipper the "up" direction is a larger angle.)
 
     function driveFlipper(f) {
-      var b = f.body, a = b.angle;
-      if (f.side === "left") {
-        if (f.pressed) {
-          if (a > f.active) Body.setAngularVelocity(b, -0.42);
-          else { Body.setAngle(b, f.active); Body.setAngularVelocity(b, 0); }
-        } else {
-          if (a < f.rest) Body.setAngularVelocity(b, 0.28);
-          else { Body.setAngle(b, f.rest); Body.setAngularVelocity(b, 0); }
-        }
+      // Proportional drive: angular velocity is the remaining angle to
+      // the target, capped per step — so the flipper snaps up at full
+      // speed but lands exactly on its stop instead of overshooting
+      // past it and snapping back (the old fixed-speed drive overshot
+      // the stop by up to 0.4 rad for a frame on every press).
+      var b = f.body;
+      var target = f.pressed ? f.active : f.rest;
+      var delta = target - b.angle;
+      if (Math.abs(delta) < 0.015) {
+        Body.setAngle(b, target);
+        Body.setAngularVelocity(b, 0);
       } else {
-        if (f.pressed) {
-          if (a < f.active) Body.setAngularVelocity(b, 0.42);
-          else { Body.setAngle(b, f.active); Body.setAngularVelocity(b, 0); }
-        } else {
-          if (a > f.rest) Body.setAngularVelocity(b, -0.28);
-          else { Body.setAngle(b, f.rest); Body.setAngularVelocity(b, 0); }
-        }
+        var cap = f.pressed ? 0.45 : 0.30;
+        Body.setAngularVelocity(b, Math.max(-cap, Math.min(cap, delta)));
       }
     }
 
