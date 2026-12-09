@@ -96,6 +96,17 @@ GameManager.prototype.actuate = function () {
     terminated: this.isGameTerminated()
   });
 
+  // Out of the Box (Stage 4): when a run ends, tell the game page the
+  // final score once, so it can join the household high-score table.
+  // Harmless when the game is opened on its own (the parent is itself).
+  if (this.over && !this._ootbReported) {
+    this._ootbReported = true;
+    try {
+      window.parent.postMessage(
+        { type: "ootb-score", game: "2048", score: this.score }, "*");
+    } catch (e) {}
+  }
+
 };
 
 // Represent the current game as an object

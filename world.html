@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Play — Out of the Box</title>
+<link rel="stylesheet" href="assets/shell.css">
+<link rel="stylesheet" href="assets/skin.css">
+<link rel="stylesheet" href="assets/play.css">
+</head>
+<body>
+
+<main class="skin-wrap">
+  <a class="back-link" href="play.html">⬅ The Game Room</a>
+  <h1 id="world-title">🎮 Play</h1>
+  <p class="lede" id="world-tag"></p>
+  <div class="tiles" id="world-tiles"></div>
+</main>
+
+<script src="assets/games-data.js"></script>
+<script>
+  // A world page: every game in the world, each tile opening that
+  // game's own page (game.html) — About, How to Play and scores live
+  // there, in the pattern KidNet uses.
+  (function () {
+    var id = new URLSearchParams(location.search).get("world") || "player-one";
+    var world = BoxGames.worldById(id) || BoxGames.worlds[0];
+    document.title = world.name + " — Out of the Box";
+    document.getElementById("world-title").textContent = world.icon + " " + world.name;
+    document.getElementById("world-tag").textContent = world.tagline;
+    var wrap = document.getElementById("world-tiles");
+    BoxGames.byWorld(world.id).forEach(function (g) {
+      var a = document.createElement("a");
+      a.className = "tile t-play";
+      a.href = "game.html?game=" + g.id;
+      a.innerHTML =
+        '<span class="icon">' + g.icon + "</span>" +
+        '<span class="name">' + g.name + "</span>" +
+        '<span class="sub">' + g.sub + "</span>" +
+        (g.scores ? '<span class="demo-note">🏆 Household scores</span>' : "");
+      wrap.appendChild(a);
+    });
+  })();
+</script>
+<script src="assets/skin.js" defer></script>
+</body>
+</html>

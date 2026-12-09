@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Pinball — Out of the Box</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Baloo 2", ui-rounded, system-ui, sans-serif;
+    background: #fdf1d7;
+    color: #2b2118;
+    text-align: center;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  #wrap { max-width: 440px; margin: 0 auto; padding: 6px 8px 16px; }
+  h1 { font-size: 26px; margin: 2px 0 0; color: #5b4632; }
+  #hud {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 2px 6px 6px;
+  }
+  #score-box { font-size: 17px; font-weight: 700; color: #5b4632; }
+  #score { font-size: 32px; font-weight: 800; color: #1e3f8f; }
+  #balls { font-size: 19px; }
+  #msg { min-height: 26px; font-size: 19px; font-weight: 700; color: #b3541e; }
+  #table {
+    display: block;
+    /* Cap the height too, so the table AND the launch button fit on
+       one phone screen (and inside the game page's frame) with no
+       scrolling: width never exceeds 57% of the viewport height. */
+    width: min(100%, calc(57vh * 0.65625));
+    height: auto;
+    margin: 0 auto;
+    border: 4px solid #1e3f8f;
+    border-radius: 18px;
+    background: #2c55b3;
+    touch-action: none;
+  }
+  #controls { display: flex; gap: 10px; margin-top: 12px; }
+  #controls button {
+    font-family: inherit;
+    font-weight: 800;
+    border: 3px solid #1e3f8f;
+    border-radius: 999px;
+    cursor: pointer;
+    padding: 14px 10px;
+  }
+  #launch {
+    flex: 2;
+    font-size: 23px;
+    background: #ef5350;
+    color: #fff;
+  }
+  #launch:active { background: #d63c39; }
+  #newgame {
+    flex: 1;
+    font-size: 18px;
+    background: #fff;
+    color: #1e3f8f;
+  }
+  #chargebar {
+    height: 12px;
+    border: 3px solid #1e3f8f;
+    border-radius: 999px;
+    margin-top: 10px;
+    overflow: hidden;
+    background: #fff;
+  }
+  #chargefill { height: 100%; width: 0%; background: #f59e1b; }
+  .hint { font-size: 15px; color: #5b4632; margin: 10px 0 0; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <h1>🎪 Pinball</h1>
+  <div id="hud">
+    <div id="score-box">SCORE <span id="score">0</span></div>
+    <div id="balls">⚪⚪⚪</div>
+  </div>
+  <div id="msg">Hold LAUNCH, let go to fire the ball!</div>
+  <canvas id="table" width="420" height="640"></canvas>
+  <div id="chargebar"><div id="chargefill"></div></div>
+  <div id="controls">
+    <button id="launch" type="button">🚀 HOLD TO LAUNCH</button>
+    <button id="newgame" type="button">↻ New game</button>
+  </div>
+  <p class="hint">Tap the left or right side of the table to flip — or use the ◀ ▶ arrow keys.</p>
+</div>
+
+<script src="matter.min.js"></script>
+<script>
+  // Out of the Box Pinball — our own table in the box's art, running on
+  // the open-source Matter.js physics engine (MIT; see CREDITS.txt).
+  // Three balls, pop bumpers, slingshots and three rollover stars.
+  // When the last ball drains, the final score is posted to the parent
+  // game page ({type:"ootb-score", game:"pinball"}) for the household
+  // high-score table — and the table works standalone too.
+  (function () {
+    "use strict";
+    var W = 420, H = 640;
+    var canvas = document.getElementById("table");
+    var ctx = canvas.getContext("2d");
+    var scoreEl = document.getElementById("score");
+    var ballsEl = document.getElementById("balls");
+    var msgEl = document.getElementById("msg");
+    var chargeEl = document.getElementById("chargefill");
+
+    var Engine = Matter.Engine, Bodies = Matter.Bodies, Body = Matter.Body,
+        Composite = Matter.Composite, Constraint = Matter.Constraint,
+        Events = Matter.Events;
+
+    var engine = Engine.create({ positionIterations: 8, velocityIterations: 6 });
+    var world = engine.world;
+
+    /* ---------- table furniture ---------- */
+    var walls = [];   // {x1,y1,x2,y2} for drawing + bodies
+    function wall(x1, y1, x2, y2, thick) {
+      thick = thick || 10;
+      var cx = (x1 + x2) / 2, cy = (y1 + y2) / 2;
+      var len = Math.hypot(x2 - x1, y2 - y1) + thick;
+      var b = Bodies.rectangle(cx, cy, len, thick, {
+        isStatic: true, friction: 0.05, restitution: 0.25,
+        angle: Math.atan2(y2 - y1, x2 - x1), label: "wall"
+      });
+      walls.push({ x1: x1, y1: y1, x2: x2, y2: y2 });
+      Composite.add(world, b);
+      return b;
+    }
+
+    // Outer walls and the plunger lane (lane: x 376..412).
+    wall(8, 120, 8, 640);            // left
+    wall(412, 120, 412, 640);        // right (lane outside)
+    wall(372, 150, 372, 640);        // lane divider
+    wall(374, 634, 414, 634, 12);    // lane floor (the ball rests here)
+    // The arched top, as straight segments along a half-ellipse.
+    (function () {
+      var cx = 210, cy = 118, rx = 202, ry = 100, steps = 8, prev = null;
+      for (var i = 0; i <= steps; i++) {
+        var a = Math.PI - (i / steps) * Math.PI;
+        var p = { x: cx + rx * Math.cos(a), y: cy - ry * Math.sin(a) };
+        if (prev) wall(prev.x, prev.y, p.x, p.y, 12);
+        prev = p;
+      }
+    })();
+    // Deflector: keeps playfield balls out of the lane mouth.
+    wall(292, 100, 366, 138);
+    // Funnels down to the flippers.
+    wall(10, 452, 120, 560);
+    wall(370, 452, 264, 560);
+
+    function peg(x, y) {
+      var b = Bodies.circle(x, y, 7, {
+        isStatic: true, restitution: 0.9, label: "peg"
+      });
+      Composite.add(world, b);
+      return b;
+    }
+    peg(58, 300); peg(330, 292);
+
+    /* ---------- bumpers ---------- */
+    var bumpers = [];
+    [[105, 205], [208, 148], [292, 212]].forEach(function (p) {
+      var b = Bodies.circle(p[0], p[1], 25, {
+        isStatic: true, restitution: 1, label: "bumper"
+      });
+      b.plugin.flashUntil = 0;
+      bumpers.push(b);
+      Composite.add(world, b);
+    });
+
+    /* ---------- slingshots ---------- */
+    var slings = [];
+    function sling(x1, y1, x2, y2) {
+      var cx = (x1 + x2) / 2, cy = (y1 + y2) / 2;
+      var len = Math.hypot(x2 - x1, y2 - y1);
+      var b = Bodies.rectangle(cx, cy, len, 12, {
+        isStatic: true, restitution: 0.6, label: "sling",
+        angle: Math.atan2(y2 - y1, x2 - x1)
+      });
+      b.plugin.seg = { x1: x1, y1: y1, x2: x2, y2: y2 };
+      b.plugin.flashUntil = 0;
+      slings.push(b);
+      Composite.add(world, b);
+    }
+    sling(50, 392, 126, 442);
+    sling(334, 392, 258, 442);
+
+    /* ---------- rollover stars ---------- */
+    var stars = [];
+    [[86, 96], [168, 78], [250, 96]].forEach(function (p) {
+      var b = Bodies.circle(p[0], p[1], 13, {
+        isStatic: true, isSensor: true, label: "star"
+      });
+      b.plugin.lit = false;
+      b.plugin.pos = { x: p[0], y: p[1] };
+      stars.push(b);
+      Composite.add(world, b);
+    });
+
+    /* ---------- flippers ---------- */
+    function flipper(pivotX, pivotY, restAngle, side) {
+      var len = 58, thick = 15;
+      var cx = pivotX + Math.cos(restAngle) * len / 2;
+      var cy = pivotY + Math.sin(restAngle) * len / 2;
+      var b = Bodies.rectangle(cx, cy, len, thick, {
+        angle: restAngle, density: 0.12, friction: 0.1,
+        restitution: 0.1, label: "flipper",
+        chamfer: { radius: 7 }
+      });
+      var pin = Constraint.create({
+        pointA: { x: pivotX, y: pivotY },
+        bodyB: b, pointB: { x: -len / 2, y: 0 },
+        stiffness: 1, length: 0
+      });
+      Composite.add(world, [b, pin]);
+      return {
+        body: b, side: side, rest: restAngle,
+        active: side === "left" ? -0.28 : Math.PI + 0.28,
+        pressed: false
+      };
+    }
+    // Left flipper points right-down at rest; right one mirrors it.
+    var flipL = flipper(128, 570, 0.62, "left");
+    var flipR = flipper(256, 570, Math.PI - 0.62, "right");
+    flipR.active = Math.PI + 0.28 - 0; // swings up-left when pressed
+    // (For the right flipper the "up" direction is a larger angle.)
+
+    function driveFlipper(f) {
+      var b = f.body, a = b.angle;
+      if (f.side === "left") {
+        if (f.pressed) {
+          if (a > f.active) Body.setAngularVelocity(b, -0.42);
+          else { Body.setAngle(b, f.active); Body.setAngularVelocity(b, 0); }
+        } else {
+          if (a < f.rest) Body.setAngularVelocity(b, 0.28);
+          else { Body.setAngle(b, f.rest); Body.setAngularVelocity(b, 0); }
+        }
+      } else {
+        if (f.pressed) {
+          if (a < f.active) Body.setAngularVelocity(b, 0.42);
+          else { Body.setAngle(b, f.active); Body.setAngularVelocity(b, 0); }
+        } else {
+          if (a > f.rest) Body.setAngularVelocity(b, -0.28);
+          else { Body.setAngle(b, f.rest); Body.setAngularVelocity(b, 0); }
+        }
+      }
+    }
+
+    /* ---------- sound: tiny synth blips ---------- */
+    var actx = null;
+    function blip(f1, f2, dur) {
+      try {
+        if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+        if (actx.state === "suspended") actx.resume();
+        var o = actx.createOscillator(), g = actx.createGain();
+        o.type = "square";
+        o.frequency.setValueAtTime(f1, actx.currentTime);
+        o.frequency.exponentialRampToValueAtTime(f2, actx.currentTime + dur);
+        g.gain.setValueAtTime(0.06, actx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + dur);
+        o.connect(g); g.connect(actx.destination);
+        o.start(); o.stop(actx.currentTime + dur);
+      } catch (e) {}
+    }
+
+    /* ---------- game state ---------- */
+    var score = 0, ballsLeft = 3, ball = null, state = "ready";
+    var stuckSince = 0;
+    var charging = false, charge = 0, reported = false;
+
+    function setMsg(t) { msgEl.textContent = t; }
+    function renderHud() {
+      scoreEl.textContent = score.toLocaleString();
+      ballsEl.textContent = "⚪".repeat(Math.max(0, ballsLeft)) || "—";
+    }
+    function addScore(n) { score += n; renderHud(); }
+
+    function newBall() {
+      if (ball) { Composite.remove(world, ball); ball = null; }
+      ball = Bodies.circle(394, 614, 11, {
+        restitution: 0.35, friction: 0.04, frictionAir: 0.008,
+        density: 0.0018, label: "ball"
+      });
+      Composite.add(world, ball);
+      state = "ready";
+      setMsg("Ball " + (4 - ballsLeft) + " — hold LAUNCH, let go to fire!");
+      renderHud();
+    }
+
+    function launch() {
+      if (state !== "ready" || !ball) return;
+      var power = 17 + 13 * charge;
+      Body.setVelocity(ball, { x: 0, y: -power });
+      Body.setAngularVelocity(ball, 0);
+      state = "play";
+      charging = false; charge = 0; chargeEl.style.width = "0%";
+      setMsg("Bonk the bumpers! Light all 3 stars!");
+      blip(300, 700, 0.12);
+    }
+
+    function drained() {
+      blip(500, 120, 0.3);
+      ballsLeft--;
+      if (ballsLeft > 0) {
+        newBall();
+      } else {
+        state = "over";
+        if (ball) { Composite.remove(world, ball); ball = null; }
+        setMsg("Game over! You scored " + score.toLocaleString() + " points! 🎉");
+        renderHud();
+        if (!reported) {
+          reported = true;
+          try {
+            window.parent.postMessage(
+              { type: "ootb-score", game: "pinball", score: score }, "*");
+          } catch (e) {}
+        }
+      }
+    }
+
+    function newGame() {
+      score = 0; ballsLeft = 3; reported = false;
+      stars.forEach(function (s) { s.plugin.lit = false; });
+      newBall();
+    }
+
+    /* ---------- collisions: scoring + kicks ---------- */
+    function kick(fromBody, speed) {
+      if (!ball) return;
+      var dx = ball.position.x - fromBody.position.x;
+      var dy = ball.position.y - fromBody.position.y;
+      var d = Math.hypot(dx, dy) || 1;
+      Body.setVelocity(ball, { x: (dx / d) * speed, y: (dy / d) * speed });
+    }
+    Events.on(engine, "collisionStart", function (ev) {
+      ev.pairs.forEach(function (pair) {
+        var other = pair.bodyA === ball ? pair.bodyB
+                  : pair.bodyB === ball ? pair.bodyA : null;
+        if (!other || state !== "play") return;
+        if (other.label === "bumper") {
+          other.plugin.flashUntil = performance.now() + 140;
+          kick(other, 13.5);
+          addScore(100);
+          blip(920, 620, 0.07);
+        } else if (other.label === "sling") {
+          other.plugin.flashUntil = performance.now() + 120;
+          kick(other, 9.5);
+          addScore(25);
+          blip(420, 260, 0.06);
+        } else if (other.label === "star") {
+          if (!other.plugin.lit) {
+            other.plugin.lit = true;
+            addScore(50);
+            blip(660, 990, 0.1);
+            if (stars.every(function (s) { return s.plugin.lit; })) {
+              addScore(500);
+              setMsg("⭐ All stars lit! +500 bonus! ⭐");
+              stars.forEach(function (s) { s.plugin.lit = false; });
+              blip(660, 1320, 0.22);
+            }
+          }
+        } else if (other.label === "peg") {
+          addScore(10);
+        }
+      });
+    });
+
+    /* ---------- input ---------- */
+    function holdLaunch(on) {
+      if (on && state === "ready") { charging = true; charge = 0; }
+      else if (!on && charging) launch();
+    }
+    var launchBtn = document.getElementById("launch");
+    launchBtn.addEventListener("pointerdown", function (e) { e.preventDefault(); holdLaunch(true); });
+    launchBtn.addEventListener("pointerup", function () { holdLaunch(false); });
+    launchBtn.addEventListener("pointerleave", function () { if (charging) holdLaunch(false); });
+    document.getElementById("newgame").addEventListener("click", newGame);
+
+    function canvasSide(e) {
+      var r = canvas.getBoundingClientRect();
+      var x = (e.clientX - r.left) / r.width;
+      return x < 0.44 ? "left" : x > 0.56 ? "right" : null;
+    }
+    canvas.addEventListener("pointerdown", function (e) {
+      e.preventDefault();
+      var s = canvasSide(e);
+      if (s === "left") flipL.pressed = true;
+      if (s === "right") flipR.pressed = true;
+    });
+    function releaseCanvas(e) {
+      var s = canvasSide(e);
+      if (s === "left") flipL.pressed = false;
+      if (s === "right") flipR.pressed = false;
+    }
+    canvas.addEventListener("pointerup", releaseCanvas);
+    canvas.addEventListener("pointercancel", function () {
+      flipL.pressed = false; flipR.pressed = false;
+    });
+    canvas.addEventListener("pointerleave", function () {
+      flipL.pressed = false; flipR.pressed = false;
+    });
+
+    var keys = {};
+    window.addEventListener("keydown", function (e) {
+      if (e.repeat) return;
+      keys[e.code] = true;
+      if (e.code === "ArrowLeft" || e.code === "KeyZ") flipL.pressed = true;
+      if (e.code === "ArrowRight" || e.code === "Slash") flipR.pressed = true;
+      if (e.code === "ArrowDown" || e.code === "Space") { holdLaunch(true); e.preventDefault(); }
+      if (e.code === "ArrowLeft" || e.code === "ArrowRight") e.preventDefault();
+    });
+    window.addEventListener("keyup", function (e) {
+      keys[e.code] = false;
+      if (e.code === "ArrowLeft" || e.code === "KeyZ") flipL.pressed = false;
+      if (e.code === "ArrowRight" || e.code === "Slash") flipR.pressed = false;
+      if (e.code === "ArrowDown" || e.code === "Space") holdLaunch(false);
+    });
+
+    /* ---------- drawing ---------- */
+    function star2D(x, y, r, rot) {
+      ctx.beginPath();
+      for (var i = 0; i < 10; i++) {
+        var rad = i % 2 === 0 ? r : r * 0.45;
+        var a = rot + (i / 10) * Math.PI * 2 - Math.PI / 2;
+        var px = x + Math.cos(a) * rad, py = y + Math.sin(a) * rad;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+    }
+    function draw() {
+      var now = performance.now();
+      ctx.clearRect(0, 0, W, H);
+      // playfield
+      ctx.fillStyle = "#2c55b3";
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = "rgba(255,255,255,.06)";
+      for (var i = 0; i < 26; i++) {
+        ctx.fillRect((i * 67) % W, (i * 113) % H, 3, 3);
+      }
+      // lane shading
+      ctx.fillStyle = "rgba(0,0,0,.18)";
+      ctx.fillRect(376, 60, 36, H - 60);
+      // walls
+      ctx.strokeStyle = "#fdf1d7";
+      ctx.lineWidth = 9;
+      ctx.lineCap = "round";
+      walls.forEach(function (w) {
+        ctx.beginPath(); ctx.moveTo(w.x1, w.y1); ctx.lineTo(w.x2, w.y2); ctx.stroke();
+      });
+      // pegs
+      ctx.fillStyle = "#fdf1d7";
+      Composite.allBodies(world).forEach(function (b) {
+        if (b.label === "peg") {
+          ctx.beginPath(); ctx.arc(b.position.x, b.position.y, 7, 0, 7); ctx.fill();
+        }
+      });
+      // stars
+      stars.forEach(function (s) {
+        var p = s.plugin.pos;
+        star2D(p.x, p.y, 14, now / 2400);
+        if (s.plugin.lit) { ctx.fillStyle = "#ffc93c"; ctx.fill(); }
+        ctx.strokeStyle = "#ffc93c"; ctx.lineWidth = 2.5; ctx.stroke();
+      });
+      // bumpers
+      bumpers.forEach(function (b) {
+        var flash = now < b.plugin.flashUntil;
+        ctx.beginPath();
+        ctx.arc(b.position.x, b.position.y, 25, 0, 7);
+        ctx.fillStyle = flash ? "#fff3b0" : "#ef5350";
+        ctx.fill();
+        ctx.lineWidth = 4; ctx.strokeStyle = "#fdf1d7"; ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(b.position.x, b.position.y, 12, 0, 7);
+        ctx.fillStyle = flash ? "#ef5350" : "#fdf1d7";
+        ctx.fill();
+      });
+      // slingshots
+      slings.forEach(function (b) {
+        var s = b.plugin.seg;
+        ctx.beginPath();
+        ctx.moveTo(s.x1, s.y1); ctx.lineTo(s.x2, s.y2);
+        ctx.strokeStyle = now < b.plugin.flashUntil ? "#fff3b0" : "#58b368";
+        ctx.lineWidth = 13; ctx.stroke();
+      });
+      // flippers
+      [flipL, flipR].forEach(function (f) {
+        var b = f.body;
+        ctx.save();
+        ctx.translate(b.position.x, b.position.y);
+        ctx.rotate(b.angle);
+        ctx.fillStyle = "#fdf1d7";
+        ctx.strokeStyle = "#1e3f8f"; ctx.lineWidth = 3;
+        var len = 58, th = 15;
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(-len / 2, -th / 2, len, th, 7);
+        else ctx.rect(-len / 2, -th / 2, len, th);
+        ctx.fill(); ctx.stroke();
+        ctx.restore();
+        // pivot caps
+        ctx.beginPath();
+        ctx.arc(b.position.x - Math.cos(b.angle) * 29, b.position.y - Math.sin(b.angle) * 29, 6, 0, 7);
+        ctx.fillStyle = "#1e3f8f"; ctx.fill();
+      });
+      // plunger spring
+      if (ball && state === "ready") {
+        ctx.strokeStyle = "#fdf1d7"; ctx.lineWidth = 3;
+        ctx.beginPath();
+        var base = 628, top = ball.position.y + 12;
+        for (var y = base, k = 0; y > top; y -= 7, k++) {
+          ctx.lineTo(394 + (k % 2 ? -7 : 7), y);
+        }
+        ctx.stroke();
+      }
+      // ball
+      if (ball) {
+        var g = ctx.createRadialGradient(
+          ball.position.x - 4, ball.position.y - 4, 2,
+          ball.position.x, ball.position.y, 12);
+        g.addColorStop(0, "#ffffff");
+        g.addColorStop(0.6, "#cfd8dc");
+        g.addColorStop(1, "#78909c");
+        ctx.beginPath();
+        ctx.arc(ball.position.x, ball.position.y, 11, 0, 7);
+        ctx.fillStyle = g; ctx.fill();
+        ctx.lineWidth = 2; ctx.strokeStyle = "#1e3f8f"; ctx.stroke();
+      }
+    }
+
+    /* ---------- main loop ---------- */
+    var last = performance.now();
+    function frame(nowMs) {
+      var dt = Math.min(33, nowMs - last);
+      last = nowMs;
+      if (charging) {
+        charge = Math.min(1, charge + dt / 1100);
+        chargeEl.style.width = Math.round(charge * 100) + "%";
+      }
+      driveFlipper(flipL);
+      driveFlipper(flipR);
+      Engine.update(engine, 1000 / 60);
+      if (ball) {
+        // keep the ball from tunnelling at high speed
+        var sp = ball.speed;
+        if (sp > 30) {
+          Body.setVelocity(ball, {
+            x: ball.velocity.x / sp * 30,
+            y: ball.velocity.y / sp * 30
+          });
+        }
+        if (ball.position.y > H + 24 && state === "play") drained();
+        // a gentle nudge if the ball falls back into the lane unlaunched
+        if (state === "play" && ball.position.x > 378 && ball.position.y > 560 && ball.speed < 0.4) {
+          state = "ready";
+          setMsg("The ball rolled back — launch it again!");
+        }
+        // anti-stuck: a ball at rest for ~4 s anywhere else gets the
+        // little table nudge a real machine would get, so a run can
+        // never wedge forever on a peg or a flipper tip
+        if (state === "play") {
+          if (ball.speed > 1.2) {
+            stuckSince = 0;
+          } else if (!stuckSince) {
+            stuckSince = nowMs;
+          } else if (nowMs - stuckSince > 4000) {
+            stuckSince = 0;
+            Body.setVelocity(ball, {
+              x: (Math.random() < 0.5 ? -1 : 1) * (2 + Math.random() * 2),
+              y: -3.5
+            });
+            blip(190, 0.06);
+          }
+        } else {
+          stuckSince = 0;
+        }
+      }
+      draw();
+      requestAnimationFrame(frame);
+    }
+
+    newGame();
+    requestAnimationFrame(frame);
+  })();
+</script>
+</body>
+</html>

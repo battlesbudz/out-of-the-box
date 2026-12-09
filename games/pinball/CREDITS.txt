@@ -1,0 +1,12 @@
+Pinball — an original pinball table built for Out of the Box (Stage 4).
+Table design, art, scoring and code: our own, drawn in the box's skin.
+
+Physics engine: Matter.js 0.20.0 (matter.min.js in this folder)
+  by Liam Brummitt and contributors — MIT License.
+  https://github.com/liabru/matter-js
+  (The table was evaluated against open-source web pinball games first;
+  none fit a re-skinnable kids' table, so the table is original and
+  runs on this open-source engine.)
+
+Sounds are tiny synthesized blips made by the game itself (Web Audio) —
+no audio files, nothing downloaded.

@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Junkdrawer — Out of the Box</title>
+<link rel="stylesheet" href="../../assets/shell.css">
+<link rel="stylesheet" href="../../assets/skin.css">
+<link rel="stylesheet" href="../../assets/play.css">
+</head>
+<body>
+
+<main class="skin-wrap">
+  <a class="back-link" href="../../world.html?world=rewind-arcade">⬅ Rewind Arcade</a>
+  <h1>🗄️ The Junkdrawer</h1>
+  <p class="lede">Games from your own USB stick live here. Load a game once and it stays in the drawer.</p>
+
+  <div id="jd-player-box" hidden>
+    <div id="jd-player-bar">
+      <span id="jd-player-title">Game</span>
+      <button id="jd-player-stop" type="button">✖ Pick another game</button>
+    </div>
+    <div id="jd-frame-wrap">
+      <iframe id="jd-frame" title="Game player" allow="autoplay; gamepad; fullscreen" allowfullscreen></iframe>
+    </div>
+  </div>
+
+  <section class="card" id="jd-resume" hidden>
+    <h2>⏪ Jump back in</h2>
+    <p id="jd-resume-text"></p>
+    <div class="game-stage-bar">
+      <a class="open-big" href="#" id="jd-resume-btn">▶ Play it again</a>
+    </div>
+  </section>
+
+  <div class="jd-tools">
+    <input type="search" id="jd-search" placeholder="🔍 Search the drawer…" aria-label="Search games">
+    <button type="button" id="jd-random">🎲 Surprise me!</button>
+    <label class="jd-add" for="jd-file">➕ Add a game file</label>
+    <input id="jd-file" type="file" hidden
+      accept=".nes,.smc,.sfc,.gb,.gbc,.md,.gen,.bin,.swf,.zip">
+  </div>
+  <div id="jd-zip" hidden>
+    <p class="jd-note">That was a .zip — what kind of game is inside?
+      <button type="button" data-zipsys="nes">Nintendo (NES)</button>
+      <button type="button" data-zipsys="snes">Super Nintendo</button>
+      <button type="button" data-zipsys="gb">Game Boy</button>
+      <button type="button" data-zipsys="genesis">Sega Genesis</button>
+    </p>
+  </div>
+
+  <h2 id="jd-recent-h" hidden>🕐 Recently played</h2>
+  <div class="jd-grid" id="jd-recent"></div>
+
+  <h2>🎮 Everything in the drawer</h2>
+  <div class="jd-grid" id="jd-grid"></div>
+  <p class="jd-note" id="jd-empty">
+    The drawer is empty! Games from a USB stick go here: tap “➕ Add a game file”
+    and pick one — <b>.nes</b>, <b>.smc</b>, <b>.sfc</b>, <b>.gb</b>, <b>.gbc</b>,
+    <b>.md</b>, <b>.gen</b>, <b>.bin</b> (Genesis), <b>.swf</b> (Flash) or <b>.zip</b>.
+    The game is copied into the drawer on this tablet and stays here — nothing is
+    uploaded, nothing leaves the box. (On the big box, the Pi's USB watcher fills
+    this same drawer by itself.)
+  </p>
+</main>
+
+<script>
+  // The Junkdrawer (Stage 4): the directory face for games the family
+  // loads themselves. On the preview the route in is the file picker
+  // (the same one the Retro shelf uses); picked games are copied into
+  // this page's own IndexedDB drawer ("out-of-the-box-junkdrawer"),
+  // so they persist, can be searched, favourited and resumed — the
+  // same face the Pi's USB ingest watcher will feed later. Playing
+  // reuses the Retro shelf's player frame (../retro/play.html),
+  // including its raw-bytes handover for Flash games.
+  (function () {
+    "use strict";
+    var CORES = { nes: "nes", snes: "snes", gb: "gb", genesis: "segaMD" };
+    var SYSNAMES = { nes: "Nintendo (NES)", snes: "Super Nintendo", gb: "Game Boy", genesis: "Sega Genesis", flash: "Flash" };
+    var SYSICONS = { nes: "🎮", snes: "🕹️", gb: "🐢", genesis: "🦔", flash: "⚡" };
+    var EXT2SYS = {
+      nes: "nes", smc: "snes", sfc: "snes", gb: "gb", gbc: "gb",
+      md: "genesis", gen: "genesis", bin: "genesis", swf: "flash"
+    };
+
+    /* ---------------- the drawer (IndexedDB) ---------------- */
+    var dbPromise = null;
+    function openDB() {
+      if (dbPromise) return dbPromise;
+      dbPromise = new Promise(function (resolve, reject) {
+        var req = indexedDB.open("out-of-the-box-junkdrawer", 1);
+        req.onupgradeneeded = function () {
+          var db = req.result;
+          if (!db.objectStoreNames.contains("roms")) {
+            db.createObjectStore("roms", { keyPath: "id" });
+          }
+        };
+        req.onsuccess = function () { resolve(req.result); };
+        req.onerror = function () { reject(req.error); };
+      });
+      return dbPromise;
+    }
+    function tx(mode, fn) {
+      return openDB().then(function (db) {
+        return new Promise(function (resolve, reject) {
+          var t = db.transaction(["roms"], mode);
+          var out;
+          t.oncomplete = function () { resolve(out); };
+          t.onerror = function () { reject(t.error); };
+          t.onabort = function () { reject(t.error || new Error("aborted")); };
+          out = fn(t.objectStore("roms"));
+        });
+      });
+    }
+    function allGames() {
+      return tx("readonly", function (store) {
+        return new Promise(function (resolve, reject) {
+          var req = store.getAll();
+          req.onsuccess = function () { resolve(req.result || []); };
+          req.onerror = function () { reject(req.error); };
+        });
+      }).then(function (p) { return p; });
+    }
+    function putGame(g) {
+      return tx("readwrite", function (store) { store.put(g); });
+    }
+    function deleteGame(id) {
+      return tx("readwrite", function (store) { store.delete(id); });
+    }
+    function newId() {
+      return "rom-" + Date.now().toString(36) + "-" +
+        Math.floor(Math.random() * 0xffffff).toString(36);
+    }
+
+    /* ---------------- the player ---------------- */
+    var box = document.getElementById("jd-player-box");
+    var frame = document.getElementById("jd-frame");
+    var title = document.getElementById("jd-player-title");
+    var blobUrl = null;
+    var pendingSwf = null;
+
+    function launch(src, name) {
+      frame.src = src;
+      title.textContent = name;
+      box.hidden = false;
+      box.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+    function launchEmu(sys, url, name) {
+      launch("../retro/play.html?mode=emu&core=" + encodeURIComponent(CORES[sys]) +
+             "&url=" + encodeURIComponent(url) +
+             "&name=" + encodeURIComponent(name), name);
+    }
+    window.addEventListener("message", function (e) {
+      if (!pendingSwf) return;
+      if (e.source !== frame.contentWindow) return;
+      if (e.origin && e.origin !== "null" && e.origin !== location.origin) return;
+      var d = e.data;
+      if (d && d.type === "ootb-swf-ready") {
+        frame.contentWindow.postMessage(
+          { type: "ootb-swf-data", data: pendingSwf },
+          location.origin && location.origin !== "null" ? location.origin : "*");
+      }
+    });
+    function stop() {
+      frame.src = "about:blank";
+      box.hidden = true;
+      if (blobUrl) { URL.revokeObjectURL(blobUrl); blobUrl = null; }
+      pendingSwf = null;
+    }
+    document.getElementById("jd-player-stop").addEventListener("click", stop);
+
+    function playGame(g) {
+      stop();
+      g.lastPlayedAt = new Date().toISOString();
+      putGame(g).then(renderAll);
+      if (g.sys === "flash") {
+        g.blob.arrayBuffer().then(function (buf) {
+          pendingSwf = buf;
+          launch("../retro/play.html?mode=flash&via=picker&name=" +
+                 encodeURIComponent(g.name), g.name);
+        }, function () {
+          alert("Sorry, that Flash game couldn't be read from the drawer.");
+        });
+      } else {
+        blobUrl = URL.createObjectURL(g.blob);
+        launchEmu(g.sys, blobUrl, g.name);
+      }
+    }
+
+    /* ---------------- rendering ---------------- */
+    var grid = document.getElementById("jd-grid");
+    var recentEl = document.getElementById("jd-recent");
+    var recentH = document.getElementById("jd-recent-h");
+    var emptyNote = document.getElementById("jd-empty");
+    var resumeCard = document.getElementById("jd-resume");
+    var resumeText = document.getElementById("jd-resume-text");
+    var resumeBtn = document.getElementById("jd-resume-btn");
+    var searchEl = document.getElementById("jd-search");
+    var games = [];
+    var resumeGame = null;
+
+    function niceSize(n) {
+      if (n > 1048576) return (n / 1048576).toFixed(1) + " MB";
+      if (n > 1024) return Math.round(n / 1024) + " KB";
+      return n + " B";
+    }
+    function card(g) {
+      var wrap = document.createElement("div");
+      wrap.className = "jd-game";
+      wrap.setAttribute("role", "button");
+      wrap.tabIndex = 0;
+      var star = document.createElement("button");
+      star.type = "button";
+      star.className = "jd-star" + (g.fav ? " on" : "");
+      star.textContent = "⭐";
+      star.title = g.fav ? "A favourite!" : "Make it a favourite";
+      star.addEventListener("click", function (e) {
+        e.stopPropagation();
+        g.fav = !g.fav;
+        putGame(g).then(renderAll);
+      });
+      var del = document.createElement("button");
+      del.type = "button";
+      del.className = "jd-del";
+      del.textContent = "✕";
+      del.title = "Take it out of the drawer";
+      del.addEventListener("click", function (e) {
+        e.stopPropagation();
+        if (confirm("Take “" + g.name + "” out of the drawer?")) {
+          deleteGame(g.id).then(renderAll);
+        }
+      });
+      var main = document.createElement("div");
+      main.innerHTML =
+        '<span class="icon">' + (SYSICONS[g.sys] || "🎮") + "</span><br>" +
+        '<span class="name"></span><br>' +
+        '<span class="sub">' + (SYSNAMES[g.sys] || g.sys) + " · " + niceSize(g.size) + "</span>";
+      main.querySelector(".name").textContent = g.name;
+      wrap.appendChild(del);
+      wrap.appendChild(star);
+      wrap.appendChild(main);
+      wrap.addEventListener("click", function () { playGame(g); });
+      wrap.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); playGame(g); }
+      });
+      return wrap;
+    }
+    function renderAll() {
+      return allGames().then(function (list) {
+        games = list;
+        var q = searchEl.value.trim().toLowerCase();
+        var shown = list.filter(function (g) {
+          return !q || g.name.toLowerCase().indexOf(q) >= 0;
+        });
+        shown.sort(function (a, b) {
+          if (!!b.fav !== !!a.fav) return b.fav ? 1 : -1;
+          return (a.name || "").localeCompare(b.name || "");
+        });
+        grid.innerHTML = "";
+        shown.forEach(function (g) { grid.appendChild(card(g)); });
+        emptyNote.hidden = list.length > 0;
+        if (list.length && !shown.length) {
+          grid.innerHTML = '<p class="jd-note">No game in the drawer matches that search.</p>';
+        }
+        // recently played: the 4 most recent, favourites or not
+        var recent = list.filter(function (g) { return g.lastPlayedAt; })
+          .sort(function (a, b) { return b.lastPlayedAt < a.lastPlayedAt ? -1 : 1; })
+          .slice(0, 4);
+        recentEl.innerHTML = "";
+        recent.forEach(function (g) { recentEl.appendChild(card(g)); });
+        recentH.hidden = recent.length === 0;
+        recentEl.hidden = recent.length === 0;
+        // resume panel: the single most recent game
+        resumeGame = recent[0] || null;
+        resumeCard.hidden = !resumeGame;
+        if (resumeGame) {
+          resumeText.textContent = "You were playing “" + resumeGame.name + "” (" +
+            (SYSNAMES[resumeGame.sys] || resumeGame.sys) + ").";
+        }
+      });
+    }
+    resumeBtn.addEventListener("click", function (e) {
+      e.preventDefault();
+      if (resumeGame) playGame(resumeGame);
+    });
+    searchEl.addEventListener("input", renderAll);
+    document.getElementById("jd-random").addEventListener("click", function () {
+      if (!games.length) {
+        alert("The drawer is empty — add a game file first!");
+        return;
+      }
+      playGame(games[Math.floor(Math.random() * games.length)]);
+    });
+
+    /* ---------------- adding games ---------------- */
+    var pendingZip = null;
+    var zipBox = document.getElementById("jd-zip");
+    function addFile(file, sys) {
+      var name = file.name.replace(/\.[^.]+$/, "");
+      var g = {
+        id: newId(), name: name, sys: sys, size: file.size,
+        addedAt: new Date().toISOString(), lastPlayedAt: null,
+        fav: false, blob: file
+      };
+      return putGame(g).then(function () {
+        renderAll();
+        return g;
+      });
+    }
+    document.querySelectorAll("[data-zipsys]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        if (!pendingZip) return;
+        var f = pendingZip;
+        pendingZip = null;
+        zipBox.hidden = true;
+        addFile(f, btn.getAttribute("data-zipsys")).then(function (g) { playGame(g); });
+      });
+    });
+    document.getElementById("jd-file").addEventListener("change", function () {
+      var f = this.files && this.files[0];
+      this.value = "";
+      if (!f) return;
+      var m = /\.([a-z0-9]+)$/i.exec(f.name);
+      var ext = m ? m[1].toLowerCase() : "";
+      if (ext === "zip") {
+        pendingZip = f;
+        zipBox.hidden = false;
+        zipBox.scrollIntoView({ behavior: "smooth", block: "center" });
+        return;
+      }
+      if (EXT2SYS[ext]) {
+        addFile(f, EXT2SYS[ext]).then(function (g) { playGame(g); });
+      } else {
+        alert("Sorry, that kind of file can't play here. " +
+              "Try a .nes, .smc, .sfc, .gb, .gbc, .md, .gen, .bin, .swf or .zip file.");
+      }
+    });
+
+    renderAll();
+  })();
+</script>
+<script src="../../assets/skin.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,233 @@
+// Out of the Box — the games registry (Stage 4).
+// One record per game: which world it lives in, where its file is, the
+// About and How to Play text for its game page, and whether it reports
+// a household high score. The Game Room (play.html), the world pages
+// (world.html), the game pages (game.html) and the Hall of Fame
+// (hall-of-fame.html) all read this one file — add a game here and it
+// shows up everywhere.
+(function () {
+  "use strict";
+
+  var WORLDS = [
+    { id: "player-one", name: "Player One", icon: "🏃",
+      tagline: "Fast games with scores. How high can you go?",
+      color: "#ef5350" },
+    { id: "grab-bag", name: "Grab Bag", icon: "🎒",
+      tagline: "Toys, quests and squishy things to play with.",
+      color: "#f59e1b" },
+    { id: "brain-benders", name: "Brain Benders", icon: "🧠",
+      tagline: "Puzzles and thinking games. Take your time.",
+      color: "#3f8fd2" },
+    { id: "rewind-arcade", name: "Rewind Arcade", icon: "🕹️",
+      tagline: "Cabinet classics from a long time ago.",
+      color: "#7e57c2" }
+  ];
+
+  var GAMES = [
+    /* ---------------- Player One ---------------- */
+    { id: "2048", world: "player-one", name: "2048", icon: "🔠",
+      sub: "The number puzzle", url: "games/2048/index.html", scores: true,
+      about: "A sliding number puzzle. Tiles with the same number bump into each other and double: 2 and 2 make 4, 4 and 4 make 8, all the way up to the giant 2048 tile.",
+      howto: ["Swipe (or use the arrow keys) to slide every tile one way.",
+              "When two tiles with the same number touch, they join into one bigger tile.",
+              "Every move drops a new tile on the board, so don't let it fill up!",
+              "The game ends when no moves are left — your score goes on the household table."] },
+    { id: "blockrain", world: "player-one", name: "Blockrain", icon: "🧱",
+      sub: "The falling-blocks game", url: "games/blockrain/index.html", scores: true,
+      about: "Blocks fall from the top of the screen, one shape at a time. Fit them together to make whole lines, and the lines vanish. The longer you last, the faster they fall!",
+      howto: ["Tap ▶ to start, and the arrow buttons to move and turn each shape.",
+              "Fill a whole row with no gaps and it disappears — that's points!",
+              "Don't let the pile reach the top of the screen.",
+              "When the game ends, your score goes on the household table."] },
+    { id: "hexgl", world: "player-one", name: "HexGL", icon: "🏎️",
+      sub: "Race a ship around the track", url: "games/hexgl/index.html", scores: false,
+      about: "A super-fast racing game from the future. You pilot a hovering ship around a twisting track — just don't scrape the walls too much!",
+      howto: ["On a computer, steer with the arrow keys or A and D.",
+              "On a tablet it is a sit-and-watch ride: tap Start and enjoy the speed.",
+              "Cross the finish line to see your race time."] },
+    { id: "piano-tiles", world: "player-one", name: "Piano Tiles", icon: "🎹",
+      sub: "Tap the falling tiles, play the song", url: "games/piano-tiles/index.html", scores: false,
+      about: "Tiles rain down the screen in time with a real song. Tap each black tile as it falls and you are playing the piano — every right tap plays the next note.",
+      howto: ["Pick a song first, then tap the green tile to start.",
+              "Tap each black tile before it slides off the bottom.",
+              "Miss one and the song stops — no worries, just try again!",
+              "Finish the song to hear the whole tune played by you."] },
+    { id: "cat-tiles", world: "player-one", name: "Cat Tiles", icon: "🐱",
+      sub: "The cat hops the tiles — piano or meows!", url: "games/cat-tiles/index.html", scores: false,
+      about: "A friendly cat hops from tile to tile, and every hop plays the next note of the song. Switch the sound and the cat meows the whole tune instead!",
+      howto: ["Pick a song and press play.",
+              "Tap the next tile to make the cat hop and play the next note.",
+              "Use the sound switch to swap between piano notes and meows.",
+              "There is no way to lose — hop at your own speed."] },
+    { id: "implode", world: "player-one", name: "Implode", icon: "💥",
+      sub: "Clear the board of coloured blocks", url: "games/implode/index.html", scores: false,
+      about: "A tower of coloured blocks is waiting to be demolished. Tap a group of matching blocks to pop them away, and everything above tumbles down.",
+      howto: ["Tap a group of two or more blocks of the same colour to pop them.",
+              "Bigger groups pop for a bigger crash!",
+              "Blocks fall down to fill the gaps, making new groups.",
+              "Clear the whole board to win the round."] },
+    { id: "fraction-bounce", world: "player-one", name: "Fraction Bounce", icon: "🍕",
+      sub: "Bounce the ball to the right fraction", url: "games/fraction-bounce/index.html", scores: false,
+      about: "A bouncing ball and a row of fractions. Aim the ball so it lands on the fraction that matches the picture — half a pizza, a third of a pie, and trickier ones as you go.",
+      howto: ["Look at the picture: how much of the shape is coloured in?",
+              "Move the paddle to bounce the ball toward that fraction.",
+              "Land on the right fraction to score the round.",
+              "Wrong shelf? The ball just bounces back — try again!"] },
+    { id: "tank-op", world: "player-one", name: "Tank Op", icon: "🎯",
+      sub: "Shoot the right maths answer", url: "games/tank-op/index.html", scores: false,
+      about: "Your tank guards the base, and the only thing that stops the rolling balls is maths. Read the question, aim at the ball carrying the right answer, and fire!",
+      howto: ["Read the maths question at the top.",
+              "Move your tank under the ball with the right answer.",
+              "Fire! A right answer pops the ball.",
+              "Don't let a ball roll past you."] },
+    { id: "pinball", world: "player-one", name: "Pinball", icon: "🎪",
+      sub: "Our very own pinball table", url: "games/pinball/index.html", scores: true,
+      about: "A real pinball table built just for this box: bumpers that bounce, stars that light up, and two flippers to keep the shiny ball alive. Every bumper bonk is points!",
+      howto: ["Hold and let go of the big LAUNCH button to fire the ball.",
+              "Tap the left or right side of the table (or the arrow keys) to flip.",
+              "Bonk the round bumpers and light all three stars for big points.",
+              "You get 3 balls. When the last one drains, your score joins the household table."] },
+
+    /* ---------------- Grab Bag ---------------- */
+    { id: "dumplings", world: "grab-bag", name: "Dumplings", icon: "🥟",
+      sub: "Squish them. They squeak.", url: "games/dumplings/index.html", scores: false,
+      about: "A steamer basket full of squishy dumpling friends, each with its own silly face. Slice the paper band, lift the lid, then squish away — every dumpling squeaks.",
+      howto: ["Pick a steamer basket.",
+              "Slide across the band to slice it open (or tap it three times).",
+              "Tap and drag the dumpling to squish it flat — it bounces back!",
+              "Open all four dumplings in the basket, then pick another basket."] },
+    { id: "food-chain", world: "grab-bag", name: "Food Chain", icon: "🐞",
+      sub: "Who eats who? Build a food chain", url: "games/food-chain/index.html", scores: false,
+      about: "The grass feeds the grasshopper, the grasshopper feeds the frog… but who feeds on the frog? Sort the cards into the right order and learn who eats who.",
+      howto: ["Look at the living things on the cards.",
+              "Put them in order: who gets eaten first, and who does the eating?",
+              "Press check to see if your chain is right.",
+              "Wrong order? Shuffle the cards and have another go."] },
+    { id: "maze", world: "grab-bag", name: "Maze", icon: "🌀",
+      sub: "Guide the ball through the maze", url: "games/maze/index.html", scores: false,
+      about: "A ball, a twisty maze, and one way out. Roll the ball through the passages without bonking into the dead ends.",
+      howto: ["Drag (or tilt, or use the arrow keys) to roll the ball.",
+              "Follow the open passages — walls stop you.",
+              "Reach the finish flag to complete the maze.",
+              "Stuck? Back up and try a different turning."] },
+    { id: "stickman", world: "grab-bag", name: "Stickman", icon: "🏃",
+      sub: "Draw a stickman and make it move", url: "games/stickman/index.html", scores: false,
+      about: "Draw your very own stick person, then press play and watch it come alive — walking, waving and dancing exactly the way you drew it.",
+      howto: ["Draw a stick person on the canvas: head, body, arms, legs.",
+              "Press the play button to bring it to life.",
+              "Try different poses and watch how it moves.",
+              "Clear the page and draw a new friend any time."] },
+    { id: "physics", world: "grab-bag", name: "Physics", icon: "🧲",
+      sub: "Build it, drop it, watch it fall", url: "games/physics/index.html", scores: false,
+      about: "A building yard with balls, planks, boxes and ramps, and one magic ingredient: gravity. Stack a tower as tall as you can… then knock it down.",
+      howto: ["Pick a shape and tap to drop it into the yard.",
+              "Drag pieces around to build towers and ramps.",
+              "Everything falls, rolls and topples like the real thing.",
+              "There is no score — building and smashing is the game."] },
+    { id: "xmas-lights", world: "grab-bag", name: "Christmas Lights", icon: "🎄",
+      sub: "Paint with blinking lights", url: "games/xmas-lights/index.html", scores: false,
+      about: "A dark screen, a string of coloured bulbs, and your finger. Paint glowing pictures with light bulbs that twinkle and blink.",
+      howto: ["Tap or drag to place coloured light bulbs.",
+              "Pick a different colour from the palette any time.",
+              "Watch your picture twinkle!",
+              "Shake or clear to start a fresh picture."] },
+    { id: "dress-up", world: "grab-bag", name: "Dress-up", icon: "👗",
+      sub: "Pick a friend, dress them up!", url: "games/dress-up/index.html", scores: false,
+      about: "Three friends are waiting for a whole new look. Pick one, then dig through the wardrobe: tops, dresses, skirts, shoes and hats — and every single thing can be any colour you like.",
+      howto: ["Pick a friend to dress.",
+              "Tap a wardrobe tab, then tap a piece of clothing to put it on.",
+              "Tap the colour dots to change the colour of what they're wearing.",
+              "Tap 📦 Save to My Stuff to keep the finished outfit on your shelf!"] },
+
+    /* ---------------- Brain Benders ---------------- */
+    { id: "chess", world: "brain-benders", name: "Chess", icon: "♟️",
+      sub: "Chess against the computer", url: "games/chess/index.html", scores: false,
+      about: "The oldest thinking game in the box. Your army of pieces faces the computer's — protect your king, plan ahead, and try to trap theirs.",
+      howto: ["Tap one of your pieces to see where it can go.",
+              "Tap a glowing square to move there.",
+              "Capture the other side's pieces by landing on them.",
+              "Trap the king so he can't escape — that's checkmate!"] },
+    { id: "tangram", world: "brain-benders", name: "Tangram", icon: "🔶",
+      sub: "Fit the shapes into the picture", url: "games/tangram/index.html", scores: false,
+      about: "Seven flat shapes — triangles, a square and a slanted one — that can become a cat, a boat, a house, almost anything. Fit all seven into the shadow picture.",
+      howto: ["Drag each shape into the shadow picture.",
+              "Tap a shape to turn it around.",
+              "Every shape must be used, and none can stick out.",
+              "Finish the picture to pick the next one."] },
+    { id: "memorize", world: "brain-benders", name: "Memorize", icon: "🃏",
+      sub: "Match the cards, remember where they hide", url: "games/memorize/index.html", scores: false,
+      about: "A grid of face-down cards, and every picture has a twin hiding somewhere. Flip two at a time and use your memory to find all the pairs.",
+      howto: ["Tap a card to flip it over.",
+              "Tap a second card — if they match, they stay face-up!",
+              "If they don't match, remember where they were for next time.",
+              "Find every pair to finish the board."] },
+    { id: "last-one-loses", world: "brain-benders", name: "Last One Loses", icon: "🪙",
+      sub: "Take-away counters — don't take the last one!", url: "games/last-one-loses/index.html", scores: false,
+      about: "A row of counters and a sneaky rule: whoever takes the LAST counter loses! Take one, two or three at a time and trick the other player into grabbing the last one.",
+      howto: ["On your turn, take 1, 2 or 3 counters.",
+              "Then the other player takes some.",
+              "Count ahead: you want the other player stuck with the final counter.",
+              "Take the last one yourself and you lose — plan backwards!"] },
+    { id: "game-of-life", world: "brain-benders", name: "Game of Life", icon: "🌱",
+      sub: "Draw cells and watch them grow", url: "games/game-of-life/index.html", scores: false,
+      about: "Not really a game — a tiny universe. Draw dots on the grid, press play, and the dots live, die and multiply by three simple rules, making patterns nobody drew.",
+      howto: ["Tap squares on the grid to plant living cells.",
+              "Press play and watch: cells with 2 or 3 neighbours live on.",
+              "Lonely cells fade away; crowded cells too — but 3 neighbours make a new cell!",
+              "Try a row of three and watch it blink forever."] },
+    { id: "gears", world: "brain-benders", name: "Gears", icon: "⚙️",
+      sub: "Build gear trains that mesh", url: "games/gears/index.html", scores: false,
+      about: "Cogs of all sizes that love to spin. Snap gears together so their teeth mesh, turn the first one, and watch the whole machine come alive.",
+      howto: ["Drag gears onto the board.",
+              "Place them so the teeth touch — meshed gears turn together.",
+              "Big gears turn slowly, little gears whiz round!",
+              "Turn the handle and watch your machine spin."] },
+    { id: "color-my-world", world: "brain-benders", name: "Color My World", icon: "🌍",
+      sub: "Colour and find countries on the map", url: "games/color-my-world/index.html", scores: false,
+      about: "A world map with the countries waiting for colour. Find the country the game asks for, tap it, and paint the whole world while you learn where everything is.",
+      howto: ["Read which country to find.",
+              "Tap it on the map to colour it in.",
+              "Not sure where it is? Look at the shape and the neighbours.",
+              "Colour them all to finish the map."] },
+
+    /* ---------------- Rewind Arcade ---------------- */
+    { id: "retro", world: "rewind-arcade", name: "Retro Games", icon: "🕹️",
+      sub: "Old games: NES, SNES, Game Boy, Genesis, Flash", url: "games/retro/index.html", scores: false,
+      about: "A whole shelf of games from a long time ago, all given away free by the people who made them: Nintendo, Super Nintendo, Game Boy, Genesis and Flash games, running on emulators right here in the box.",
+      howto: ["Pick a system shelf, then tap a game.",
+              "The game starts in the player at the top of the page.",
+              "On-screen buttons appear for touch; a keyboard works too.",
+              "Tap ✖ Pick another game to go back to the shelf."] },
+    { id: "junkdrawer", world: "rewind-arcade", name: "The Junkdrawer", icon: "🗄️",
+      sub: "Games from your own USB stick", url: "games/junkdrawer/index.html", scores: false,
+      about: "Every drawer has a junk drawer — this is ours. Game files from the family's USB stick live here: load them once, and they stay in the drawer, ready to search, favourite and jump back into.",
+      howto: ["Tap “Add a game file” and pick a game from this device or a USB stick.",
+              "The game joins the drawer and stays there, even after you close the box.",
+              "Search by name, tap ★ to favourite, or hit 🎲 for a surprise game.",
+              "Your last game waits in the Resume panel — one tap and you're back in."] }
+  ];
+
+  function byWorld(worldId) {
+    return GAMES.filter(function (g) { return g.world === worldId; });
+  }
+  function byId(id) {
+    for (var i = 0; i < GAMES.length; i++) {
+      if (GAMES[i].id === id) return GAMES[i];
+    }
+    return null;
+  }
+  function worldById(id) {
+    for (var i = 0; i < WORLDS.length; i++) {
+      if (WORLDS[i].id === id) return WORLDS[i];
+    }
+    return null;
+  }
+
+  window.BoxGames = {
+    worlds: WORLDS,
+    games: GAMES,
+    byWorld: byWorld,
+    byId: byId,
+    worldById: worldById
+  };
+})();

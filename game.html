@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Game — Out of the Box</title>
+<link rel="stylesheet" href="assets/shell.css">
+<link rel="stylesheet" href="assets/skin.css">
+<link rel="stylesheet" href="assets/play.css">
+<link rel="stylesheet" href="assets/mystuff.css">
+</head>
+<body>
+
+<main class="skin-wrap">
+  <a class="back-link" id="back-link" href="play.html">⬅ The Game Room</a>
+  <h1 id="game-title">🎮 Game</h1>
+  <p class="lede" id="game-sub"></p>
+
+  <div class="game-stage">
+    <iframe id="game-frame" title="Game" allow="autoplay; gamepad; fullscreen" allowfullscreen></iframe>
+  </div>
+  <div class="game-stage-bar">
+    <a class="open-big" id="open-big" href="#">↗ Open the game big</a>
+    <button type="button" id="reload-game">↻ Start the game over</button>
+  </div>
+
+  <div id="score-save" hidden>
+    <h2>🎉 Game over!</h2>
+    <p id="score-save-text">You scored 0 points.</p>
+    <div class="row">
+      <input id="score-label" type="text" maxlength="24" placeholder="Who scored that? Type a name">
+      <button type="button" id="score-save-btn">Save my score ✓</button>
+      <button type="button" id="score-skip-btn" style="background:#fff;color:var(--ink)">No thanks</button>
+    </div>
+  </div>
+
+  <section class="card" id="score-card" hidden>
+    <h2>🏆 Household high scores</h2>
+    <div id="score-table-wrap"></div>
+  </section>
+
+  <section class="card">
+    <h2>About this game</h2>
+    <p id="game-about"></p>
+  </section>
+
+  <section class="card">
+    <h2>How to Play</h2>
+    <ol id="game-howto"></ol>
+  </section>
+
+  <h2>Try These</h2>
+  <div class="tiles" id="try-tiles"></div>
+</main>
+
+<script src="assets/games-data.js"></script>
+<script src="assets/mystuff.js"></script>
+<script>
+  // A page per game, in KidNet's pattern: the game centred on the
+  // page, an About, a How to Play, a Try These row of sibling games,
+  // and — for games that report one — the household high-score table.
+  // Games report a finished score by postMessage from inside their
+  // frame: { type: "ootb-score", game: "<id>", score: <number> }.
+  // The message only counts when it comes from exactly this frame.
+  (function () {
+    var id = new URLSearchParams(location.search).get("game") || "2048";
+    var game = BoxGames.byId(id) || BoxGames.games[0];
+    var world = BoxGames.worldById(game.world);
+    document.title = game.name + " — Out of the Box";
+    document.getElementById("game-title").textContent = game.icon + " " + game.name;
+    document.getElementById("game-sub").textContent = game.sub;
+    document.getElementById("game-about").textContent = game.about;
+    var back = document.getElementById("back-link");
+    back.href = "world.html?world=" + game.world;
+    back.textContent = "⬅ " + world.name;
+
+    var howto = document.getElementById("game-howto");
+    game.howto.forEach(function (line) {
+      var li = document.createElement("li");
+      li.textContent = line;
+      howto.appendChild(li);
+    });
+
+    var frame = document.getElementById("game-frame");
+    frame.src = game.url;
+    document.getElementById("open-big").href = game.url;
+    document.getElementById("reload-game").addEventListener("click", function () {
+      frame.src = game.url;
+    });
+
+    // Try These: the other games in the same world.
+    var wrap = document.getElementById("try-tiles");
+    BoxGames.byWorld(game.world).forEach(function (g) {
+      if (g.id === game.id) return;
+      var a = document.createElement("a");
+      a.className = "tile t-play";
+      a.href = "game.html?game=" + g.id;
+      a.innerHTML =
+        '<span class="icon">' + g.icon + "</span>" +
+        '<span class="name">' + g.name + "</span>" +
+        '<span class="sub">' + g.sub + "</span>";
+      wrap.appendChild(a);
+    });
+
+    if (!game.scores || !window.MyStuff) return;
+
+    var scoreCard = document.getElementById("score-card");
+    var tableWrap = document.getElementById("score-table-wrap");
+    scoreCard.hidden = false;
+
+    function niceDate(iso) {
+      try {
+        return new Date(iso).toLocaleDateString(undefined,
+          { month: "short", day: "numeric" });
+      } catch (e) { return ""; }
+    }
+    function renderScores() {
+      return MyStuff.scoresFor(game.id).then(function (list) {
+        if (!list.length) {
+          tableWrap.innerHTML =
+            '<p class="score-empty">No scores yet — be the first name on the table!</p>';
+          return;
+        }
+        var html = '<table class="score-table"><tr><th>#</th><th>Who</th>' +
+          '<th style="text-align:right">Score</th><th></th></tr>';
+        list.forEach(function (s, i) {
+          html += "<tr><td class=\"rank\">" + (i + 1) + "</td><td>" +
+            escapeHtml(s.label) + '</td><td class="points">' +
+            Number(s.score).toLocaleString() +
+            '</td><td class="when">' + niceDate(s.date) + "</td></tr>";
+        });
+        tableWrap.innerHTML = html + "</table>";
+      });
+    }
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, function (c) {
+        return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+      });
+    }
+    renderScores();
+
+    // The score-save card: shown when the game inside the frame
+    // reports a finished score.
+    var saveCard = document.getElementById("score-save");
+    var saveText = document.getElementById("score-save-text");
+    var labelInput = document.getElementById("score-label");
+    var pendingScore = null;
+
+    window.addEventListener("message", function (e) {
+      if (e.source !== frame.contentWindow) return;
+      if (e.origin && e.origin !== "null" && e.origin !== location.origin) return;
+      var d = e.data;
+      if (!d || d.type !== "ootb-score" || d.game !== game.id) return;
+      pendingScore = Number(d.score) || 0;
+      saveText.textContent = "You scored " +
+        pendingScore.toLocaleString() + " points at " + game.name + "!";
+      saveCard.hidden = false;
+      saveCard.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+
+    document.getElementById("score-save-btn").addEventListener("click", function () {
+      if (pendingScore == null) return;
+      var label = labelInput.value.trim();
+      MyStuff.recordScore(game.id, pendingScore, label).then(function () {
+        pendingScore = null;
+        saveCard.hidden = true;
+        labelInput.value = "";
+        renderScores();
+      });
+    });
+    document.getElementById("score-skip-btn").addEventListener("click", function () {
+      pendingScore = null;
+      saveCard.hidden = true;
+    });
+  })();
+</script>
+<script src="assets/skin.js" defer></script>
+</body>
+</html>

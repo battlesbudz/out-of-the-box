@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dress-up — Out of the Box</title>
+<link rel="stylesheet" href="../../assets/mystuff.css">
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Baloo 2", ui-rounded, system-ui, sans-serif;
+    background: #fdf1d7;
+    color: #2b2118;
+    text-align: center;
+  }
+  #wrap { max-width: 430px; margin: 0 auto; padding: 8px 10px 90px; }
+  h1 { font-size: 29px; margin: 4px 0 2px; color: #5b4632; }
+  .hint { font-size: 16px; color: #5b4632; margin: 2px 0 8px; }
+  #chars { display: flex; gap: 10px; justify-content: center; margin: 6px 0 10px; }
+  .char-btn {
+    border: 4px solid #1e3f8f;
+    border-radius: 18px;
+    background: #fff;
+    padding: 6px 8px 2px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .char-btn.on { background: #fff3b0; }
+  .char-btn svg { width: 62px; height: 62px; display: block; }
+  .char-btn .cname { font-size: 15px; font-weight: 800; }
+  #stage-box {
+    background: #d6eafc;
+    border: 4px solid #1e3f8f;
+    border-radius: 22px;
+    padding: 8px 0 0;
+  }
+  #stage { width: 100%; max-width: 300px; height: auto; display: block; margin: 0 auto; }
+  #tabs { display: flex; gap: 7px; flex-wrap: wrap; justify-content: center; margin: 14px 0 8px; }
+  .tab {
+    font-family: inherit;
+    font-size: 17px;
+    font-weight: 800;
+    padding: 9px 14px;
+    border-radius: 999px;
+    border: 3px solid #1e3f8f;
+    background: #fff;
+    color: #1e3f8f;
+    cursor: pointer;
+  }
+  .tab.on { background: #ef5350; color: #fff; }
+  #items {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(82px, 1fr));
+    gap: 9px;
+  }
+  .item-btn {
+    border: 3px solid #1e3f8f;
+    border-radius: 16px;
+    background: #fff;
+    padding: 5px 3px 4px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .item-btn.on { background: #fff3b0; border-width: 4px; }
+  .item-btn svg { width: 100%; height: 64px; display: block; }
+  .item-btn .iname { font-size: 13.5px; font-weight: 700; line-height: 1.15; display: block; }
+  #colors { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin: 12px 0 4px; }
+  .swatch {
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    border: 3px solid #1e3f8f;
+    cursor: pointer;
+    padding: 0;
+  }
+  .swatch.on { outline: 4px solid #ffc93c; }
+  #color-note { font-size: 15px; color: #5b4632; min-height: 20px; margin: 2px 0 0; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <h1>👗 Dress-up</h1>
+  <p class="hint">Pick a friend, then dress them up!</p>
+  <div id="chars"></div>
+  <div id="stage-box"><svg id="stage" viewBox="0 0 300 460" role="img" aria-label="Your dressed-up friend"></svg></div>
+  <div id="tabs"></div>
+  <div id="items"></div>
+  <div id="colors"></div>
+  <p id="color-note"></p>
+</div>
+
+<script src="../../assets/mystuff.js"></script>
+<script>
+  // Dress-up — an original layered-vector dress-up game for Out of the
+  // Box (Stage 4). Every character and every piece of clothing is our
+  // own SVG art in the box's style (open-source dress-up bases were
+  // evaluated first; none had a deep kid wardrobe — see CREDITS.txt).
+  // Finished outfits save to My Stuff through the shared shelf store.
+  (function () {
+    "use strict";
+
+    /* ---------------- helpers ---------------- */
+    function shade(hex, f) {
+      var n = parseInt(hex.slice(1), 16);
+      var r = Math.min(255, Math.max(0, Math.round(((n >> 16) & 255) * f)));
+      var g = Math.min(255, Math.max(0, Math.round(((n >> 8) & 255) * f)));
+      var b = Math.min(255, Math.max(0, Math.round((n & 255) * f)));
+      return "#" + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
+    }
+    function star(cx, cy, r, fill) {
+      var pts = [];
+      for (var i = 0; i < 10; i++) {
+        var rad = i % 2 === 0 ? r : r * 0.45;
+        var a = (i / 10) * Math.PI * 2 - Math.PI / 2;
+        pts.push((cx + Math.cos(a) * rad).toFixed(1) + "," + (cy + Math.sin(a) * rad).toFixed(1));
+      }
+      return '<polygon points="' + pts.join(" ") + '" fill="' + fill + '"/>';
+    }
+    function heart(cx, cy, s, fill) {
+      return '<path d="M' + cx + ',' + (cy + s * 0.9) +
+        ' C' + (cx - s * 1.5) + ',' + (cy - s * 0.1) + ' ' + (cx - s * 0.7) + ',' + (cy - s * 1.2) +
+        ' ' + cx + ',' + (cy - s * 0.35) +
+        ' C' + (cx + s * 0.7) + ',' + (cy - s * 1.2) + ' ' + (cx + s * 1.5) + ',' + (cy - s * 0.1) +
+        ' ' + cx + ',' + (cy + s * 0.9) + ' Z" fill="' + fill + '"/>';
+    }
+
+    /* ---------------- the friends ---------------- */
+    var CHARS = [
+      { id: "ruby", name: "Ruby", skin: "#f2c79b", hair: "#7a4a21", style: "long" },
+      { id: "sky", name: "Sky", skin: "#8d5a3b", hair: "#26221f", style: "puffs" },
+      { id: "sunny", name: "Sunny", skin: "#ffe0bd", hair: "#e8b93e", style: "bob" }
+    ];
+
+    function hairBack(c) {
+      if (c.style === "long") {
+        return '<path d="M102,86 Q92,250 116,276 L136,276 Q124,190 122,104 Z" fill="' + c.hair + '"/>' +
+               '<path d="M198,86 Q208,250 184,276 L164,276 Q176,190 178,104 Z" fill="' + c.hair + '"/>';
+      }
+      if (c.style === "bob") {
+        return '<path d="M106,88 Q100,150 120,164 L132,164 Q122,120 124,92 Z" fill="' + c.hair + '"/>' +
+               '<path d="M194,88 Q200,150 180,164 L168,164 Q178,120 176,92 Z" fill="' + c.hair + '"/>';
+      }
+      return "";
+    }
+    function hairFront(c) {
+      if (c.style === "long") {
+        return '<path d="M110,84 Q112,40 150,38 Q188,40 190,84 Q172,56 150,58 Q128,56 110,84 Z" fill="' + c.hair + '"/>' +
+               '<path d="M112,80 Q116,170 126,196 L138,192 Q128,130 128,84 Z" fill="' + c.hair + '"/>' +
+               '<path d="M188,80 Q184,170 174,196 L162,192 Q172,130 172,84 Z" fill="' + c.hair + '"/>';
+      }
+      if (c.style === "puffs") {
+        return '<circle cx="114" cy="56" r="17" fill="' + c.hair + '"/>' +
+               '<circle cx="150" cy="42" r="19" fill="' + c.hair + '"/>' +
+               '<circle cx="186" cy="56" r="17" fill="' + c.hair + '"/>' +
+               '<circle cx="122" cy="66" r="12" fill="' + c.hair + '"/>' +
+               '<circle cx="178" cy="66" r="12" fill="' + c.hair + '"/>';
+      }
+      // bob
+      return '<path d="M108,86 Q104,38 150,36 Q196,38 192,86 Q186,58 150,56 Q114,58 108,86 Z" fill="' + c.hair + '"/>';
+    }
+    function bodyBase(c) {
+      return '<path d="M138,246 L133,402" stroke="' + c.skin + '" stroke-width="19" stroke-linecap="round"/>' +
+             '<path d="M162,246 L167,402" stroke="' + c.skin + '" stroke-width="19" stroke-linecap="round"/>' +
+             '<path d="M114,140 L100,230" stroke="' + c.skin + '" stroke-width="17" stroke-linecap="round"/>' +
+             '<path d="M186,140 L200,230" stroke="' + c.skin + '" stroke-width="17" stroke-linecap="round"/>' +
+             '<path d="M112,132 Q150,120 188,132 L180,220 Q150,230 120,220 Z" fill="' + c.skin + '"/>' +
+             '<rect x="139" y="106" width="22" height="24" rx="8" fill="' + c.skin + '"/>' +
+             '<circle cx="150" cy="80" r="37" fill="' + c.skin + '"/>';
+    }
+    function face() {
+      return '<ellipse cx="135" cy="82" rx="4.2" ry="6.5" fill="#2b2118"/>' +
+             '<ellipse cx="165" cy="82" rx="4.2" ry="6.5" fill="#2b2118"/>' +
+             '<circle cx="136.5" cy="79.5" r="1.5" fill="#fff"/>' +
+             '<circle cx="166.5" cy="79.5" r="1.5" fill="#fff"/>' +
+             '<ellipse cx="122" cy="96" rx="7" ry="4.5" fill="#f49ac1" opacity="0.6"/>' +
+             '<ellipse cx="178" cy="96" rx="7" ry="4.5" fill="#f49ac1" opacity="0.6"/>' +
+             '<path d="M140,100 Q150,109 160,100" stroke="#2b2118" stroke-width="3" fill="none" stroke-linecap="round"/>';
+    }
+
+    /* ---------------- the wardrobe ---------------- */
+    var TORSO = "M110,130 Q150,116 190,130 L182,220 Q150,232 118,220 Z";
+    var DRESS = "M110,130 Q150,116 190,130 L186,196 L205,322 Q150,340 95,322 L114,196 Z";
+    var SKIRT = "M116,230 L184,230 L200,320 Q150,334 100,320 Z";
+
+    function sleeves(kind, col) {
+      if (kind === "short") {
+        return '<path d="M113,138 L103,188" stroke="' + col + '" stroke-width="23" stroke-linecap="round"/>' +
+               '<path d="M187,138 L197,188" stroke="' + col + '" stroke-width="23" stroke-linecap="round"/>';
+      }
+      if (kind === "long") {
+        return '<path d="M113,138 L100,228" stroke="' + col + '" stroke-width="22" stroke-linecap="round"/>' +
+               '<path d="M187,138 L200,228" stroke="' + col + '" stroke-width="22" stroke-linecap="round"/>';
+      }
+      return "";
+    }
+
+    var WARDROBE = {
+      top: { label: "👕 Tops", crop: "96 108 108 150", items: [
+        { id: "tee", name: "T-shirt", def: "#ef5350", svg: function (c, c2) {
+          return sleeves("short", c) + '<path d="' + TORSO + '" fill="' + c + '"/>'; } },
+        { id: "longtop", name: "Long-sleeve top", def: "#3f8fd2", svg: function (c, c2) {
+          return sleeves("long", c) + '<path d="' + TORSO + '" fill="' + c + '"/>'; } },
+        { id: "stripes", name: "Stripey top", def: "#58b368", svg: function (c, c2) {
+          return sleeves("short", c) + '<path d="' + TORSO + '" fill="' + c + '"/>' +
+            '<path d="M117,158 L183,158 L182,170 L118,170 Z" fill="' + c2 + '"/>' +
+            '<path d="M119,186 L181,186 L180,198 L120,198 Z" fill="' + c2 + '"/>'; } },
+        { id: "hoodie", name: "Hoodie", def: "#7e57c2", svg: function (c, c2) {
+          return sleeves("long", c) + '<path d="' + TORSO + '" fill="' + c + '"/>' +
+            '<path d="M124,126 Q150,102 176,126 L170,144 Q150,130 130,144 Z" fill="' + c2 + '"/>' +
+            '<path d="M133,194 L167,194 L163,220 L137,220 Z" fill="' + c2 + '"/>'; } },
+        { id: "startop", name: "Star top", def: "#f59e1b", svg: function (c, c2) {
+          return sleeves("short", c) + '<path d="' + TORSO + '" fill="' + c + '"/>' +
+            star(150, 172, 17, c2); } },
+        { id: "frilly", name: "Frilly top", def: "#ec407a", svg: function (c, c2) {
+          var dots = "";
+          for (var x = 124; x <= 176; x += 13) {
+            dots += '<circle cx="' + x + '" cy="224" r="7.5" fill="' + c2 + '"/>';
+          }
+          return sleeves("short", c) + '<path d="' + TORSO + '" fill="' + c + '"/>' + dots; } },
+        { id: "hearttop", name: "Heart sweater", def: "#e57373", svg: function (c, c2) {
+          return sleeves("long", c) + '<path d="' + TORSO + '" fill="' + c + '"/>' +
+            heart(150, 168, 15, c2); } },
+        { id: "tank", name: "Tank top", def: "#ffc93c", svg: function (c, c2) {
+          return '<path d="M122,132 Q150,122 178,132 L172,218 Q150,228 128,218 Z" fill="' + c + '"/>'; } }
+      ]},
+      dress: { label: "👗 Dresses", crop: "88 108 124 240", items: [
+        { id: "party", name: "Party dress", def: "#ec407a", svg: function (c, c2) {
+          return sleeves("short", c) + '<path d="' + DRESS + '" fill="' + c + '"/>' +
+            '<path d="M112,198 L188,198 L190,213 L110,213 Z" fill="' + c2 + '"/>'; } },
+        { id: "polka", name: "Polka-dot dress", def: "#3f8fd2", svg: function (c, c2) {
+          var dots = "", pts = [[128, 240], [158, 226], [182, 252], [140, 276], [172, 292], [122, 300], [196, 210]];
+          pts.forEach(function (p) { dots += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="7" fill="' + c2 + '"/>'; });
+          return sleeves("short", c) + '<path d="' + DRESS + '" fill="' + c + '"/>' + dots; } },
+        { id: "rainbow", name: "Rainbow dress", def: "#ef5350", svg: function (c, c2) {
+          return sleeves("short", c) + '<path d="' + DRESS + '" fill="' + c + '"/>' +
+            '<path d="M104,262 Q150,276 196,262 L201,286 Q150,302 99,286 Z" fill="' + c2 + '"/>' +
+            '<path d="M99,292 Q150,308 201,292 L205,318 Q150,336 95,318 Z" fill="#ffc93c"/>'; } },
+        { id: "gown", name: "Long gown", def: "#7e57c2", svg: function (c, c2) {
+          return sleeves("long", c) +
+            '<path d="M110,130 Q150,116 190,130 L186,196 L212,392 Q150,406 88,392 L114,196 Z" fill="' + c + '"/>' +
+            star(150, 250, 13, c2) + star(128, 310, 10, c2) + star(174, 322, 10, c2); } },
+        { id: "apron", name: "Apron dress", def: "#58b368", svg: function (c, c2) {
+          return sleeves("short", c) + '<path d="' + DRESS + '" fill="' + c + '"/>' +
+            '<path d="M129,152 L171,152 L179,298 Q150,308 121,298 Z" fill="' + c2 + '"/>' +
+            heart(150, 190, 10, c); } },
+        { id: "stardress", name: "Star dress", def: "#37474f", svg: function (c, c2) {
+          return sleeves("short", c) + '<path d="' + DRESS + '" fill="' + c + '"/>' +
+            star(138, 244, 12, c2) + star(168, 282, 14, c2) + star(128, 300, 8, "#ffc93c"); } }
+      ]},
+      bottom: { label: "👖 Bottoms", crop: "92 216 116 220", items: [
+        { id: "skirt", name: "Skirt", def: "#f59e1b", svg: function (c, c2) {
+          return '<path d="' + SKIRT + '" fill="' + c + '"/>' +
+            '<path d="M116,230 L184,230 L186,244 L114,244 Z" fill="' + c2 + '"/>'; } },
+        { id: "longskirt", name: "Long skirt", def: "#3f8fd2", svg: function (c, c2) {
+          return '<path d="M116,230 L184,230 L197,380 Q150,392 103,380 Z" fill="' + c + '"/>' +
+            '<path d="M116,230 L184,230 L186,244 L114,244 Z" fill="' + c2 + '"/>'; } },
+        { id: "pants", name: "Pants", def: "#5b7fa6", svg: function (c, c2) {
+          return '<path d="M138,252 L134,396" stroke="' + c + '" stroke-width="25" stroke-linecap="round"/>' +
+                 '<path d="M162,252 L166,396" stroke="' + c + '" stroke-width="25" stroke-linecap="round"/>' +
+                 '<path d="M119,226 L181,226 L181,252 L119,252 Z" fill="' + c + '"/>'; } },
+        { id: "shorts", name: "Shorts", def: "#58b368", svg: function (c, c2) {
+          return '<path d="M138,252 L136,312" stroke="' + c + '" stroke-width="25" stroke-linecap="round"/>' +
+                 '<path d="M162,252 L164,312" stroke="' + c + '" stroke-width="25" stroke-linecap="round"/>' +
+                 '<path d="M119,226 L181,226 L181,252 L119,252 Z" fill="' + c + '"/>' +
+                 '<path d="M124,306 L148,306" stroke="' + c2 + '" stroke-width="7"/>' +
+                 '<path d="M152,306 L176,306" stroke="' + c2 + '" stroke-width="7"/>'; } },
+        { id: "leggings", name: "Dotty leggings", def: "#ec407a", svg: function (c, c2) {
+          return '<path d="M138,252 L134,396" stroke="' + c + '" stroke-width="23" stroke-linecap="round"/>' +
+                 '<path d="M162,252 L166,396" stroke="' + c + '" stroke-width="23" stroke-linecap="round"/>' +
+                 '<circle cx="136" cy="300" r="5.5" fill="' + c2 + '"/><circle cx="164" cy="332" r="5.5" fill="' + c2 + '"/>' +
+                 '<circle cx="135" cy="356" r="5.5" fill="' + c2 + '"/><circle cx="165" cy="272" r="5.5" fill="' + c2 + '"/>'; } },
+        { id: "tutu", name: "Tutu", def: "#f49ac1", svg: function (c, c2) {
+          return '<path d="M112,232 Q150,218 188,232 L206,286 Q150,306 94,286 Z" fill="' + c2 + '" opacity="0.75"/>' +
+                 '<path d="M114,228 Q150,214 186,228 L200,272 Q150,290 100,272 Z" fill="' + c + '" opacity="0.9"/>' +
+                 '<path d="M118,224 L182,224 L184,238 L116,238 Z" fill="' + c2 + '"/>'; } }
+      ]},
+      shoes: { label: "👟 Shoes", crop: "100 340 100 100", items: [
+        { id: "sneakers", name: "Sneakers", def: "#ef5350", svg: function (c, c2) {
+          return '<ellipse cx="128" cy="414" rx="22" ry="12" fill="' + c + '"/>' +
+                 '<ellipse cx="172" cy="414" rx="22" ry="12" fill="' + c + '"/>' +
+                 '<path d="M108,420 Q128,426 148,420" stroke="' + c2 + '" stroke-width="4" fill="none"/>' +
+                 '<path d="M152,420 Q172,426 192,420" stroke="' + c2 + '" stroke-width="4" fill="none"/>'; } },
+        { id: "boots", name: "Boots", def: "#8d5a3b", svg: function (c, c2) {
+          return '<path d="M113,352 L147,352 L149,424 L107,424 Q106,410 113,406 Z" fill="' + c + '"/>' +
+                 '<path d="M153,352 L187,352 Q194,410 193,424 L151,424 Z" fill="' + c + '"/>'; } },
+        { id: "sandals", name: "Sandals", def: "#f59e1b", svg: function (c, c2) {
+          return '<ellipse cx="128" cy="420" rx="21" ry="7" fill="' + c + '"/>' +
+                 '<ellipse cx="172" cy="420" rx="21" ry="7" fill="' + c + '"/>' +
+                 '<path d="M112,414 Q128,400 144,414" stroke="' + c + '" stroke-width="6" fill="none"/>' +
+                 '<path d="M156,414 Q172,400 188,414" stroke="' + c + '" stroke-width="6" fill="none"/>'; } },
+        { id: "flats", name: "Ballet flats", def: "#ec407a", svg: function (c, c2) {
+          return '<ellipse cx="128" cy="417" rx="20" ry="10" fill="' + c + '"/>' +
+                 '<ellipse cx="172" cy="417" rx="20" ry="10" fill="' + c + '"/>' +
+                 '<circle cx="128" cy="406" r="4.5" fill="' + c2 + '"/><circle cx="172" cy="406" r="4.5" fill="' + c2 + '"/>'; } },
+        { id: "rainboots", name: "Rain boots", def: "#ffc93c", svg: function (c, c2) {
+          return '<path d="M113,352 L147,352 L149,424 L107,424 Q106,410 113,406 Z" fill="' + c + '"/>' +
+                 '<path d="M153,352 L187,352 Q194,410 193,424 L151,424 Z" fill="' + c + '"/>' +
+                 '<path d="M113,352 L147,352 L147,366 L113,366 Z" fill="' + c2 + '"/>' +
+                 '<path d="M153,352 L187,352 L187,366 L153,366 Z" fill="' + c2 + '"/>'; } },
+        { id: "sparkle", name: "Sparkle shoes", def: "#7e57c2", svg: function (c, c2) {
+          return '<ellipse cx="128" cy="415" rx="21" ry="11" fill="' + c + '"/>' +
+                 '<ellipse cx="172" cy="415" rx="21" ry="11" fill="' + c + '"/>' +
+                 star(120, 410, 6, c2) + star(172, 408, 6, c2) + star(140, 418, 5, "#ffc93c"); } }
+      ]},
+      hat: { label: "🎩 Hats", crop: "66 8 168 104", items: [
+        { id: "none", name: "No hat", def: "#ffffff", svg: function () { return ""; } },
+        { id: "cap", name: "Cap", def: "#ef5350", svg: function (c, c2) {
+          return '<path d="M108,76 Q110,32 150,32 Q190,32 192,76 Q150,58 108,76 Z" fill="' + c + '"/>' +
+                 '<path d="M102,74 L198,74 L210,88 Q150,100 90,88 Z" fill="' + c2 + '"/>'; } },
+        { id: "sunhat", name: "Sun hat", def: "#ffc93c", svg: function (c, c2) {
+          return '<path d="M118,68 Q122,36 150,36 Q178,36 182,68 Z" fill="' + c + '"/>' +
+                 '<ellipse cx="150" cy="70" rx="70" ry="13" fill="' + c + '"/>' +
+                 '<path d="M118,62 Q150,54 182,62 L182,70 Q150,62 118,70 Z" fill="' + c2 + '"/>'; } },
+        { id: "bow", name: "Big bow", def: "#ec407a", svg: function (c, c2) {
+          return '<polygon points="176,44 148,26 150,60" fill="' + c + '"/>' +
+                 '<polygon points="176,44 204,26 202,60" fill="' + c + '"/>' +
+                 '<circle cx="176" cy="43" r="9" fill="' + c2 + '"/>'; } },
+        { id: "crown", name: "Crown", def: "#ffc93c", svg: function (c, c2) {
+          return '<polygon points="116,60 122,24 139,44 150,20 161,44 178,24 184,60" fill="' + c + '"/>' +
+                 '<rect x="116" y="56" width="68" height="10" rx="4" fill="' + c2 + '"/>'; } },
+        { id: "flower", name: "Flower", def: "#f49ac1", svg: function (c, c2) {
+          var petals = "";
+          [[112, 34], [96, 44], [100, 62], [118, 64], [126, 48]].forEach(function (p) {
+            petals += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="9" fill="' + c + '"/>';
+          });
+          return petals + '<circle cx="112" cy="49" r="6" fill="' + c2 + '"/>'; } },
+        { id: "beanie", name: "Beanie", def: "#3f8fd2", svg: function (c, c2) {
+          return '<circle cx="150" cy="28" r="10" fill="' + c2 + '"/>' +
+                 '<path d="M106,80 Q102,32 150,32 Q198,32 194,80 Q150,62 106,80 Z" fill="' + c + '"/>' +
+                 '<rect x="104" y="68" width="92" height="13" rx="6" fill="' + c2 + '"/>'; } }
+      ]}
+    };
+    var CATS = ["top", "dress", "bottom", "shoes", "hat"];
+    var PALETTE = ["#ef5350", "#f59e1b", "#ffc93c", "#58b368", "#3f8fd2",
+                   "#7e57c2", "#ec407a", "#f49ac1", "#8d5a3b", "#ffffff", "#37474f"];
+
+    /* ---------------- state ---------------- */
+    function firstItem(cat) {
+      var it = WARDROBE[cat].items[0];
+      return { item: it.id, color: it.def };
+    }
+    var state = {
+      char: "ruby",
+      cat: "top",
+      top: firstItem("top"),
+      dress: null,
+      bottom: firstItem("bottom"),
+      shoes: firstItem("shoes"),
+      hat: { item: "none", color: "#ffffff" }
+    };
+    function char() {
+      return CHARS.filter(function (c) { return c.id === state.char; })[0];
+    }
+    function itemOf(cat) {
+      var sel = state[cat];
+      if (!sel) return null;
+      var found = null;
+      WARDROBE[cat].items.forEach(function (it) { if (it.id === sel.item) found = it; });
+      return found;
+    }
+    function itemSVG(cat) {
+      var it = itemOf(cat);
+      if (!it || !state[cat]) return "";
+      var col = state[cat].color;
+      return it.svg(col, shade(col, 0.68));
+    }
+
+    /* ---------------- rendering ---------------- */
+    var stage = document.getElementById("stage");
+    function renderStage() {
+      var c = char();
+      var s = "";
+      s += '<ellipse cx="150" cy="440" rx="86" ry="13" fill="#b9d9a8"/>';
+      s += hairBack(c);
+      s += bodyBase(c);
+      if (state.dress) {
+        s += itemSVG("dress");
+      } else {
+        s += itemSVG("bottom");
+        s += itemSVG("top");
+      }
+      s += itemSVG("shoes");
+      s += face();
+      s += hairFront(c);
+      s += itemSVG("hat");
+      stage.innerHTML = s;
+    }
+    function headSVG(c) {
+      return '<svg viewBox="98 26 104 104">' + hairBack(c) +
+        '<circle cx="150" cy="80" r="37" fill="' + c.skin + '"/>' +
+        face() + hairFront(c) + "</svg>";
+    }
+
+    var charsEl = document.getElementById("chars");
+    function renderChars() {
+      charsEl.innerHTML = "";
+      CHARS.forEach(function (c) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "char-btn" + (state.char === c.id ? " on" : "");
+        b.innerHTML = headSVG(c) + '<span class="cname">' + c.name + "</span>";
+        b.addEventListener("click", function () {
+          state.char = c.id;
+          renderChars(); renderStage();
+        });
+        charsEl.appendChild(b);
+      });
+    }
+
+    var tabsEl = document.getElementById("tabs");
+    var itemsEl = document.getElementById("items");
+    function renderTabs() {
+      tabsEl.innerHTML = "";
+      CATS.forEach(function (cat) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "tab" + (state.cat === cat ? " on" : "");
+        b.textContent = WARDROBE[cat].label;
+        b.addEventListener("click", function () {
+          state.cat = cat;
+          renderTabs(); renderItems(); renderColors();
+        });
+        tabsEl.appendChild(b);
+      });
+    }
+    function renderItems() {
+      var cat = state.cat;
+      var def = WARDROBE[cat];
+      itemsEl.innerHTML = "";
+      def.items.forEach(function (it) {
+        var b = document.createElement("button");
+        b.type = "button";
+        var sel = state[cat];
+        b.className = "item-btn" + (sel && sel.item === it.id ? " on" : "");
+        var col = sel && sel.item === it.id ? sel.color : it.def;
+        var ghost = '<circle cx="150" cy="80" r="37" fill="#f2c79b" opacity="0.35"/>' +
+          '<path d="M112,132 Q150,120 188,132 L180,220 Q150,230 120,220 Z" fill="#f2c79b" opacity="0.35"/>' +
+          '<path d="M138,246 L133,402 M162,246 L167,402" stroke="#f2c79b" stroke-width="19" opacity="0.35" stroke-linecap="round"/>';
+        b.innerHTML = '<svg viewBox="' + def.crop + '">' + ghost +
+          it.svg(col, shade(col, 0.68)) + "</svg>" +
+          '<span class="iname">' + it.name + "</span>";
+        b.addEventListener("click", function () {
+          if (cat === "dress") {
+            state.dress = { item: it.id, color: it.def };
+          } else if (cat === "hat" && it.id === "none") {
+            state.hat = { item: "none", color: "#ffffff" };
+          } else {
+            state[cat] = { item: it.id, color: it.def };
+            if (cat === "top" || cat === "bottom") state.dress = null;
+          }
+          renderItems(); renderColors(); renderStage();
+        });
+        itemsEl.appendChild(b);
+      });
+    }
+
+    var colorsEl = document.getElementById("colors");
+    var noteEl = document.getElementById("color-note");
+    function activeSel() {
+      if (state.cat === "dress") return state.dress;
+      return state[state.cat];
+    }
+    function renderColors() {
+      colorsEl.innerHTML = "";
+      var sel = activeSel();
+      PALETTE.forEach(function (col) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "swatch" + (sel && sel.color === col ? " on" : "");
+        b.style.background = col;
+        b.setAttribute("aria-label", "Colour " + col);
+        b.addEventListener("click", function () {
+          var s = activeSel();
+          if (s) { s.color = col; }
+          renderColors(); renderItems(); renderStage();
+        });
+        colorsEl.appendChild(b);
+      });
+      var catName = WARDROBE[state.cat].label.replace(/^\S+ /, "");
+      noteEl.textContent = sel
+        ? "Tap a colour to paint the " + catName.toLowerCase() + "!"
+        : "Pick something from " + catName + " first!";
+    }
+
+    renderChars(); renderTabs(); renderItems(); renderColors(); renderStage();
+
+    /* ---------------- save to My Stuff ---------------- */
+    if (window.MyStuff) {
+      MyStuff.mountSaveButton({
+        kind: "outfit",
+        tool: "dress-up",
+        label: "📦 Save outfit to My Stuff",
+        defaultTitle: function () { return char().name + "'s outfit"; },
+        capture: function () {
+          var svgText = new XMLSerializer().serializeToString(stage);
+          if (svgText.indexOf("xmlns") < 0) {
+            svgText = svgText.replace("<svg", '<svg xmlns="http://www.w3.org/2000/svg"');
+          }
+          var url = URL.createObjectURL(new Blob([svgText], { type: "image/svg+xml" }));
+          return new Promise(function (resolve) {
+            var img = new Image();
+            img.onload = function () {
+              var cv = document.createElement("canvas");
+              cv.width = 600; cv.height = 920;
+              var cx = cv.getContext("2d");
+              cx.fillStyle = "#d6eafc";
+              cx.fillRect(0, 0, cv.width, cv.height);
+              cx.drawImage(img, 0, 0, cv.width, cv.height);
+              URL.revokeObjectURL(url);
+              MyStuff.canvasBlob(cv, "image/png").then(function (png) {
+                var data = new Blob([JSON.stringify({
+                  char: state.char,
+                  top: state.top, dress: state.dress,
+                  bottom: state.bottom, shoes: state.shoes, hat: state.hat
+                }, null, 2)], { type: "application/json" });
+                MyStuff.thumbFromCanvas(cv, 480).then(function (thumb) {
+                  resolve({
+                    thumb: thumb ? { name: "thumb.png", type: "image/png", blob: thumb } : null,
+                    files: [
+                      { name: "outfit.png", type: "image/png", blob: png },
+                      { name: "outfit.json", type: "application/json", blob: data }
+                    ]
+                  });
+                });
+              });
+            };
+            img.onerror = function () { URL.revokeObjectURL(url); resolve(null); };
+            img.src = url;
+          });
+        }
+      });
+    }
+  })();
+</script>
+</body>
+</html>

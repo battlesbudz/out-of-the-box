@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hall of Fame — Out of the Box</title>
+<link rel="stylesheet" href="assets/shell.css">
+<link rel="stylesheet" href="assets/skin.css">
+<link rel="stylesheet" href="assets/play.css">
+</head>
+<body>
+
+<main class="skin-wrap">
+  <a class="back-link" href="play.html">⬅ The Game Room</a>
+  <h1>🏆 Hall of Fame</h1>
+  <p class="lede">The reigning champion of every game in the house.</p>
+  <div id="fame-list"></div>
+</main>
+
+<script src="assets/games-data.js"></script>
+<script src="assets/mystuff.js"></script>
+<script>
+  // The Hall of Fame reads the same household score store the game
+  // pages write to (MyStuff state, "scores:v1") and shows the single
+  // best score for every game that has one.
+  (function () {
+    var wrap = document.getElementById("fame-list");
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, function (c) {
+        return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+      });
+    }
+    MyStuff.allScores().then(function (map) {
+      var any = false;
+      BoxGames.games.forEach(function (g) {
+        if (!g.scores) return;
+        var list = map[g.id] || [];
+        var a = document.createElement("a");
+        a.className = "fame-row";
+        a.href = "game.html?game=" + g.id;
+        if (list.length) {
+          any = true;
+          var best = list[0];
+          a.innerHTML =
+            '<span class="icon">' + g.icon + "</span>" +
+            '<span class="who"><span class="gname">' + g.name + "</span><br>" +
+            '<span class="champ">👑 ' + escapeHtml(best.label) + " is the champion</span></span>" +
+            '<span class="pts">' + Number(best.score).toLocaleString() + "</span>";
+        } else {
+          a.innerHTML =
+            '<span class="icon">' + g.icon + "</span>" +
+            '<span class="who"><span class="gname">' + g.name + "</span><br>" +
+            '<span class="champ">No champion yet — this crown is up for grabs!</span></span>' +
+            '<span class="pts">—</span>';
+        }
+        wrap.appendChild(a);
+      });
+      if (!any) {
+        var p = document.createElement("p");
+        p.className = "lede";
+        p.textContent = "No scores in the house yet. Play a game with a 🏆 and finish a run to crown the first champion!";
+        wrap.appendChild(p);
+      }
+    });
+  })();
+</script>
+<script src="assets/skin.js" defer></script>
+</body>
+</html>

@@ -163,6 +163,43 @@
     });
   }
 
+  /* ------------- household high scores (Stage 4) ------------- */
+  // One household table for every game, kept in the shared state store
+  // under "scores:v1": { "<gameId>": [ {score, label, date}, ... ] },
+  // best first, at most 10 entries per game. On the Pi this same record
+  // is a scores.json beside the shelf folders — same shape, same caps.
+
+  var SCORES_KEY = "scores:v1";
+  var SCORES_PER_GAME = 10;
+
+  function allScores() {
+    return stateGet(SCORES_KEY).then(function (v) {
+      return (v && typeof v === "object") ? v : {};
+    });
+  }
+
+  function scoresFor(gameId) {
+    return allScores().then(function (map) {
+      return Array.isArray(map[gameId]) ? map[gameId] : [];
+    });
+  }
+
+  // recordScore(gameId, score, label) -> Promise<the game's list>
+  function recordScore(gameId, score, label) {
+    score = Number(score) || 0;
+    return allScores().then(function (map) {
+      var list = Array.isArray(map[gameId]) ? map[gameId].slice() : [];
+      list.push({
+        score: score,
+        label: String(label || "").slice(0, 24) || "Somebody",
+        date: new Date().toISOString()
+      });
+      list.sort(function (a, b) { return b.score - a.score; });
+      map[gameId] = list.slice(0, SCORES_PER_GAME);
+      return stateSet(SCORES_KEY, map).then(function () { return map[gameId]; });
+    });
+  }
+
   /* ------------- the Pi shape: manifest.json ------------- */
 
   function manifestJSON(item) {
@@ -362,6 +399,9 @@
     count: count,
     stateGet: stateGet,
     stateSet: stateSet,
+    allScores: allScores,
+    scoresFor: scoresFor,
+    recordScore: recordScore,
     manifestJSON: manifestJSON,
     canvasBlob: canvasBlob,
     dataURLBlob: dataURLBlob,

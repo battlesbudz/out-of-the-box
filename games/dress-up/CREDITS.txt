@@ -1,0 +1,15 @@
+Dress-up — an original dress-up game built for Out of the Box (Stage 4).
+Every character and every piece of clothing is our own layered-vector
+(SVG) art, drawn in the box's style: 3 friends, 8 tops, 6 dresses,
+6 bottoms, 6 pairs of shoes and 7 hats, each recolourable.
+
+Open-source dress-up bases on GitHub were evaluated first, per the
+house rule: the search turned up tutorials, a university course
+project and 3D garment-CAD tools — nothing with a deep, kid-ready
+wardrobe to build on. So, as the KidNet Match Plan specifies, the
+wardrobe ships as original art. The architecture is the classic
+paper-doll one: stacked layers (hair, body, clothes, hat) swapped
+per slot.
+
+Finished outfits save to My Stuff through the shared shelf store
+(assets/mystuff.js, Stage 2).

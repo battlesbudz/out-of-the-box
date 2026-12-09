@@ -36,6 +36,12 @@ define(["sugar-web/activity/activity","sugar-web/env", "l10n", "tutorial"], func
 			},
 		  onGameOver: function(score){
 				saveHighestScore();
+				// Out of the Box (Stage 4): tell the game page the final
+				// score, so it can join the household high-score table.
+				try {
+					window.parent.postMessage(
+						{ type: "ootb-score", game: "blockrain", score: score }, "*");
+				} catch (e) {}
 				gameStarted=false;
 				paused=true;
 				var playPauseButton = document.getElementById('play-button');
