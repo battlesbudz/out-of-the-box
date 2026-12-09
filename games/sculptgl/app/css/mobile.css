@@ -1,0 +1,150 @@
+/* Out of the Box — mobile conversion for SculptGL.
+   Touch replacements for hover menus and mouse-only widgets, an overlay
+   tools drawer instead of the fixed 310px layout column, a collapsible
+   menu bar, and big tap targets. Applied on small screens only; the
+   desktop layout is untouched. Loaded after yagui.css. */
+
+.oob-btn {
+  z-index: 90;
+  min-width: 52px;
+  height: 52px;
+  padding: 0 14px;
+  border: 2px solid rgba(255, 255, 255, 0.65);
+  border-radius: 14px;
+  background: rgba(24, 28, 36, 0.88);
+  color: #fff;
+  font: 600 16px/1.1 sans-serif;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.oob-btn[aria-pressed="true"] {
+  background: #2f7fd0;
+  border-color: #fff;
+}
+#oob-menus-btn { position: fixed; top: 8px; left: 8px; }
+#oob-tools-btn { position: fixed; right: 8px; bottom: 8px; }
+/* With the menu bar open, the Menus button moves down the left edge so
+   it never covers the first menu item (Files) it is meant to reveal. */
+body:not(.oob-menus-closed) #oob-menus-btn {
+  top: auto;
+  bottom: 248px;
+}
+#oob-cam {
+  position: fixed;
+  left: 8px;
+  bottom: 8px;
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+#oob-cam .oob-btn { width: 52px; padding: 0; font-size: 20px; }
+
+@media (max-width: 820px) {
+  /* The app is a full-screen tool; the closed drawer sits off-canvas
+     and must not stretch the page sideways. */
+  html, body { overflow: hidden !important; }
+  /* The sculpting canvas takes the whole frame; panels overlay it. */
+  #viewport {
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    width: auto !important;
+    height: auto !important;
+  }
+  #canvas { touch-action: none; }
+
+  /* Menu bar: collapsed behind the Menus button; expands as an overlay. */
+  body.oob-menus-closed .gui-topbar {
+    height: 0 !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .gui-topbar { z-index: 60; padding: 4px 6px; }
+  .gui-topbar ul > li {
+    line-height: 44px;
+    padding: 0 10px;
+    font-size: 14px;
+  }
+  .gui-topbar ul > li > ul {
+    top: 100%;
+    left: 6px;
+    width: min(250px, 90vw);
+    max-height: calc(100vh - 160px);
+    overflow-y: auto;
+  }
+  .gui-topbar ul > li > ul > li {
+    height: 40px;
+    line-height: 40px;
+    margin: 3px 0;
+    font-size: 14px;
+  }
+
+  /* Tools sidebar: slide-over drawer, hidden by default. */
+  .gui-sidebar {
+    width: min(300px, 90vw) !important;
+    z-index: 55;
+    transition: transform 0.25s ease;
+  }
+  /* Closed = slid off-canvas; mobile.js also sets display:none once the
+     slide finishes, so the drawer cannot stretch the page sideways. */
+  body.oob-tools-closed .gui-sidebar { transform: translateX(112%); }
+  .gui-resize { display: none !important; }
+  .gui-sidebar > ul > label {
+    line-height: 44px;
+    font-size: 16px;
+    background-size: 14px;
+    background-position: 8px 15px;
+    padding-left: 30px;
+  }
+  .gui-sidebar > ul > li {
+    height: auto;
+    min-height: 40px;
+    margin: 7px 6px;
+    line-height: 40px;
+  }
+  .gui-sidebar > ul > li > label:first-child { font-size: 14px; }
+  .gui-input-checkbox + label {
+    width: 32px;
+    height: 32px;
+    margin-top: 0;
+    background-size: 32px;
+  }
+  .gui-input-number {
+    height: 34px;
+    width: 52px;
+    font-size: 15px;
+  }
+  .gui-select {
+    height: 40px;
+    line-height: 40px;
+    font-size: 15px;
+  }
+  /* yagui sizes these as height:100% of the row; with taller touch rows
+     that resolves to zero, so give them the row height explicitly. */
+  .gui-slider { touch-action: none; height: 40px; }
+  .gui-widget-color { height: 40px; }
+  .gui-color-saturation, .gui-color-hue, .gui-color-alpha { touch-action: none; }
+
+  /* Colour picker popup (hover-only upstream): shown as a bottom sheet
+     when the widget is tapped open (class set by mobile.js). */
+  .gui-widget-color.oob-open > input + div {
+    display: block;
+    pointer-events: auto;
+    position: fixed;
+    left: 50%;
+    right: auto;
+    top: auto;
+    bottom: 76px;
+    transform: translateX(-50%);
+    z-index: 95;
+    background: #2a2f38;
+    padding: 8px;
+    border-radius: 10px;
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.55);
+  }
+}

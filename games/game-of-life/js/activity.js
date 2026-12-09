@@ -30,8 +30,12 @@ function main(Board, State, patterns, color, shadeColor, l10n, dataStore, genSpe
     playPauseIcon: 'play',
     shouldPlay: false,
     generationTimeInterval: 235,
-    gridCols: 40,
-    gridRows: 20,
+    // Out of the Box mobile fix: on a phone the desktop 40x20 grid makes
+    // ~6px cells no finger can tap. Start phones on a 24x14 grid (the
+    // toolbar size palette can still change it, and a saved game keeps
+    // whatever grid it was saved with).
+    gridCols: window.innerWidth <= 700 ? 24 : 40,
+    gridRows: window.innerWidth <= 700 ? 14 : 20,
     showTrails: false,
   });
   var randomPattern = patterns[0],
@@ -178,11 +182,16 @@ function main(Board, State, patterns, color, shadeColor, l10n, dataStore, genSpe
     }]
   });
 
-  dataStore.loadAsText(function (err, metadata, data) {
+  var loadHandled = false;
+  var initFromData = function (err, metadata, data) {
+    if (loadHandled) {
+      return;
+    }
+    loadHandled = true;
     var boardState = data ? data.boardState : randomPattern(state);
     var generation =  data ? data.generation : 0;
-    var gridCols =  data ? data.gridCols : 40;
-    var gridRows =  data ? data.gridRows : 20;
+    var gridCols =  data ? data.gridCols : (window.innerWidth <= 700 ? 24 : 40);
+    var gridRows =  data ? data.gridRows : (window.innerWidth <= 700 ? 14 : 20);
     var showTrails = data ? data.showTrails : false;
     console.log(data);
     state.set({
@@ -192,7 +201,19 @@ function main(Board, State, patterns, color, shadeColor, l10n, dataStore, genSpe
       gridRows : parseInt(gridRows),
       showTrails : showTrails
     });
-  });
+  };
+  dataStore.loadAsText(initFromData);
+  // Out of the Box fix: sugar-web's datastore only answers when a
+  // Sugarizer shell has already created a journal entry for this
+  // activity. The box has no shell, so on a fresh start the callback
+  // never fires and the board stays empty forever (taps then throw,
+  // because there is no board at all). Fall back to the same first-run
+  // defaults the callback itself would use if the datastore stays
+  // silent; if a saved game does answer later it is ignored only when
+  // the fallback already ran, and saving still works as before.
+  setTimeout(function () {
+    initFromData(null, null, null);
+  }, 1500);
 
   board.onClick(function (cellX, cellY) {
     state.set(function (prev) {

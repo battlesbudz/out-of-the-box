@@ -23,6 +23,33 @@ define(function () {
         };
     }
 
+    // Out of the Box mobile fix: palettes are positioned at their
+    // invoker with no regard for the screen edge, so on a phone a
+    // palette anchored to a right-hand toolbar button runs off the
+    // screen (and even while hidden it stretches the page sideways).
+    // Clamp the palette inside the viewport whenever it is positioned,
+    // filled or opened.
+    function clampPalette(el) {
+        if (!el) return;
+        var w = el.offsetWidth, h = el.offsetHeight;
+        if (w) {
+            var x = parseInt(el.style.left || "0", 10);
+            if (!isNaN(x)) {
+                if (x + w > window.innerWidth - 2) x = Math.max(0, window.innerWidth - w - 2);
+                if (x < 0) x = 0;
+                el.style.left = x + "px";
+            }
+        }
+        if (h) {
+            var y = parseInt(el.style.top || "0", 10);
+            if (!isNaN(y)) {
+                if (y + h > window.innerHeight - 2) y = Math.max(0, window.innerHeight - h - 2);
+                if (y < 0) y = 0;
+                el.style.top = y + "px";
+            }
+        }
+    }
+
     var palette = {};
 
     palette.Palette = function (invoker, primaryText) {
@@ -65,6 +92,7 @@ define(function () {
 
             paletteElem.style.left = paletteX + "px";
             paletteElem.style.top = paletteY + "px";
+            clampPalette(paletteElem);
         }
 
         // A palette element can have a header, content, one or both.
@@ -142,6 +170,8 @@ define(function () {
                 }
             }());
 
+            clampPalette(paletteElem);
+
             // The header separator will be visible only if there are
             // both, header and content.
             if (elementsList.length > 0 && this.primaryText !== undefined) {
@@ -166,6 +196,7 @@ define(function () {
             }
         }
         this.getPalette().style.visibility = "visible";
+        clampPalette(this.getPalette());
     };
 
     palette.Palette.prototype.popDown = function () {

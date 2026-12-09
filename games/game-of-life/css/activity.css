@@ -261,3 +261,27 @@ canvas {
   box-shadow: 0 0 0 0rem rgba(158, 158, 158, .5);
   border: 0px;
 }
+
+/* Out of the Box mobile conversion (small screens only; desktop layout
+   untouched): the Sugar toolbar's buttons wrap onto extra rows that hide
+   behind the canvas on a phone, so most buttons can never be tapped.
+   Make the bar a single swipeable row. Palette widths are capped too,
+   and palette.js now clamps palettes inside the viewport. */
+@media (max-width: 700px) {
+  #main-toolbar {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 0 6px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  #main-toolbar::-webkit-scrollbar { display: none; }
+  #main-toolbar > * { flex: 0 0 auto; }
+  #main-toolbar .pull-right { float: none; margin-left: auto; }
+  .palette .wrapper { max-width: 92vw; }
+  /* The generation counter sits under the board; keep it compact. */
+  .generation-container { height: 84px; }
+  .generation-status, .generation-count { font-size: 44px; }
+}

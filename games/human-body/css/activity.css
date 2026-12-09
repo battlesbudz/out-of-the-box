@@ -560,3 +560,36 @@ body {
     box-shadow: 0 0 0 0rem rgba(158, 158, 158, .5);
     border: 0px; 
 }
+/* Out of the Box mobile conversion (small screens only; desktop layout
+   untouched): the Sugar toolbar's buttons wrap onto extra rows that hide
+   behind the canvas on a phone (zoom, stop, fullscreen and help were
+   unreachable). Make the bar a single swipeable row. The orientation
+   pad was sized in vh units (75vh wide), spreading its arrows off the
+   right edge of a phone; size it to the screen instead. The colour
+   palette's fixed 370px width is capped to the screen, and palette.js
+   now clamps palettes inside the viewport. */
+@media (max-width: 700px) {
+  #main-toolbar {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 0 6px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  #main-toolbar::-webkit-scrollbar { display: none; }
+  #main-toolbar > * { flex: 0 0 auto; }
+  #main-toolbar .pull-right { float: none; margin-left: auto; }
+  .palette .wrapper { max-width: 92vw; }
+  /* The palette is a flex row of a fixed-size swatch grid plus fixed-size
+     RGB sliders (~355px together); let it wrap on a phone so the sliders
+     drop underneath instead of hanging off the right edge. */
+  .color-palette { width: min(370px, 84vw); flex-wrap: wrap; }
+  #score-container {
+    width: 184px;
+    height: 184px;
+    top: 64px;
+    left: 8px;
+  }
+}

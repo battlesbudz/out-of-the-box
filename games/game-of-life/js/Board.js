@@ -14,12 +14,18 @@ function Board(boardState, lineColor, deadCellColor, trailsColor , aliveYoungCel
         if (isMouseDown) {
             isMouseMove = true;
             var x, y;
+            // Out of the Box mobile fix: on phones the canvas is CSS-scaled
+            // to the screen width, so convert display pixels back to the
+            // canvas's internal coordinate system before picking a cell.
+            var rect = canvas.getBoundingClientRect();
+            var fx = rect.width ? canvas.width / rect.width : 1;
+            var fy = rect.height ? canvas.height / rect.height : 1;
             if (e.type === 'mousemove') {
-                x = e.clientX - canvas.getBoundingClientRect().left;
-                y = e.clientY - canvas.getBoundingClientRect().top;
+                x = (e.clientX - rect.left) * fx;
+                y = (e.clientY - rect.top) * fy;
             } else if (e.type === 'touchmove') {
-                x = e.touches[0].clientX - canvas.getBoundingClientRect().left;
-                y = e.touches[0].clientY - canvas.getBoundingClientRect().top;
+                x = (e.touches[0].clientX - rect.left) * fx;
+                y = (e.touches[0].clientY - rect.top) * fy;
             }
             var cellX = Math.floor(x / (_this.cellWidth + 2));
             var cellY = Math.floor(y / (_this.cellHeight + 2));
@@ -60,8 +66,9 @@ function Board(boardState, lineColor, deadCellColor, trailsColor , aliveYoungCel
       if(isMouseMove) {
         isMouseMove = false; return;
       }
-      var x = e.clientX - canvas.getBoundingClientRect().left;
-      var y = e.clientY - canvas.getBoundingClientRect().top;
+      var rect = canvas.getBoundingClientRect();
+      var x = (e.clientX - rect.left) * (rect.width ? canvas.width / rect.width : 1);
+      var y = (e.clientY - rect.top) * (rect.height ? canvas.height / rect.height : 1);
       var cellX = Math.floor(x / (_this.cellWidth + 2));
       var cellY = Math.floor(y / (_this.cellHeight + 2));
       clickHandler(cellX, cellY);
@@ -107,12 +114,26 @@ function Board(boardState, lineColor, deadCellColor, trailsColor , aliveYoungCel
 
   this.handleResize = function (windowWidth, _state, state) {
     var scale = windowWidth / canvasWidth;
-    if (scale < 1) {
+    if (windowWidth <= 700) {
+      // Out of the Box mobile fix: upstream shrinks the canvas bitmap to
+      // ~260px wide on a phone, leaving ~6px cells no finger can tap.
+      // Keep the full 1000x500 bitmap and let CSS stretch it to the
+      // screen width instead; the click/drag handlers convert
+      // coordinates, so taps still land on the right cell.
+      canvas.width = canvasWidth;
+      canvas.height = canvasHeight;
+      canvas.style.width = '100%';
+      canvas.style.height = 'auto';
+    } else if (scale < 1) {
       canvas.width = canvasWidth * (scale - 0.1);
       canvas.height = canvasHeight * (scale - 0.1);
+      canvas.style.width = '';
+      canvas.style.height = '';
     } else {
       canvas.width = canvasWidth;
       canvas.height = canvasHeight;
+      canvas.style.width = '';
+      canvas.style.height = '';
     }
     this.cellWidth = (canvas.width - 2 * state.state.gridCols) / state.state.gridCols;
     this.cellHeight = (canvas.height - 2 * state.state.gridRows) / state.state.gridRows;
