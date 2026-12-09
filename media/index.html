@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Movies — Out of the Box</title>
+<link rel="stylesheet" href="../assets/shell.css">
+<link rel="stylesheet" href="../assets/skin.css">
+</head>
+<body>
+
+<nav class="app-nav" aria-label="Movies app menu">
+  <a href="index.html" class="active">Home</a>
+  <a href="shorts/index.html?view=shows">Channels</a>
+  <a href="movies/index.html">Movies</a>
+  <a href="shorts/index.html?view=shows">Shows</a>
+  <a href="#home-videos">Home Videos</a>
+</nav>
+
+<header class="hero" id="hero">
+  <div class="kicker">★ Feature Presentation</div>
+  <h1 id="hero-title">Movie Night</h1>
+  <p id="hero-sub">Pick something to watch.</p>
+  <a class="play-btn" id="hero-play" href="movies/index.html" style="display:none">▶ Play</a>
+</header>
+
+<main>
+  <section class="app-row" id="row-movies">
+    <h2>🎬 Movies</h2>
+    <div class="row-scroll" id="movies-row"></div>
+    <div class="app-empty" id="movies-empty" style="display:none">No movies yet! A grown-up can add movies on the <a href="../add.html">Add page</a>, or plug in the family hard drive.</div>
+  </section>
+
+  <section class="app-row" id="row-channels">
+    <h2>📺 Channels</h2>
+    <div class="row-scroll" id="channels-row"></div>
+    <div class="app-empty" id="channels-empty" style="display:none">No shows yet.</div>
+  </section>
+
+  <section class="app-row" id="row-shows">
+    <h2>📚 Shows</h2>
+    <div class="row-scroll" id="shows-row"></div>
+    <div class="app-empty" id="shows-empty" style="display:none">No shows yet.</div>
+  </section>
+
+  <section class="app-row" id="home-videos">
+    <h2>🏠 Home Videos</h2>
+    <div class="row-scroll" id="home-row"></div>
+    <div class="app-empty" id="home-empty" style="display:none">No home videos yet. A grown-up can put family clips in a folder named <b>Home Videos</b> — on a USB drive, or on the <a href="../add.html">Add page</a> — and they show up right here.</div>
+  </section>
+
+  <section class="app-row" id="row-shorts">
+    <h2>🎬 Shorts</h2>
+    <div class="row-scroll" id="shorts-row"></div>
+    <p class="app-empty" style="margin-top:6px"><a href="shorts/index.html">Open the Shorts feed →</a> swipe up for the next one.</p>
+  </section>
+</main>
+
+<script src="../assets/skin.js" data-dark defer></script>
+<script>
+(function () {
+  "use strict";
+  var rootUrl = new URL("../", window.location.href);
+  function resolve(p) { return new URL(p, rootUrl).href; }
+  function fmtLen(sec) {
+    sec = Math.round(sec || 0);
+    var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60);
+    if (h > 0) { return h + " hr " + m + " min"; }
+    if (m > 0) { return m + " min"; }
+    return sec + " sec";
+  }
+  function card(entry, href, service) {
+    var a = document.createElement("a");
+    a.className = "app-card";
+    a.href = href;
+    var thumb = document.createElement("div");
+    thumb.className = "thumb";
+    if (entry.poster) {
+      var img = document.createElement("img");
+      img.alt = "";
+      img.loading = "lazy";
+      img.src = /^https?:\/\//.test(entry.poster) ? entry.poster : resolve(entry.poster);
+      img.addEventListener("error", function () { img.remove(); });
+      thumb.appendChild(img);
+    } else {
+      var em = document.createElement("span");
+      em.className = "emoji";
+      em.textContent = "🎬";
+      thumb.appendChild(em);
+    }
+    var dur = document.createElement("span");
+    dur.className = "dur";
+    dur.textContent = fmtLen(entry.duration);
+    thumb.appendChild(dur);
+    a.appendChild(thumb);
+    var cap = document.createElement("div");
+    cap.className = "cap";
+    var t = document.createElement("div");
+    t.className = "t";
+    t.textContent = entry.title;
+    cap.appendChild(t);
+    if (service) {
+      var s = document.createElement("div");
+      s.className = "s";
+      s.textContent = service;
+      cap.appendChild(s);
+    }
+    a.appendChild(cap);
+    return a;
+  }
+
+  fetch(resolve("media/catalog.json"))
+    .then(function (r) { if (!r.ok) { throw new Error("catalog " + r.status); } return r.json(); })
+    .then(function (catalog) {
+      var all = (catalog && catalog.videos) || [];
+      var longs = all.filter(function (v) { return v.kind === "long"; });
+      var talks = all.filter(function (v) { return v.kind === "talk"; });
+      var shorts = all.filter(function (v) { return v.kind === "short"; });
+      var home = all.filter(function (v) { return v.kind === "homevideo"; });
+
+      // Hero: first movie, else tonight's feature talk.
+      var heroTitle = document.getElementById("hero-title");
+      var heroSub = document.getElementById("hero-sub");
+      var heroPlay = document.getElementById("hero-play");
+      if (longs.length) {
+        heroTitle.textContent = longs[0].title;
+        heroSub.textContent = "Feature · " + fmtLen(longs[0].duration);
+        heroPlay.href = "movies/index.html";
+        heroPlay.style.display = "";
+      } else if (talks.length) {
+        var feat = null;
+        for (var i = 0; i < talks.length; i++) { if (talks[i].service === "Ms. Rachel") { feat = talks[i]; break; } }
+        if (!feat) { feat = talks[0]; }
+        heroTitle.textContent = feat.title;
+        heroSub.textContent = "Tonight's feature · " + (feat.service || "Shows") + " · " + fmtLen(feat.duration);
+        heroPlay.href = "shorts/index.html?view=shows&talk=" + encodeURIComponent(feat.title);
+        heroPlay.style.display = "";
+      }
+
+      // Movies row.
+      var mrow = document.getElementById("movies-row");
+      if (!longs.length) { document.getElementById("movies-empty").style.display = ""; }
+      longs.forEach(function (v) { mrow.appendChild(card(v, "movies/index.html")); });
+
+      // Channels row: one card per service, first talk as its face.
+      var crow = document.getElementById("channels-row");
+      var byService = {};
+      talks.forEach(function (t) {
+        var s = t.service || "Talks";
+        if (!byService[s]) { byService[s] = []; }
+        byService[s].push(t);
+      });
+      var services = Object.keys(byService).sort();
+      if (!services.length) { document.getElementById("channels-empty").style.display = ""; }
+      services.forEach(function (s) {
+        var first = byService[s][0];
+        crow.appendChild(card(first, "shorts/index.html?view=shows", s + " · " + byService[s].length + (byService[s].length === 1 ? " show" : " shows")));
+      });
+
+      // Shows row: talks, newest first in catalog order.
+      var srow = document.getElementById("shows-row");
+      if (!talks.length) { document.getElementById("shows-empty").style.display = ""; }
+      talks.slice(0, 12).forEach(function (t) {
+        srow.appendChild(card(t, "shorts/index.html?view=shows&talk=" + encodeURIComponent(t.title), t.service || ""));
+      });
+
+      // Home Videos row: family clips play in the Movies player.
+      var hrow = document.getElementById("home-row");
+      if (!home.length) { document.getElementById("home-empty").style.display = ""; }
+      home.forEach(function (v) {
+        hrow.appendChild(card(v, "movies/index.html?play=" + encodeURIComponent(v.title)));
+      });
+
+      // Shorts row: a taste of the feed.
+      var shrow = document.getElementById("shorts-row");
+      shorts.slice(0, 12).forEach(function (v) {
+        shrow.appendChild(card(v, "shorts/index.html"));
+      });
+    })
+    .catch(function () {
+      document.getElementById("movies-empty").style.display = "";
+      document.getElementById("channels-empty").style.display = "";
+      document.getElementById("shows-empty").style.display = "";
+      document.getElementById("home-empty").style.display = "";
+    });
+})();
+</script>
+</body>
+</html>
