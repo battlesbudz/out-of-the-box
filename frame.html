@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Out of the Box</title>
+<link rel="stylesheet" href="assets/shell.css">
+<link rel="stylesheet" href="assets/skin.css">
+</head>
+<body class="frame-page">
+
+<div class="frame-wrap">
+  <iframe id="tool-frame" title="Tool" src="about:blank"></iframe>
+</div>
+
+<div class="notes-bar" id="notes-bar" style="display:none">
+  <label for="notes">📝 My notes on this page</label>
+  <textarea id="notes" placeholder="Write down what you found, or a question to look up later…"></textarea>
+  <div class="saved" id="notes-saved"></div>
+</div>
+
+<p style="text-align:center;font-size:16px;padding:0 16px 8px">
+  <a id="open-direct" href="#" target="_blank" rel="noopener">Open this tool on its own page ↗</a>
+</p>
+
+<script src="assets/skin.js" defer></script>
+<script>
+(function () {
+  "use strict";
+  // One skinned frame for the tools that run inside the box. On the box
+  // itself the Pi serves Kiwix/Kolibri at /kiwix/ and /kolibri/; on the
+  // online preview those same tools are the public demos, labelled as
+  // such. SculptGL and Excalidraw live on the box in both cases.
+  var onPreview = location.hostname === "battlesbudz.github.io";
+  var TOOLS = {
+    wikipedia: {
+      title: "Wikipedia — Out of the Box",
+      pi: "/kiwix/",
+      preview: "https://library.kiwix.org/",
+      notes: true,
+      demo: true
+    },
+    vikidia: {
+      title: "Vikidia — Out of the Box",
+      pi: "/kiwix/",
+      preview: "https://library.kiwix.org/",
+      notes: true,
+      demo: true
+    },
+    lessons: {
+      title: "Lessons — Out of the Box",
+      pi: "/kolibri/",
+      preview: "https://kolibri-demo.learningequality.org/",
+      notes: false,
+      demo: true
+    },
+    sculptgl: {
+      title: "SculptGL — Out of the Box",
+      pi: "games/sculptgl/app/index.html",
+      preview: "games/sculptgl/app/index.html",
+      notes: false,
+      demo: false
+    },
+    excalidraw: {
+      title: "Whiteboard — Out of the Box",
+      pi: "games/excalidraw/index.html",
+      preview: "games/excalidraw/index.html",
+      notes: false,
+      demo: false
+    }
+  };
+  var tool = new URLSearchParams(location.search).get("tool") || "wikipedia";
+  var cfg = TOOLS[tool] || TOOLS.wikipedia;
+  document.title = cfg.title;
+  var url = onPreview ? cfg.preview : cfg.pi;
+  var frame = document.getElementById("tool-frame");
+  frame.src = url;
+  var direct = document.getElementById("open-direct");
+  direct.href = url;
+  direct.textContent = "Open " + cfg.title.replace(" — Out of the Box", "") +
+    (cfg.demo && onPreview ? " (preview demo)" : "") + " on its own page ↗";
+
+  if (cfg.notes) {
+    var bar = document.getElementById("notes-bar");
+    bar.style.display = "";
+    var key = "oob-notes-" + tool;
+    var ta = document.getElementById("notes");
+    var saved = document.getElementById("notes-saved");
+    try { ta.value = localStorage.getItem(key) || ""; } catch (e) {}
+    if (ta.value) { saved.textContent = "Your notes are saved on this device."; }
+    var t = null;
+    ta.addEventListener("input", function () {
+      try { localStorage.setItem(key, ta.value); } catch (e) {}
+      saved.textContent = "Saving…";
+      clearTimeout(t);
+      t = setTimeout(function () { saved.textContent = "Saved on this device."; }, 600);
+    });
+  }
+})();
+</script>
+</body>
+</html>
