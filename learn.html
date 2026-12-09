@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Learn — Out of the Box</title>
+<link rel="stylesheet" href="assets/shell.css">
+<link rel="stylesheet" href="assets/skin.css">
+</head>
+<body>
+
+<main class="skin-wrap">
+  <h1>📖 Learn</h1>
+  <p class="lede">Read it, count it, build it, say it.</p>
+
+  <div class="tiles">
+    <a class="tile t-learn" href="frame.html?tool=wikipedia">
+      <span class="icon">📚</span>
+      <span class="name">Wikipedia</span>
+      <span class="sub">Simple English, with pictures</span>
+      <span class="demo-note" data-demo-note>Preview demo — the real one lives on the box.</span>
+    </a>
+    <a class="tile t-learn" href="frame.html?tool=vikidia">
+      <span class="icon">🦁</span>
+      <span class="name">Vikidia</span>
+      <span class="sub">The encyclopedia for kids 8 to 13</span>
+      <span class="demo-note" data-demo-note>Preview demo — the real one lives on the box.</span>
+    </a>
+    <a class="tile t-learn" href="frame.html?tool=lessons">
+      <span class="icon">🏫</span>
+      <span class="name">Lessons</span>
+      <span class="sub">Khan Academy, stories, and more (Kolibri)</span>
+      <span class="demo-note" data-demo-note>Preview demo — the real one lives on the box.</span>
+    </a>
+    <a class="tile t-learn" href="games/phet-number-play/index.html">
+      <span class="icon">🔢</span>
+      <span class="name">Number Play</span>
+      <span class="sub">Counting games from PhET</span>
+    </a>
+    <a class="tile t-learn" href="games/phet-make-a-ten/index.html">
+      <span class="icon">➕</span>
+      <span class="name">Make a Ten</span>
+      <span class="sub">Adding games from PhET</span>
+    </a>
+    <a class="tile t-learn" href="games/abecedarium/index.html">
+      <span class="icon">🔤</span>
+      <span class="name">Abecedarium</span>
+      <span class="sub">Letters, words and talking pictures</span>
+    </a>
+    <a class="tile t-learn" href="games/speak/index.html">
+      <span class="icon">🗣️</span>
+      <span class="name">Speak</span>
+      <span class="sub">Type it — the face says it out loud</span>
+    </a>
+    <a class="tile t-learn" href="games/turtle-blocks/index.html">
+      <span class="icon">🐢</span>
+      <span class="name">Turtle Blocks</span>
+      <span class="sub">Snap blocks together, draw with a turtle</span>
+    </a>
+    <a class="tile t-learn" href="games/blockly-games/appengine/index.html">
+      <span class="icon">🧩</span>
+      <span class="name">Blockly Games</span>
+      <span class="sub">Coding puzzles, mazes, and music</span>
+    </a>
+    <a class="tile t-learn" href="games/etoys/index.html">
+      <span class="icon">🧸</span>
+      <span class="name">Etoys</span>
+      <span class="sub">Build worlds, games and simulations</span>
+    </a>
+  </div>
+</main>
+
+<script src="assets/skin.js" defer></script>
+<script>
+  // The "Preview demo" note belongs to the online preview only: on the
+  // box itself Lessons is the real Kolibri. Hide the note there.
+  if (location.hostname !== "battlesbudz.github.io") {
+    document.querySelectorAll("[data-demo-note]").forEach(function (n) { n.remove(); });
+  }
+</script>
+</body>
+</html>
