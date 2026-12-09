@@ -302,4 +302,117 @@
   var raWas = null;
   try { raWas = sessionStorage.getItem(RA_KEY); } catch (e) {}
   if (raWas === "1") { raSet(true); }
+
+  /* --- Pixel Pets (Stage 7) ---------------------------------------
+     Pets found hiding in the Portal follow you around the whole
+     interface: this renders them perched at the corner of every
+     skinned page, fills the My Board pet strip on the home page,
+     and keeps the Backpack's Pets section honest. Found state is
+     the shared box store, key "portal:pets" — the same IndexedDB
+     My Stuff uses; the open below mirrors MyStuff's upgrade exactly,
+     so whichever script opens the database first creates the same
+     schema. The pet table is duplicated here on purpose: skin.js
+     must stay dependency-free on every page. Keep in step with
+     assets/portal.js. */
+  var OOB_PETS = {
+    "bolt": ["🐕", "Bolt the Robot Dog", "portal/robots.html"],
+    "petal": ["🐦", "Petal the Storm Petrel", "portal/eye.html"],
+    "hoot": ["🦉", "Hoot the Owl", "portal/birds.html"],
+    "sparky": ["🐛", "Sparky the Glow Worm", "portal/big-ideas.html"],
+    "cave-bat": ["🦇", "the Cave Bat", "portal/below-ground.html"],
+    "rocky": ["🐐", "Rocky the Mountain Goat", "portal/wonders.html"],
+    "skipper": ["🦗", "Skipper the Grasshopper", "portal/out-to-play.html"],
+    "dot": ["🐞", "Dot the Ladybird", "portal/splatter.html"],
+    "sandy": ["🦀", "Sandy the Crab", "portal/sand-music.html"],
+    "fixit": ["🐒", "Fixit the Monkey", "portal/how-it-works.html"],
+    "echo": ["🐬", "Echo the Dolphin", "portal/whale-songs.html"],
+    "pearly": ["🦪", "Pearly the Oyster", "portal/sea-plates.html"]
+  };
+  function petStoreGet(key) {
+    return new Promise(function (resolve) {
+      var req;
+      try { req = indexedDB.open("out-of-the-box", 1); } catch (e) { resolve(undefined); return; }
+      req.onupgradeneeded = function () {
+        var db = req.result;
+        if (!db.objectStoreNames.contains("items")) {
+          var items = db.createObjectStore("items", { keyPath: "id" });
+          items.createIndex("by-created", "created");
+        }
+        if (!db.objectStoreNames.contains("state")) {
+          db.createObjectStore("state", { keyPath: "key" });
+        }
+      };
+      req.onsuccess = function () {
+        try {
+          var get = req.result.transaction("state", "readonly").objectStore("state").get(key);
+          get.onsuccess = function () { resolve(get.result ? get.result.value : undefined); };
+          get.onerror = function () { resolve(undefined); };
+        } catch (e) { resolve(undefined); }
+      };
+      req.onerror = function () { resolve(undefined); };
+    });
+  }
+  function renderPets() {
+    petStoreGet("portal:pets").then(function (found) {
+      if (!Array.isArray(found)) { found = []; }
+      var known = found.filter(function (id) { return OOB_PETS[id]; });
+      var perch = document.getElementById("pet-perch");
+      if (!perch) {
+        perch = document.createElement("div");
+        perch.id = "pet-perch";
+        perch.setAttribute("aria-label", "Pets following you");
+        document.body.appendChild(perch);
+      }
+      perch.innerHTML = "";
+      known.forEach(function (id) {
+        var a = document.createElement("a");
+        a.className = "perch-pet";
+        a.href = root + "portal/map.html";
+        a.title = OOB_PETS[id][1] + " is following you";
+        a.textContent = OOB_PETS[id][0];
+        perch.appendChild(a);
+      });
+      perch.classList.toggle("show", known.length > 0);
+      var strip = document.getElementById("pet-strip");
+      if (strip) {
+        strip.innerHTML = "";
+        if (known.length) {
+          var h = document.createElement("h3");
+          h.textContent = "🐾 Pets following you";
+          strip.appendChild(h);
+          var row = document.createElement("div");
+          row.className = "strip-pets";
+          known.forEach(function (id) {
+            var a = document.createElement("a");
+            a.className = "strip-pet";
+            a.href = root + OOB_PETS[id][2];
+            a.innerHTML = OOB_PETS[id][0] + "<span>" + OOB_PETS[id][1] + "</span>";
+            row.appendChild(a);
+          });
+          strip.appendChild(row);
+          strip.classList.add("show");
+        } else {
+          strip.classList.remove("show");
+        }
+      }
+      try {
+        var heads = panel.querySelectorAll("h3");
+        for (var i = 0; i < heads.length; i++) {
+          if (heads[i].textContent.indexOf("Pets") !== -1 || heads[i].textContent.indexOf("Pets") !== -1) {
+            var p = heads[i].nextElementSibling;
+            if (p && known.length) {
+              p.textContent = "Following you: " + known.map(function (id) {
+                return OOB_PETS[id][0] + " " + OOB_PETS[id][1];
+              }).join(", ") + ". They perch at the corner of every page.";
+            }
+            break;
+          }
+        }
+      } catch (e) {}
+    });
+  }
+  window.OOBPetsRefresh = renderPets;
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", renderPets);
+  } else { renderPets(); }
 })();

@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sea Plates — The Portal — Out of the Box</title>
+<link rel="stylesheet" href="../assets/shell.css">
+<link rel="stylesheet" href="../assets/skin.css">
+<link rel="stylesheet" href="../assets/portal.css">
+<style>
+  .plate-view { display: none; }
+  .plate-view.show { display: block; }
+  .plate-view img { width: 100%; border: 4px solid #b8860b; border-radius: 16px; display: block; }
+</style>
+</head>
+<body data-site="sea-plates">
+
+<main class="pt-wrap">
+  <a class="back-link" href="../portal.html">← Back to the Portal</a>
+  <div class="pt-hero" style="background:#00695c">
+    <span class="pt-emoji">🎨</span>
+    <h1>Sea Plates</h1>
+    <p class="lede">Ernst Haeckel was a scientist who was also an artist. More than
+    120 years ago he drew the tiny, jewel-like creatures of the sea in a book called
+    <em>Kunstformen der Natur</em> — Art Forms in Nature. Tap any plate to see it big.</p>
+  </div>
+
+  <div class="pt-fact plate-view" id="plate-view">
+    <img id="plate-big" alt="A Haeckel sea plate, enlarged">
+    <p id="plate-cap" style="font-weight:800"></p>
+    <p id="plate-note"></p>
+    <button class="ctl-btn" id="plate-close" type="button" style="border:3px solid var(--ink);background:#fff;border-radius:14px;font:inherit;font-weight:800;padding:9px 14px;cursor:pointer">Close</button>
+  </div>
+
+  <div class="pt-cards" id="plates"></div>
+
+  <p class="credit">Plates by Ernst Haeckel, from <em>Kunstformen der Natur</em> (1899–1904),
+  public domain, via Wikimedia Commons. The same plates hang in the museum's ocean hall.</p>
+
+  <h2 class="doors-title">Keep exploring</h2>
+  <div class="doors">
+    <a class="door-link" href="../museum/oceans.html">
+      <span class="d-emoji">🌊</span>
+      <span><span class="d-name">Explore the Oceans</span>
+      <span class="d-sub">The museum hall where these plates hang, with the submarine outside.</span></span>
+    </a>
+    <a class="door-link" href="whale-songs.html">
+      <span class="d-emoji">🐋</span>
+      <span><span class="d-name">Whale Songs</span>
+      <span class="d-sub">You've seen the sea — now hear it sing.</span></span>
+    </a>
+    <a class="door-link" href="splatter.html">
+      <span class="d-emoji">🎨</span>
+      <span><span class="d-name">Splatter Paint</span>
+      <span class="d-sub">Inspired? Fling some paint of your own.</span></span>
+    </a>
+  </div>
+
+  <div class="pet-spot">
+    <button class="portal-pet" data-pet="pearly" type="button" aria-label="Something tucked in the gallery"></button>
+    <p class="pet-hint">Something is tucked among the frames, growing a pearl…</p>
+  </div>
+</main>
+
+<script src="../assets/skin.js" defer></script>
+<script src="../assets/mystuff.js"></script>
+<script src="../assets/portal.js"></script>
+<script src="../museum/data/oceans.js"></script>
+<script>
+(function () {
+  "use strict";
+  var d = window.OOB_OCEANS_PAGE || { plates: [] };
+  var grid = document.getElementById("plates");
+  var view = document.getElementById("plate-view");
+  var big = document.getElementById("plate-big");
+  var cap = document.getElementById("plate-cap");
+  var note = document.getElementById("plate-note");
+  d.plates.forEach(function (p) {
+    var b = document.createElement("button");
+    b.className = "pt-card";
+    b.type = "button";
+    b.style.textAlign = "left";
+    b.style.font = "inherit";
+    b.style.cursor = "pointer";
+    b.style.padding = "0";
+    b.innerHTML = '<img src="../museum/' + p.file + '" alt="">' +
+      '<span class="pc-body" style="display:block"><span class="pc-name">' + p.title + "</span></span>";
+    b.addEventListener("click", function () {
+      big.src = "../museum/" + p.file;
+      cap.textContent = p.title;
+      note.textContent = p.note;
+      view.classList.add("show");
+      view.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+    grid.appendChild(b);
+  });
+  document.getElementById("plate-close").addEventListener("click", function () {
+    view.classList.remove("show");
+  });
+  window.__oobPlates = d.plates.length;
+})();
+</script>
+</body>
+</html>

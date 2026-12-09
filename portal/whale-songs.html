@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Whale Songs — The Portal — Out of the Box</title>
+<link rel="stylesheet" href="../assets/shell.css">
+<link rel="stylesheet" href="../assets/skin.css">
+<link rel="stylesheet" href="../assets/portal.css">
+</head>
+<body data-site="whale-songs">
+
+<main class="pt-wrap">
+  <a class="back-link" href="../portal.html">← Back to the Portal</a>
+  <div class="pt-hero" style="background:#1565c0">
+    <span class="pt-emoji">🐋</span>
+    <h1>Whale Songs</h1>
+    <p class="lede">Welcome to The Stations — the Portal's listening post. These are
+    real recordings of real whales, made by scientists with underwater microphones
+    called hydrophones. Press play, close your eyes, and be under the sea.</p>
+  </div>
+
+  <div id="stations"></div>
+
+  <div class="pt-fact">
+    <h2>🎧 Listening like a scientist</h2>
+    <p>Sound travels more than four times faster in water than in air, and whale
+    songs can cross whole oceans. Scientists hang hydrophones from buoys and ships
+    and listen for months. Every whale species has its own voice — blue whales sing
+    deeper than any piano can play, and humpback songs change a little every year,
+    like fashions spreading from whale to whale.</p>
+  </div>
+
+  <h2 class="doors-title">Keep exploring</h2>
+  <div class="doors">
+    <a class="door-link" href="../museum/oceans.html">
+      <span class="d-emoji">🌊</span>
+      <span><span class="d-name">Explore the Oceans</span>
+      <span class="d-sub">The museum's ocean hall — The Stations live there too.</span></span>
+    </a>
+    <a class="door-link" href="../museum/submarine.html">
+      <span class="d-emoji">🚤</span>
+      <span><span class="d-name">Ride the submarine</span>
+      <span class="d-sub">Dive past the whales and photograph what you find.</span></span>
+    </a>
+    <a class="door-link" href="sea-plates.html">
+      <span class="d-emoji">🎨</span>
+      <span><span class="d-name">Sea Plates</span>
+      <span class="d-sub">Now see the sea: Haeckel's jewel-like drawings.</span></span>
+    </a>
+  </div>
+
+  <div class="pet-spot">
+    <button class="portal-pet" data-pet="echo" type="button" aria-label="Something listening nearby"></button>
+    <p class="pet-hint">Something out there is listening back…</p>
+  </div>
+</main>
+
+<script src="../assets/skin.js" defer></script>
+<script src="../assets/mystuff.js"></script>
+<script src="../assets/portal.js"></script>
+<script src="../museum/data/oceans.js"></script>
+<script>
+(function () {
+  "use strict";
+  var d = window.OOB_OCEANS_PAGE || { songs: [] };
+  var st = document.getElementById("stations");
+  d.songs.forEach(function (s) {
+    var wrap = document.createElement("div");
+    wrap.className = "pt-fact";
+    var t = document.createElement("p");
+    t.innerHTML = "<strong style='font-size:19px'>" + s.title + "</strong><br>" + s.note;
+    var au = document.createElement("audio");
+    au.controls = true;
+    au.src = "../museum/" + s.file;
+    au.style.width = "100%";
+    au.preload = "none";
+    wrap.appendChild(t);
+    wrap.appendChild(au);
+    st.appendChild(wrap);
+  });
+  window.__oobSongs = d.songs.length;
+})();
+</script>
+</body>
+</html>

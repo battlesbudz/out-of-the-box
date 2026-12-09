@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How It Works — The Portal — Out of the Box</title>
+<link rel="stylesheet" href="../assets/shell.css">
+<link rel="stylesheet" href="../assets/skin.css">
+<link rel="stylesheet" href="../assets/portal.css">
+<style>
+  .cutaway { background: #fff; border: 4px solid var(--ink); border-radius: 22px; padding: 14px; margin-top: 12px; }
+  .cutaway svg { width: 100%; height: auto; display: block; }
+  .steps { counter-reset: step; margin-top: 10px; }
+  .steps li { font-size: 17px; line-height: 1.5; margin: 7px 0; }
+</style>
+</head>
+<body data-site="how-it-works">
+
+<main class="pt-wrap">
+  <a class="back-link" href="../portal.html">← Back to the Portal</a>
+  <div class="pt-hero" style="background:#2c55b3">
+    <span class="pt-emoji">🔧</span>
+    <h1>How It Works</h1>
+    <p class="lede">Everyday machines, cut open so you can see inside.
+    We start with the most famous cut-open of all — the light bulb.</p>
+  </div>
+
+  <div class="cutaway">
+    <h2 style="margin-top:0">💡 A light bulb, cut open</h2>
+    <svg viewBox="0 0 360 300" role="img" aria-label="Diagram of a light bulb cut open, with labelled parts">
+      <!-- glass envelope -->
+      <path d="M180 18 C 235 18 262 62 262 105 C 262 140 240 158 228 178 L 228 205 L 132 205 L 132 178 C 120 158 98 140 98 105 C 98 62 125 18 180 18 Z"
+            fill="#eaf6ff" stroke="#1e3f8f" stroke-width="4"/>
+      <!-- filament supports -->
+      <line x1="160" y1="205" x2="168" y2="118" stroke="#5b4632" stroke-width="3"/>
+      <line x1="200" y1="205" x2="192" y2="118" stroke="#5b4632" stroke-width="3"/>
+      <!-- filament zigzag -->
+      <polyline points="168,118 174,108 180,118 186,108 192,118" fill="none" stroke="#f59e1b" stroke-width="5" stroke-linejoin="round"/>
+      <circle cx="180" cy="112" r="26" fill="rgba(255,183,28,.30)"/>
+      <!-- screw base -->
+      <g fill="#b9c4d6" stroke="#1e3f8f" stroke-width="3">
+        <path d="M132 205 L228 205 L222 224 L138 224 Z"/>
+        <path d="M138 224 L222 224 L216 242 L144 242 Z"/>
+        <path d="M144 242 L216 242 L208 258 L152 258 Z"/>
+      </g>
+      <path d="M160 258 L200 258 L188 276 L172 276 Z" fill="#5b4632"/>
+      <!-- labels -->
+      <g font-family="inherit" font-size="13.5" font-weight="800" fill="#1e3f8f">
+        <text x="8" y="60">Glass bulb</text>
+        <line x1="76" y1="57" x2="112" y2="72" stroke="#1e3f8f" stroke-width="2"/>
+        <text x="252" y="52">Gas inside</text>
+        <text x="252" y="68">(argon)</text>
+        <line x1="250" y1="60" x2="228" y2="86" stroke="#1e3f8f" stroke-width="2"/>
+        <text x="238" y="122">Filament</text>
+        <line x1="236" y1="118" x2="196" y2="114" stroke="#1e3f8f" stroke-width="2"/>
+        <text x="6" y="196">Support wires</text>
+        <line x1="98" y1="192" x2="158" y2="176" stroke="#1e3f8f" stroke-width="2"/>
+        <text x="240" y="228">Screw base</text>
+        <line x1="238" y1="224" x2="224" y2="222" stroke="#1e3f8f" stroke-width="2"/>
+        <text x="238" y="272">Foot contact</text>
+        <line x1="236" y1="268" x2="196" y2="266" stroke="#1e3f8f" stroke-width="2"/>
+      </g>
+    </svg>
+    <ol class="steps">
+      <li>Electricity flows in through the <strong>foot contact</strong> and up one support wire.</li>
+      <li>It squeezes through the <strong>filament</strong> — a tungsten wire thinner than a hair, coiled like a spring. Squeezing makes it glow white-hot, about 2,700°C.</li>
+      <li>The <strong>argon gas</strong> inside stops the filament burning up. In empty space or plain air it would fizz away in seconds.</li>
+      <li>The current flows back down the other wire and out through the <strong>screw base</strong>. Light!</li>
+    </ol>
+    <p class="note-line">Modern LED bulbs do the same job with no filament at all — a tiny
+    computer chip makes the light, uses about a tenth of the electricity, and lasts for years.</p>
+  </div>
+
+  <h2>The cut-open shelf</h2>
+  <div class="pt-cards" id="shelf"></div>
+
+  <h2 class="doors-title">Keep exploring</h2>
+  <div class="doors">
+    <a class="door-link" href="big-ideas.html">
+      <span class="d-emoji">💡</span>
+      <span><span class="d-name">The Big Ideas</span>
+      <span class="d-sub">57 inventions — the bulb's card there has doors of its own.</span></span>
+    </a>
+    <a class="door-link" href="../museum/globe.html?lat=40.54&lon=-74.36&place=Menlo%20Park%2C%20New%20Jersey">
+      <span class="d-emoji">🌍</span>
+      <span><span class="d-name">Menlo Park on the globe</span>
+      <span class="d-sub">Edison's invention factory, where the bulb first lit a whole street.</span></span>
+    </a>
+    <a class="door-link" href="../frame.html?tool=wikipedia">
+      <span class="d-emoji">📖</span>
+      <span><span class="d-name">Read it on Wikipedia</span>
+      <span class="d-sub">Full articles on every machine on this shelf.</span></span>
+    </a>
+  </div>
+
+  <div class="pet-spot">
+    <button class="portal-pet" data-pet="fixit" type="button" aria-label="Something in the toolbox"></button>
+    <p class="pet-hint">Something is rattling around in the toolbox…</p>
+  </div>
+</main>
+
+<script src="../assets/skin.js" defer></script>
+<script src="../assets/mystuff.js"></script>
+<script src="../assets/portal.js"></script>
+<script>
+(function () {
+  "use strict";
+  var MACHINES = [
+    { emoji: "🚽", name: "The Flush Toilet",
+      text: "Inside the tank hides a float — a ball that rides on the water. Flush, and the tank empties into the bowl; the falling water level drops the float, which opens a valve to refill. When the float is back up, the valve shuts. The bowl's S-shaped bend always holds a plug of water that seals smells away." },
+    { emoji: "🤐", name: "The Zipper",
+      text: "Two rows of tiny teeth face each other. The slider is a wedge: pull it up and it squeezes the teeth together so they lock, tooth into gap, like clasped hands. Pull it down and the wedge prises them apart. One motion, hundreds of handshakes." },
+    { emoji: "🚲", name: "The Bicycle",
+      text: "Your legs turn the front gear; the chain carries the turning to the back wheel. A big front gear and a small back gear trade strength for speed — one pedal turn can spin the wheel three times. Gear levers swap chain rings to change the trade." },
+    { emoji: "☂️", name: "The Umbrella",
+      text: "Eight ribs hinge on a sliding ring. Push the ring up the stick and the ribs spread, stretching the cloth into a dome. Rain hits the dome and runs off the edges — the curve is what makes it strong in wind." },
+    { emoji: "🍞", name: "The Toaster",
+      text: "Electricity heats thin wires until they glow cherry-red — the same trick as the light bulb's filament, run cooler. A timer (or a heat sensor in smart toasters) pops the toast up and switches off before breakfast becomes charcoal." },
+    { emoji: "🔑", name: "The Lock and Key",
+      text: "Inside a pin lock, springy pins sit in two pieces at different heights, blocking the turn. The right key's bumps lift each pin pair exactly to the seam — the 'shear line' — and the key turns. Wrong bumps, no turn." },
+    { emoji: "🫖", name: "The Electric Kettle",
+      text: "A hidden coil heats the water. As steam builds, it travels down a little channel onto a strip of two metals stuck together; the metals bend at different speeds when hot, the bend flips the switch — click — and the kettle turns itself off." },
+    { emoji: "🧲", name: "The Doorbell",
+      text: "Press the button and electricity flows through a coil of wire, turning an iron bar into a magnet — an electromagnet. The magnet yanks a hammer onto a bell: DING. Let go, and a spring pulls the hammer back, ready for the next visitor." }
+  ];
+  var grid = document.getElementById("shelf");
+  MACHINES.forEach(function (m) {
+    var d = document.createElement("div");
+    d.className = "pt-card";
+    d.innerHTML = '<span class="pc-emoji">' + m.emoji + '</span><div class="pc-body">' +
+      '<div class="pc-name">' + m.name + '</div>' +
+      '<p class="pc-text">' + m.text + "</p></div>";
+    grid.appendChild(d);
+  });
+  window.__oobMachines = MACHINES;
+})();
+</script>
+</body>
+</html>

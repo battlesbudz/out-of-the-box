@@ -6,11 +6,13 @@
 <title>The Portal — Out of the Box</title>
 <link rel="stylesheet" href="assets/shell.css">
 <link rel="stylesheet" href="assets/skin.css">
+<link rel="stylesheet" href="assets/portal.css">
 <style>
-  .portal { max-width: 640px; margin: 0 auto; padding: 8px 16px 40px; text-align: center; }
+  .portal { max-width: 860px; margin: 0 auto; padding: 8px 14px 44px; text-align: center; }
   .portal h1 { font-size: 40px; margin: 6px 0 2px; }
   .portal p { font-size: 20px; line-height: 1.45; color: var(--brown); }
   .spiral { font-size: 110px; line-height: 1; margin: 10px 0; animation: spin 14s linear infinite; display: inline-block; }
+  .spiral.fast { animation-duration: .7s; }
   @keyframes spin { to { transform: rotate(360deg); } }
   .portal .enter {
     font-family: inherit;
@@ -27,57 +29,80 @@
   .portal .enter:active { transform: translateY(3px); box-shadow: none; }
   .portal .landed { font-size: 22px; font-weight: 800; min-height: 30px; margin-top: 16px; }
   .portal .landed a { font-weight: 800; }
-  .portal .small { font-size: 16px; }
+  .portal .places { text-align: left; margin-top: 30px; }
+  .portal .places h2 { text-align: center; }
 </style>
 </head>
 <body>
 
 <main class="portal">
-  <div class="spiral" aria-hidden="true">🌀</div>
+  <div class="spiral" id="spiral" aria-hidden="true">🌀</div>
   <h1>The Portal</h1>
-  <p>Press ENTER and the Portal drops you somewhere in the box — a game, a tool, a map, a show. You never know where you will land.</p>
+  <p>Press ENTER and the Portal spins you away to one of its own little
+  worlds — robots, birds, caves, wonders and more. You never know where
+  you will land. Every place you discover becomes a star on your map,
+  and something small and friendly is hiding in every one…</p>
   <button class="enter" id="enter" type="button">ENTER 🌀</button>
   <div class="landed" id="landed" aria-live="polite"></div>
-  <p class="small">The Portal's own little worlds — robots, birds, caves, wonders — arrive in a later stage. For now it teleports you around the box we already have.</p>
+
+  <div class="doors" style="text-align:left">
+    <a class="door-link" href="portal/map.html">
+      <span class="d-emoji">⭐</span>
+      <span><span class="d-name">Places You've Been</span>
+      <span class="d-sub" id="star-count">Your constellation map of discovered places.</span></span>
+    </a>
+    <a class="door-link" href="museum/globe.html">
+      <span class="d-emoji">🌍</span>
+      <span><span class="d-name">Explore the World</span>
+      <span class="d-sub">The spinning globe — Portal places keep doors that land here.</span></span>
+    </a>
+  </div>
+
+  <section class="places">
+    <h2>All the Portal places</h2>
+    <div class="pt-cards" id="site-grid"></div>
+  </section>
 </main>
 
 <script src="assets/skin.js" defer></script>
+<script src="assets/mystuff.js"></script>
+<script src="assets/portal.js"></script>
 <script>
 (function () {
   "use strict";
-  // Stage 1 Portal: a real random teleport across the places the box
-  // already has. Stage 7 replaces the destination list with the
-  // authored topic mini-sites; the ENTER button and the spiral stay.
-  var PLACES = [
-    { name: "Dumplings", href: "games/dumplings/index.html" },
-    { name: "Singing Monsters", href: "games/singing-monsters/index.html" },
-    { name: "Pixel Art", href: "games/pixel-art/index.html" },
-    { name: "Retro Games", href: "games/retro/index.html" },
-    { name: "Maps", href: "maps/index.html" },
-    { name: "Wikipedia", href: "frame.html?tool=wikipedia" },
-    { name: "Piano", href: "games/piano/index.html" },
-    { name: "Chess", href: "games/chess/index.html" },
-    { name: "SculptGL", href: "frame.html?tool=sculptgl" },
-    { name: "Whiteboard", href: "frame.html?tool=excalidraw" },
-    { name: "Music Blocks", href: "games/music-blocks/index.html" },
-    { name: "Videos", href: "media/shorts/index.html" },
-    { name: "Movies", href: "media/movies/index.html" },
-    { name: "Tangram", href: "games/tangram/index.html" },
-    { name: "2048", href: "games/2048/index.html" },
-    { name: "Scratch", href: "games/scratch/index.html" },
-    { name: "Human Body", href: "games/human-body/index.html" },
-    { name: "Fototoon", href: "games/fototoon/index.html" }
-  ];
+  var grid = document.getElementById("site-grid");
+  Portal.SITES.forEach(function (s) {
+    var a = document.createElement("a");
+    a.className = "pt-card";
+    a.href = "portal/" + s.file;
+    a.style.textDecoration = "none";
+    a.style.color = "#2b2118";
+    a.innerHTML = '<span class="pc-emoji">' + s.emoji + '</span>' +
+      '<span class="pc-body" style="display:block">' +
+      '<span class="pc-name">' + s.name + '</span>' +
+      '<span class="pc-text" style="display:block">' + s.blurb + '</span></span>';
+    grid.appendChild(a);
+  });
+
+  Portal.getVisited().then(function (visited) {
+    var el = document.getElementById("star-count");
+    if (visited.length) {
+      el.textContent = visited.length + (visited.length === 1 ? " star" : " stars") +
+        " charted so far. Come and see your map!";
+    }
+  });
+
   var landed = document.getElementById("landed");
+  var spiral = document.getElementById("spiral");
   document.getElementById("enter").addEventListener("click", function () {
-    var pick = PLACES[Math.floor(Math.random() * PLACES.length)];
+    var pick = Portal.SITES[Math.floor(Math.random() * Portal.SITES.length)];
+    spiral.classList.add("fast");
     landed.innerHTML = "";
     var a = document.createElement("a");
-    a.href = pick.href;
+    a.href = "portal/" + pick.file;
     a.textContent = "You landed on " + pick.name + "! Go there →";
     landed.appendChild(a);
-    // A second press goes straight there.
-    setTimeout(function () { location.href = pick.href; }, 900);
+    setTimeout(function () { location.href = "portal/" + pick.file; }, 900);
   });
 })();
 </script>

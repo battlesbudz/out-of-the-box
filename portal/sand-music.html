@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Falling Sand Music Box — The Portal — Out of the Box</title>
+<link rel="stylesheet" href="../assets/shell.css">
+<link rel="stylesheet" href="../assets/skin.css">
+<link rel="stylesheet" href="../assets/portal.css">
+</head>
+<body data-site="sand-music">
+
+<main class="pt-wrap">
+  <a class="back-link" href="../portal.html">← Back to the Portal</a>
+  <div class="pt-hero" style="background:#b8860b">
+    <span class="pt-emoji">🎵</span>
+    <h1>Falling Sand Music Box</h1>
+    <p class="lede">Pour the sand and listen: every grain that lands plays a note.
+    Low piles sing low notes, tall towers sing high ones — the pitch follows where
+    the grain lands. Different colours sing in different voices.</p>
+  </div>
+
+  <div class="pt-stage" style="background:#16283f">
+    <canvas id="sand" width="880" height="560" aria-label="Falling sand music toy"></canvas>
+  </div>
+
+  <div class="ctl-row" id="swatches" role="group" aria-label="Sand colours and voices"></div>
+  <div class="ctl-row">
+    <button class="ctl-btn" id="btn-rain" type="button">🌧️ Sand shower</button>
+    <button class="ctl-btn" id="btn-clear" type="button">🧹 Empty the box</button>
+    <span class="note-line" id="note-readout" aria-live="polite">Notes played: 0</span>
+  </div>
+
+  <div class="pt-fact">
+    <h2>How the music works</h2>
+    <p>The notes come from a <strong>pentatonic scale</strong> — a set of five notes
+    (C, D, E, G, A) that sound good together in any order, which is why the sand
+    can never play a wrong note. Wind chimes and many folk songs use the same
+    trick. The left of the box sings low, the right sings high, and each colour
+    is a different instrument voice.</p>
+  </div>
+
+  <h2 class="doors-title">Keep exploring</h2>
+  <div class="doors">
+    <a class="door-link" href="splatter.html">
+      <span class="d-emoji">🎨</span>
+      <span><span class="d-name">Splatter Paint</span>
+      <span class="d-sub">Fling paint on a canvas, Pollock-style.</span></span>
+    </a>
+    <a class="door-link" href="../create.html">
+      <span class="d-emoji">🎹</span>
+      <span><span class="d-name">The Music Room</span>
+      <span class="d-sub">Piano, guitar, drums and Track Factory live in Create.</span></span>
+    </a>
+    <a class="door-link" href="below-ground.html">
+      <span class="d-emoji">🔦</span>
+      <span><span class="d-name">Below Ground</span>
+      <span class="d-sub">From sand to stone: explore the caves by torchlight.</span></span>
+    </a>
+  </div>
+
+  <div class="pet-spot">
+    <button class="portal-pet" data-pet="sandy" type="button" aria-label="Something buried in the sand"></button>
+    <p class="pet-hint">Something is buried in the sand pile…</p>
+  </div>
+</main>
+
+<script src="../assets/skin.js" defer></script>
+<script src="../assets/mystuff.js"></script>
+<script src="../assets/portal.js"></script>
+<script>
+(function () {
+  "use strict";
+  var canvas = document.getElementById("sand");
+  var ctx = canvas.getContext("2d");
+  var CELL = 5;
+  var COLS = Math.floor(canvas.width / CELL);   // 176
+  var ROWS = Math.floor(canvas.height / CELL);  // 112
+  var grid = new Uint8Array(COLS * ROWS);
+  var falling = new Uint8Array(COLS * ROWS);
+  var SAND = [
+    { name: "Gold — soft bell", css: "#ffd76a", type: "sine" },
+    { name: "Coral — warm pluck", css: "#ff8a65", type: "triangle" },
+    { name: "Sky — round flute", css: "#64b5f6", type: "sine" },
+    { name: "Leaf — woody knock", css: "#81c784", type: "square" },
+    { name: "Violet — buzzy bee", css: "#ba68c8", type: "sawtooth" }
+  ];
+  var cur = 0;
+  var notesPlayed = 0;
+  var readout = document.getElementById("note-readout");
+
+  var sw = document.getElementById("swatches");
+  SAND.forEach(function (s, i) {
+    var b = document.createElement("button");
+    b.className = "swatch" + (i === 0 ? " on" : "");
+    b.type = "button";
+    b.style.background = s.css;
+    b.title = s.name;
+    b.setAttribute("aria-label", s.name);
+    b.addEventListener("click", function () {
+      cur = i;
+      sw.querySelectorAll(".swatch").forEach(function (x) { x.classList.remove("on"); });
+      b.classList.add("on");
+    });
+    sw.appendChild(b);
+  });
+
+  /* --- audio: notes as grains land --------------------------------- */
+  var AC = null, master = null;
+  function audio() {
+    if (AC) { if (AC.state === "suspended") { AC.resume(); } return AC; }
+    var Ctor = window.AudioContext || window.webkitAudioContext;
+    if (!Ctor) { return null; }
+    AC = new Ctor();
+    master = AC.createGain();
+    master.gain.value = 0.16;
+    var lp = AC.createBiquadFilter();
+    lp.type = "lowpass"; lp.frequency.value = 3200;
+    master.connect(lp); lp.connect(AC.destination);
+    return AC;
+  }
+  var PENTA = [0, 2, 4, 7, 9]; // C D E G A
+  function freqFor(col) {
+    var steps = 15; // a little over two pentatonic octaves across the box
+    var step = Math.floor(col / COLS * steps);
+    var semis = PENTA[step % 5] + 12 * Math.floor(step / 5);
+    return 261.63 * Math.pow(2, semis / 12);
+  }
+  var lastNoteAt = 0;
+  function playNote(col, voice) {
+    var ac = audio();
+    if (!ac) { return; }
+    var now = performance.now();
+    if (now - lastNoteAt < 45) { return; } // keep it musical, not a buzz
+    lastNoteAt = now;
+    var o = ac.createOscillator();
+    var g = ac.createGain();
+    o.type = SAND[voice].type;
+    o.frequency.value = freqFor(col);
+    var t = ac.currentTime;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.5, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.55);
+    o.connect(g); g.connect(master);
+    o.start(t); o.stop(t + 0.6);
+    notesPlayed++;
+    readout.textContent = "Notes played: " + notesPlayed;
+  }
+
+  /* --- the sand ------------------------------------------------------ */
+  function idx(x, y) { return y * COLS + x; }
+  function pour(cx, cy, n, voice) {
+    audio();
+    for (var i = 0; i < n; i++) {
+      var x = cx + Math.floor((Math.random() - 0.5) * 7);
+      var y = cy + Math.floor((Math.random() - 0.5) * 3);
+      if (x >= 0 && x < COLS && y >= 0 && y < ROWS && !grid[idx(x, y)]) {
+        grid[idx(x, y)] = voice + 1;
+      }
+    }
+  }
+  var landCols = [];
+  function step() {
+    landCols.length = 0;
+    for (var y = ROWS - 2; y >= 0; y--) {
+      var ltr = Math.random() < 0.5;
+      for (var xi = 0; xi < COLS; xi++) {
+        var x = ltr ? xi : COLS - 1 - xi;
+        var i = idx(x, y);
+        var v = grid[i];
+        if (!v) { continue; }
+        var below = idx(x, y + 1);
+        if (!grid[below]) {
+          grid[below] = v; grid[i] = 0; falling[below] = 1;
+        } else {
+          var dir = Math.random() < 0.5 ? -1 : 1;
+          var moved = false;
+          for (var t = 0; t < 2 && !moved; t++) {
+            var nx = x + (t === 0 ? dir : -dir);
+            if (nx >= 0 && nx < COLS && !grid[idx(nx, y + 1)]) {
+              grid[idx(nx, y + 1)] = v; grid[i] = 0; falling[idx(nx, y + 1)] = 1;
+              moved = true;
+            }
+          }
+          if (!moved && falling[i]) {
+            falling[i] = 0;
+            if (landCols.length < 40) { landCols.push({ col: x, voice: v - 1 }); }
+          }
+        }
+      }
+    }
+    // grains resting on the floor also "land"
+    for (var fx = 0; fx < COLS; fx++) {
+      var fi = idx(fx, ROWS - 1);
+      if (grid[fi] && falling[fi]) {
+        falling[fi] = 0;
+        if (landCols.length < 40) { landCols.push({ col: fx, voice: grid[fi] - 1 }); }
+      }
+    }
+    if (landCols.length) {
+      var pick = landCols[Math.floor(Math.random() * landCols.length)];
+      playNote(pick.col, pick.voice);
+    }
+  }
+  function draw() {
+    ctx.fillStyle = "#16283f";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    for (var y = 0; y < ROWS; y++) {
+      for (var x = 0; x < COLS; x++) {
+        var v = grid[idx(x, y)];
+        if (v) {
+          ctx.fillStyle = SAND[v - 1].css;
+          ctx.fillRect(x * CELL, y * CELL, CELL, CELL);
+        }
+      }
+    }
+  }
+  var running = true;
+  (function loop() {
+    if (running) { step(); step(); draw(); }
+    requestAnimationFrame(loop);
+  })();
+
+  function toCell(e) {
+    var r = canvas.getBoundingClientRect();
+    return {
+      x: Math.floor((e.clientX - r.left) / r.width * COLS),
+      y: Math.floor((e.clientY - r.top) / r.height * ROWS)
+    };
+  }
+  var pouring = false;
+  canvas.addEventListener("pointerdown", function (e) {
+    e.preventDefault();
+    pouring = true;
+    canvas.setPointerCapture(e.pointerId);
+    var c = toCell(e);
+    pour(c.x, c.y, 60, cur);
+  });
+  canvas.addEventListener("pointermove", function (e) {
+    if (!pouring) { return; }
+    var c = toCell(e);
+    pour(c.x, c.y, 26, cur);
+  });
+  canvas.addEventListener("pointerup", function () { pouring = false; });
+  canvas.addEventListener("pointercancel", function () { pouring = false; });
+
+  document.getElementById("btn-rain").addEventListener("click", function () {
+    for (var i = 0; i < 26; i++) {
+      pour(Math.floor(Math.random() * COLS), Math.floor(Math.random() * 6), 22, i % SAND.length);
+    }
+  });
+  document.getElementById("btn-clear").addEventListener("click", function () {
+    grid.fill(0); falling.fill(0);
+  });
+
+  window.__oobSand = {
+    pour: pour, step: step, grid: grid, COLS: COLS, ROWS: ROWS,
+    notesPlayed: function () { return notesPlayed; },
+    grainCount: function () { var n = 0; for (var i = 0; i < grid.length; i++) { if (grid[i]) { n++; } } return n; }
+  };
+})();
+</script>
+</body>
+</html>

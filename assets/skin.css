@@ -578,3 +578,20 @@ body.app-dark .topbar nav a.active { background: #ffb340; color: #241b12; border
 /* home footer */
 .skin-footer { text-align: center; color: #8b765e; font-size: 15px; padding: 26px 16px 10px; max-width: 860px; margin: 0 auto; }
 .skin-footer a { color: var(--ink-soft); font-weight: 700; }
+
+/* --- Pixel Pets (Stage 7): the perch + the My Board strip ---------
+   Found pets follow you around the box: skin.js renders them perched
+   at the corner of every page, and on the home page they also take
+   their place on the My Board strip. */
+#pet-perch { position: fixed; right: 8px; bottom: 8px; z-index: 900; display: none; gap: 4px; }
+#pet-perch.show { display: flex; }
+#pet-perch .perch-pet { width: 44px; height: 44px; border-radius: 50%; background: rgba(255,248,220,.95);
+  border: 3px solid var(--ink); display: flex; align-items: center; justify-content: center; font-size: 24px;
+  text-decoration: none; box-shadow: 0 2px 6px rgba(30,63,143,.35); }
+.pet-strip { display: none; background: #fff8dc; border: 4px solid #b8860b; border-radius: 20px;
+  padding: 10px 14px; margin-top: 14px; }
+.pet-strip.show { display: block; }
+.pet-strip h3 { margin: 0 0 4px; font-size: 19px; color: #8a6d1f; }
+.pet-strip .strip-pets { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
+.pet-strip .strip-pet { text-align: center; font-size: 34px; line-height: 1.1; text-decoration: none; color: #2b2118; }
+.pet-strip .strip-pet span { display: block; font-size: 12.5px; font-weight: 800; max-width: 74px; }

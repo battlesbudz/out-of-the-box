@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Wonders — The Portal — Out of the Box</title>
+<link rel="stylesheet" href="../assets/shell.css">
+<link rel="stylesheet" href="../assets/skin.css">
+<link rel="stylesheet" href="../assets/portal.css">
+</head>
+<body data-site="wonders">
+
+<main class="pt-wrap">
+  <a class="back-link" href="../portal.html">← Back to the Portal</a>
+  <div class="pt-hero" style="background:#6a4caf">
+    <span class="pt-emoji">🏛️</span>
+    <h1>The Wonders</h1>
+    <p class="lede">People keep making lists of the most amazing places on Earth —
+    and arguing about them. Here are the famous seven new wonders built by humans,
+    the one ancient wonder still standing, and five wonders nature built herself.
+    Every card can fly you there on the globe.</p>
+  </div>
+
+  <div class="pt-cards" id="wonders"></div>
+
+  <h2 class="doors-title">Keep exploring</h2>
+  <div class="doors">
+    <a class="door-link" href="../museum/globe.html">
+      <span class="d-emoji">🌍</span>
+      <span><span class="d-name">Explore the World</span>
+      <span class="d-sub">All of these wonders are waiting on the spinning globe.</span></span>
+    </a>
+    <a class="door-link" href="below-ground.html">
+      <span class="d-emoji">🔦</span>
+      <span><span class="d-name">Below Ground</span>
+      <span class="d-sub">Nature's wonders under the earth, by torchlight.</span></span>
+    </a>
+    <a class="door-link" href="out-to-play.html">
+      <span class="d-emoji">🏃</span>
+      <span><span class="d-name">Out to Play</span>
+      <span class="d-sub">Enough sitting — 18 games to play outside.</span></span>
+    </a>
+  </div>
+
+  <div class="pet-spot">
+    <button class="portal-pet" data-pet="rocky" type="button" aria-label="Something sure-footed up high"></button>
+    <p class="pet-hint">Something sure-footed has climbed down from the high places…</p>
+  </div>
+</main>
+
+<script src="../assets/skin.js" defer></script>
+<script src="../assets/mystuff.js"></script>
+<script src="../assets/portal.js"></script>
+<script>
+(function () {
+  "use strict";
+  // [img|null, emoji, name, where, lat, lon, text, credit]
+  var WONDERS = [
+    ["img/wonder-pyramid.jpg", "", "Great Pyramid of Giza", "Egypt · built ~2560 BCE", 29.98, 31.13,
+     "The only wonder of the ancient world still standing. For more than 3,800 years it was the tallest thing humans had ever built.", "Photo: kallerna, CC BY-SA 3.0"],
+    ["img/wonder-great-wall.jpg", "", "Great Wall of China", "China · built over 2,000 years", 40.43, 116.57,
+     "All its walls and branches together stretch over 21,000 kilometres. It was built piece by piece by many dynasties to guard China's north.", "Photo: Steven Sun, CC BY-SA 4.0"],
+    ["img/wonder-petra.jpg", "", "Petra", "Jordan · carved ~312 BCE", 30.33, 35.44,
+     "A whole city carved into rose-red cliffs and hidden at the end of a narrow canyon. The Treasury's doorway is one solid piece of carved rock.", "Photo: Esin Üstün, CC BY 2.0"],
+    ["img/wonder-colosseum.jpg", "", "The Colosseum", "Rome, Italy · opened 80 CE", 41.89, 12.49,
+     "Rome's giant stadium held about 50,000 spectators. It could even be flooded with water to stage pretend sea battles.", "Photo: Wilfredor, CC0"],
+    ["img/wonder-taj-mahal.jpg", "", "Taj Mahal", "Agra, India · finished ~1653", 27.17, 78.04,
+     "An emperor built this white marble palace in memory of his wife. Its stone seems to change colour with the sky — pink at dawn, gold in the evening.", "Photo: Asitjain, CC BY-SA 3.0"],
+    ["img/wonder-machu-picchu.jpg", "", "Machu Picchu", "Peru · built ~1450", -13.16, -72.54,
+     "An Inca city high in the clouds. Its stones are fitted so tightly, without any mortar, that you cannot slip a credit card between them.", "Photo: Martin St-Amant, CC BY-SA 3.0"],
+    ["img/wonder-chichen-itza.jpg", "", "Chichen Itza", "Mexico · built ~600–900 CE", 20.68, -88.57,
+     "Twice a year, on the equinoxes, the afternoon sun makes a shadow serpent slither down this pyramid's staircase — exactly as its Maya builders planned.", "Photo: Daniel Schwen, CC BY-SA 4.0"],
+    ["img/wonder-christ.jpg", "", "Christ the Redeemer", "Rio de Janeiro, Brazil · opened 1931", -22.95, -43.21,
+     "A statue with arms open wide, standing on a mountain above Rio. It is struck by lightning several times every year.", "Photo: Arne Müseler, CC BY-SA 3.0 de"],
+    ["img/wonder-grand-canyon.jpg", "", "Grand Canyon", "Arizona, USA · carved by the Colorado River", 36.11, -112.11,
+     "A crack in the Earth 446 kilometres long and a mile deep. The river carved it grain by grain; the rocks at the bottom are nearly 2 billion years old.", "Photo: Krigore, CC BY-SA 4.0"],
+    ["img/wonder-victoria-falls.jpg", "", "Victoria Falls", "Zambia & Zimbabwe", -17.92, 25.86,
+     "The largest sheet of falling water in the world — more than a mile wide. Its local name, Mosi-oa-Tunya, means 'the smoke that thunders'.", "Photo: Diego Delso, CC BY-SA 4.0"],
+    ["img/wonder-everest.jpg", "", "Mount Everest", "Nepal & China · 8,849 m", 27.99, 86.93,
+     "The tallest mountain on Earth — and still growing about 4 millimetres a year as two continents slowly push into each other.", "Photo: Ggia, CC BY-SA 3.0"],
+    ["img/wonder-aurora.jpg", "", "The Northern Lights", "The Arctic sky", 68.0, 18.0,
+     "Ribbons of green and purple light dance over the poles when particles flying from the Sun strike Earth's upper atmosphere and make it glow.", "Photo: Stephan Sprinz, CC BY 4.0"],
+    [null, "🐠", "Great Barrier Reef", "Australia · grown by coral animals", -18.29, 147.70,
+     "The biggest living structure on Earth — a coral city bigger than the whole United Kingdom, home to 1,500 kinds of fish. It has its own page in the Field Almanac's world, and a pin on the globe.", ""]
+  ];
+  var grid = document.getElementById("wonders");
+  WONDERS.forEach(function (w) {
+    var d = document.createElement("div");
+    d.className = "pt-card";
+    d.innerHTML = (w[0] ? '<img src="' + w[0] + '" alt="">' : '<span class="pc-emoji">' + w[1] + "</span>") +
+      '<div class="pc-body"><div class="pc-name">' + w[2] + "</div>" +
+      '<div class="pc-sub">' + w[3] + "</div>" +
+      '<p class="pc-text">' + w[6] + "</p>" +
+      (w[7] ? '<p class="credit" style="margin-top:4px">' + w[7] + "</p>" : "") +
+      '<a class="bigbtn blue" style="font-size:15.5px;padding:9px 13px" href="../museum/globe.html?lat=' +
+      w[4] + "&lon=" + w[5] + "&place=" + encodeURIComponent(w[2]) +
+      '">🌍 See it on the globe</a></div>';
+    grid.appendChild(d);
+  });
+  window.__oobWonders = WONDERS.length;
+})();
+</script>
+</body>
+</html>

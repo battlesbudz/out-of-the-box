@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Big Ideas — The Portal — Out of the Box</title>
+<link rel="stylesheet" href="../assets/shell.css">
+<link rel="stylesheet" href="../assets/skin.css">
+<link rel="stylesheet" href="../assets/portal.css">
+<style>
+  .bulb-links { display: grid; gap: 7px; margin-top: 9px; }
+  .bulb-links a { display: block; background: #fff8dc; border: 3px solid #b8860b; border-radius: 12px;
+    padding: 8px 10px; font-weight: 800; font-size: 14.5px; color: #7a5b12; text-decoration: none; }
+</style>
+</head>
+<body data-site="big-ideas">
+
+<main class="pt-wrap">
+  <a class="back-link" href="../portal.html">← Back to the Portal</a>
+  <div class="pt-hero" style="background:#e8a10c">
+    <span class="pt-emoji">💡</span>
+    <h1>The Big Ideas</h1>
+    <p class="lede">57 inventions that changed the world, on one long carousel.
+    Swipe or use the arrows. Every card was once just somebody's idea —
+    including the light bulb, which has doors of its own.</p>
+  </div>
+
+  <div class="carousel" id="carousel"></div>
+  <div class="car-nav">
+    <button class="ctl-btn" id="car-prev" type="button">← Back</button>
+    <span class="car-count" id="car-count"></span>
+    <button class="ctl-btn" id="car-next" type="button">Next →</button>
+  </div>
+
+  <div class="pt-fact">
+    <h2>🧠 Your turn</h2>
+    <p>Every invention here began as a question: <em>what if…?</em> Edison tested
+    thousands of materials for his light-bulb filament before bamboo worked.
+    The next card on this carousel hasn't been invented yet. It might be yours.</p>
+  </div>
+
+  <h2 class="doors-title">Keep exploring</h2>
+  <div class="doors">
+    <a class="door-link" href="how-it-works.html">
+      <span class="d-emoji">🔧</span>
+      <span><span class="d-name">How It Works</span>
+      <span class="d-sub">See the light bulb — and seven more machines — cut open.</span></span>
+    </a>
+    <a class="door-link" href="robots.html">
+      <span class="d-emoji">🤖</span>
+      <span><span class="d-name">All About Robots</span>
+      <span class="d-sub">The newest big ideas walk, roll and fly.</span></span>
+    </a>
+    <a class="door-link" href="../frame.html?tool=wikipedia">
+      <span class="d-emoji">📖</span>
+      <span><span class="d-name">Read more on Wikipedia</span>
+      <span class="d-sub">Every invention here has a whole article waiting.</span></span>
+    </a>
+  </div>
+
+  <div class="pet-spot">
+    <button class="portal-pet" data-pet="sparky" type="button" aria-label="Something glowing near the ideas"></button>
+    <p class="pet-hint">Something glows a little brighter around bright ideas…</p>
+  </div>
+</main>
+
+<script src="../assets/skin.js" defer></script>
+<script src="../assets/mystuff.js"></script>
+<script src="../assets/portal.js"></script>
+<script>
+(function () {
+  "use strict";
+  // [emoji, name, when + who, one-liner]
+  var IDEAS = [
+    ["🛞", "The Wheel", "~3500 BCE · Mesopotamia", "Started as a potter's wheel — then changed travel forever."],
+    ["✍️", "Writing", "~3400 BCE · Sumer", "Marks in clay that let ideas outlive the people who had them."],
+    ["📄", "Paper", "105 CE · Cai Lun, China", "Light and cheap: books became possible for everyone."],
+    ["🖨️", "The Printing Press", "1440 · Johannes Gutenberg", "Books by the hundreds instead of one by hand."],
+    ["🧭", "The Compass", "~1100s · China & Europe", "A needle that always knows north. Sailors crossed oceans with it."],
+    ["👓", "Eyeglasses", "~1286 · Italy", "Two little lenses that gave scholars decades more reading."],
+    ["🕰️", "The Mechanical Clock", "~1300s · Europe", "Time you could hang on a wall."],
+    ["🔬", "The Microscope", "~1590 · the Janssen family", "A whole invisible world, suddenly visible."],
+    ["🔭", "The Telescope", "1608 · Hans Lippershey", "Galileo pointed one at the sky and found Jupiter's moons."],
+    ["🎈", "The Hot-Air Balloon", "1783 · Montgolfier brothers", "The first humans to fly rode under a bag of hot air."],
+    ["💉", "Vaccination", "1796 · Edward Jenner", "A scratch that taught the body to beat smallpox before meeting it."],
+    ["🔋", "The Battery", "1800 · Alessandro Volta", "The first steady electric current, from a stack of metals."],
+    ["🚂", "The Steam Locomotive", "1804 · Richard Trevithick", "The railway age begins — towns got clocks set to train time."],
+    ["🚲", "The Bicycle", "1817 → 1885", "From a wooden hobby-horse to the safety bicycle we still ride."],
+    ["📷", "Photography", "1826 · Nicéphore Niépce", "The first photo needed eight hours of light."],
+    ["⚡", "The Telegraph", "1837 · Morse and others", "Messages at the speed of lightning, spelled in dots and dashes."],
+    ["♨️", "The Steam Engine", "1712 → 1776 · Newcomen & Watt", "Muscles made of fire and water. Factories and trains followed."],
+    ["💡", "The Light Bulb", "1879 · Edison & Swan", "Edison tested thousands of filaments before one glowed for hours. This card has doors — look below!", "bulb"],
+    ["☎️", "The Telephone", "1876 · Alexander Graham Bell", "'Mr Watson, come here' — the first words ever spoken down a wire."],
+    ["🎙️", "The Phonograph", "1877 · Thomas Edison", "The first machine that could play a voice back."],
+    ["🚗", "The Automobile", "1885 · Karl Benz", "A carriage with an engine instead of a horse."],
+    ["🎬", "Movies", "1890s · Edison & the Lumières", "Moving pictures! The first audiences ducked at an oncoming train."],
+    ["📻", "Radio", "1895 · Marconi & Tesla", "Voices and music, flying through thin air."],
+    ["✈️", "The Airplane", "1903 · the Wright brothers", "Twelve seconds over Kitty Hawk that changed the world."],
+    ["📺", "Television", "1927 · Philo Farnsworth", "Invented by a 21-year-old who got the idea ploughing a field in rows."],
+    ["💊", "Penicillin", "1928 · Alexander Fleming", "A mouldy dish that became the first great antibiotic."],
+    ["🛩️", "The Jet Engine", "1930s · Whittle & von Ohain", "Planes got fast, loud and very, very high."],
+    ["🖥️", "The Computer", "1936–45 · Turing, Zuse & the ENIAC team", "Machines that follow instructions written as numbers."],
+    ["🔌", "The Transistor", "1947 · the Bell Labs team", "The tiny switch inside every computer chip on Earth."],
+    ["🩹", "Velcro", "1948 · George de Mestral", "He copied the burrs that stuck to his dog's fur."],
+    ["💳", "The Credit Card", "1950 · Diners Club", "Pay later, in plastic. It started with a forgotten wallet."],
+    ["🔦", "The Laser", "1960 · Theodore Maiman", "Light so pure and straight it can measure the distance to the Moon."],
+    ["🌐", "The Internet", "1969–83 · the ARPANET team", "Networks joined into one network of networks."],
+    ["📧", "Email", "1971 · Ray Tomlinson", "He sent the first one — and chose the @ sign."],
+    ["📱", "The Mobile Phone", "1973 · Martin Cooper", "His first call was to his rival at the other phone company."],
+    ["💾", "The Personal Computer", "1977 · Apple II & friends", "Computers left the laboratory and moved onto desks."],
+    ["🕸️", "The World Wide Web", "1989 · Tim Berners-Lee", "Pages and links for everyone — he gave it away free."],
+    ["🛰️", "GPS", "1978–93 · opened to everyone", "Satellites that can tell you exactly where on Earth you are."],
+    ["📸", "The Digital Camera", "1975 · Steven Sasson", "The first weighed 3.6 kg and took 23 seconds per photo."],
+    ["🕹️", "The Home Games Console", "1972 · Magnavox Odyssey", "The first home console used plastic overlays stuck on the TV."],
+    ["🍫", "The Microwave Oven", "1945 · Percy Spencer", "A chocolate bar melted in his pocket near a radar set. Dinner followed."],
+    ["❄️", "Air Conditioning", "1902 · Willis Carrier", "Invented to stop paper wrinkling in a printing shop."],
+    ["🧊", "The Refrigerator", "1913–27 · home models", "The cold box that ended the daily ice delivery."],
+    ["🧺", "The Electric Washing Machine", "1908", "The great chore-eater: it gave back hours every single week."],
+    ["🤐", "The Zipper", "1913 · Gideon Sundback", "The 'hookless fastener'. It took 20 years of tries to get right."],
+    ["🖊️", "The Ballpoint Pen", "1938 · László Bíró", "A tiny rolling ball carries the ink. No more dipping."],
+    ["📎", "The Paperclip", "~1899", "A bent wire so perfect that nobody has beaten it in 125 years."],
+    ["🧷", "The Safety Pin", "1849 · Walter Hunt", "Invented in one afternoon — and it still works exactly the same."],
+    ["🧱", "The LEGO Brick", "1958 · Ole Kirk Christiansen", "Today's bricks still click into bricks from 1958."],
+    ["🧩", "The Rubik's Cube", "1974 · Ernő Rubik", "A geometry teaching tool that became the world's favourite puzzle."],
+    ["🗒️", "The Post-it Note", "1974 · Silver & Fry", "A 'failed' glue that barely stuck became a billion sticky notes."],
+    ["🧮", "The Pocket Calculator", "1967 · Texas Instruments", "A whole adding machine that fits in a pocket."],
+    ["🔔", "The Smoke Detector", "1965 · home models", "A tiny nose that never sleeps, guarding the house."],
+    ["🚙", "The Three-Point Seat Belt", "1959 · Nils Bohlin, Volvo", "Volvo gave the patent away free, because it saved lives."],
+    ["☀️", "The Solar Cell", "1954 · Bell Labs", "Sunlight, turned straight into electricity."],
+    ["💡", "The LED", "1962 · Nick Holonyak", "Little lights that sip power and shine for years. (The bulb's tiny grandchild!)"],
+    ["🖨️", "3D Printing", "1984 · Chuck Hull", "Printing objects the way printers print pages — layer by layer."]
+  ];
+  var car = document.getElementById("carousel");
+  IDEAS.forEach(function (it) {
+    var d = document.createElement("div");
+    d.className = "pt-card";
+    var html = '<span class="pc-emoji">' + it[0] + '</span><div class="pc-body">' +
+      '<div class="pc-name">' + it[1] + '</div>' +
+      '<div class="pc-sub">' + it[2] + '</div>' +
+      '<p class="pc-text">' + it[3] + "</p>";
+    if (it[4] === "bulb") {
+      html += '<div class="bulb-links">' +
+        '<a href="../museum/globe.html?lat=40.54&lon=-74.36&place=Menlo%20Park%2C%20New%20Jersey">🌍 See where on the globe — Edison\'s Menlo Park lab</a>' +
+        '<a href="../frame.html?tool=wikipedia">📖 Read it on Simple Wikipedia</a>' +
+        '<a href="how-it-works.html">🔍 See a light bulb cut open</a></div>';
+    }
+    html += "</div>";
+    d.innerHTML = html;
+    car.appendChild(d);
+  });
+
+  var count = document.getElementById("car-count");
+  function updateCount() {
+    var w = car.firstElementChild ? car.firstElementChild.offsetWidth + 12 : 230;
+    var idx = Math.min(IDEAS.length, Math.round(car.scrollLeft / w) + 1);
+    count.textContent = "Card " + idx + " of " + IDEAS.length;
+  }
+  car.addEventListener("scroll", updateCount, { passive: true });
+  updateCount();
+  function page(dir) {
+    var w = car.firstElementChild ? car.firstElementChild.offsetWidth + 12 : 230;
+    car.scrollBy({ left: dir * w, behavior: "smooth" });
+  }
+  document.getElementById("car-prev").addEventListener("click", function () { page(-1); });
+  document.getElementById("car-next").addEventListener("click", function () { page(1); });
+  window.__oobIdeas = IDEAS;
+})();
+</script>
+</body>
+</html>

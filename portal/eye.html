@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Eye — The Portal — Out of the Box</title>
+<link rel="stylesheet" href="../assets/shell.css">
+<link rel="stylesheet" href="../assets/skin.css">
+<link rel="stylesheet" href="../assets/portal.css">
+<style>
+  .scale { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+  .scale span { flex: 1 1 96px; border: 3px solid var(--ink); border-radius: 14px; padding: 8px 6px;
+    text-align: center; font-weight: 800; font-size: 14px; color: #fff; }
+</style>
+</head>
+<body data-site="eye">
+
+<main class="pt-wrap">
+  <a class="back-link" href="../portal.html">← Back to the Portal</a>
+  <div class="pt-hero" style="background:#455a64">
+    <span class="pt-emoji">🌀</span>
+    <h1>The Eye</h1>
+    <p class="lede">Hurricanes are the biggest storms on Earth — some are wider than
+    whole countries. This is the story of how they spin, the eerie calm at their
+    centre, and the famous storms history remembers.</p>
+  </div>
+  <img class="pt-hero-photo" src="img/eye-hurricane.jpg"
+       alt="A hurricane spiralling below the International Space Station">
+  <p class="credit">Hurricane Helene, photographed from the International Space Station in 2024. Photo: NASA, public domain.</p>
+
+  <div class="pt-fact">
+    <h2>👁️ The calm in the middle</h2>
+    <p>A hurricane is powered by warm sea water. Heat rises, air rushes in to
+    replace it, and because the Earth is spinning, the rushing air curves — the
+    whole storm begins to rotate like a giant spinning top. In the exact centre
+    is <strong>the eye</strong>: a cylinder of calm, sometimes 50 kilometres wide,
+    where the wind drops, the rain stops, and the sky can turn blue. Sailors and
+    pilots who have passed through say birds get trapped in the eye and ride it
+    for days. Around the eye is the <strong>eyewall</strong> — the fiercest winds
+    of all. The calm is real, but it is a pause, not the end: the other half of
+    the storm is still coming.</p>
+    <div class="pet-spot" style="margin-top:8px">
+      <button class="portal-pet" data-pet="petal" type="button" aria-label="Something riding the winds in the eye"></button>
+      <p class="pet-hint">Something small rides the winds, right here in the calm eye…</p>
+    </div>
+  </div>
+
+  <div class="pt-fact">
+    <h2>🌡️ How strong is a hurricane?</h2>
+    <p>Scientists grade hurricanes on the Saffir–Simpson scale, 1 to 5, by wind speed:</p>
+    <div class="scale">
+      <span style="background:#58b368">1<br>119–153 km/h</span>
+      <span style="background:#8bc34a">2<br>154–177 km/h</span>
+      <span style="background:#f59e1b">3<br>178–208 km/h</span>
+      <span style="background:#fb8c00">4<br>209–251 km/h</span>
+      <span style="background:#ef5350">5<br>252+ km/h</span>
+    </div>
+    <p class="note-line">But wind is only half the danger — the sea pushed ashore by the
+    storm (the storm surge) and the rain that follows usually do the most harm.
+    That's why every card below says where the storm struck: where a hurricane
+    makes landfall matters as much as how strong it is.</p>
+  </div>
+
+  <h2>Famous storms</h2>
+  <div class="pt-cards" id="storms"></div>
+
+  <h2 class="doors-title">Keep exploring</h2>
+  <div class="doors">
+    <a class="door-link" href="../museum/globe.html">
+      <span class="d-emoji">🌍</span>
+      <span><span class="d-name">Explore the World</span>
+      <span class="d-sub">The globe — every storm card above can fly you to where it struck.</span></span>
+    </a>
+    <a class="door-link" href="../frame.html?tool=wikipedia">
+      <span class="d-emoji">📖</span>
+      <span><span class="d-name">Read about hurricanes on Wikipedia</span>
+      <span class="d-sub">The full science of how storms are born.</span></span>
+    </a>
+    <a class="door-link" href="whale-songs.html">
+      <span class="d-emoji">🐋</span>
+      <span><span class="d-name">Whale Songs</span>
+      <span class="d-sub">The same oceans, on their calmest days.</span></span>
+    </a>
+  </div>
+</main>
+
+<script src="../assets/skin.js" defer></script>
+<script src="../assets/mystuff.js"></script>
+<script src="../assets/portal.js"></script>
+<script>
+(function () {
+  "use strict";
+  var STORMS = [
+    { name: "The Galveston Hurricane", year: "1900", cat: "Category 4", where: "Galveston, Texas",
+      lat: 29.30, lon: -94.79,
+      text: "Before storms had names or satellites, this hurricane struck a busy island city by surprise. It remains the deadliest natural disaster in American history — and it is why weather forecasting became a serious science." },
+    { name: "Hurricane Katrina", year: "2005", cat: "Category 5 (landfall at 3)", where: "Louisiana, USA",
+      lat: 29.95, lon: -90.07,
+      text: "Katrina grew into a monster over the warm Gulf, then flooded New Orleans when the levees protecting the city broke. It changed how America prepares for storms." },
+    { name: "Hurricane Sandy", year: "2012", cat: "Post-tropical superstorm", where: "New Jersey, USA",
+      lat: 39.36, lon: -74.43,
+      text: "So enormous that forecasters called it a superstorm: its winds stretched across 1,600 kilometres. Sandy pushed the sea into New York City's streets and tunnels." },
+    { name: "Hurricane Irma", year: "2017", cat: "Category 5", where: "Barbuda & Florida",
+      lat: 17.63, lon: -61.82,
+      text: "Irma held Category 5 strength longer than almost any storm ever measured, and its eye passed directly over the little island of Barbuda in the Caribbean." },
+    { name: "Typhoon Tip", year: "1979", cat: "The biggest ever measured", where: "The Pacific Ocean",
+      lat: 16.0, lon: 137.0,
+      text: "In the Pacific, hurricanes are called typhoons. Tip was the largest tropical storm ever recorded — 2,220 kilometres across, wider than half the United States." },
+    { name: "Hurricane Patricia", year: "2015", cat: "Strongest winds ever measured", where: "Jalisco, Mexico",
+      lat: 19.40, lon: -104.90,
+      text: "Patricia's winds reached 345 km/h — the fastest ever measured in a hurricane — yet it weakened quickly over Mexico's mountains and did far less harm than feared." },
+    { name: "Hurricane Helene", year: "2024", cat: "Category 4", where: "Florida's Big Bend, USA",
+      lat: 29.90, lon: -83.70,
+      text: "The storm in the photograph at the top of this page, seen from the Space Station. Helene's floods reached far inland, into the mountains of North Carolina." }
+  ];
+  var grid = document.getElementById("storms");
+  STORMS.forEach(function (s) {
+    var d = document.createElement("div");
+    d.className = "pt-card";
+    d.innerHTML = '<span class="pc-emoji">🌀</span><div class="pc-body">' +
+      '<div class="pc-name">' + s.name + '</div>' +
+      '<div class="pc-sub">' + s.year + " · " + s.cat + "</div>" +
+      '<p class="pc-text">' + s.text + "</p>" +
+      '<a class="bigbtn blue" style="font-size:15.5px;padding:9px 13px" href="../museum/globe.html?lat=' +
+      s.lat + "&lon=" + s.lon + "&place=" + encodeURIComponent(s.name + " — " + s.where) +
+      '">🌍 See where it struck</a></div>';
+    grid.appendChild(d);
+  });
+  window.__oobStorms = STORMS.length;
+})();
+</script>
+</body>
+</html>

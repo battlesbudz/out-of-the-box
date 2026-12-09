@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Places You've Been — The Portal — Out of the Box</title>
+<link rel="stylesheet" href="../assets/shell.css">
+<link rel="stylesheet" href="../assets/skin.css">
+<link rel="stylesheet" href="../assets/portal.css">
+</head>
+<body>
+
+<main class="pt-wrap">
+  <a class="back-link" href="../portal.html">← Back to the Portal</a>
+  <div class="pt-hero" style="background:#274690">
+    <span class="pt-emoji">⭐</span>
+    <h1>Places You've Been</h1>
+    <p class="lede" id="map-lede">Every Portal place you discover becomes a star on this map.</p>
+  </div>
+
+  <div class="sky" id="sky">
+    <div class="sky-empty" id="sky-empty" style="display:none">
+      <p>No stars yet — the sky is waiting.</p>
+      <p>Press ENTER in the Portal and go somewhere new.<br>Your first discovery will shine right here.</p>
+      <a class="bigbtn" href="../portal.html">🌀 Go to the Portal</a>
+    </div>
+  </div>
+
+  <div class="pt-fact" id="pets-fact" style="display:none">
+    <h2>🐾 Following you</h2>
+    <p id="pets-line"></p>
+    <div class="doors" id="pets-doors"></div>
+  </div>
+
+  <h2 class="doors-title">Keep exploring</h2>
+  <div class="doors">
+    <a class="door-link" href="../portal.html">
+      <span class="d-emoji">🌀</span>
+      <span><span class="d-name">Back to the Portal</span>
+      <span class="d-sub">Press ENTER and land somewhere random.</span></span>
+    </a>
+    <a class="door-link" href="../museum/globe.html">
+      <span class="d-emoji">🌍</span>
+      <span><span class="d-name">Explore the World</span>
+      <span class="d-sub">Spin the globe and visit real places.</span></span>
+    </a>
+  </div>
+</main>
+
+<script src="../assets/skin.js" defer></script>
+<script src="../assets/mystuff.js"></script>
+<script src="../assets/portal.js"></script>
+<script>
+(function () {
+  "use strict";
+  var sky = document.getElementById("sky");
+
+  // a scatter of tiny background twinkles, always there
+  for (var i = 0; i < 46; i++) {
+    var t = document.createElement("span");
+    t.className = "twinkle";
+    var s = 2 + Math.random() * 3;
+    t.style.width = s + "px"; t.style.height = s + "px";
+    t.style.left = (Math.random() * 98) + "%";
+    t.style.top = (Math.random() * 96) + "%";
+    t.style.opacity = 0.25 + Math.random() * 0.5;
+    sky.appendChild(t);
+  }
+
+  Portal.getVisited().then(function (visited) {
+    var lede = document.getElementById("map-lede");
+    if (!visited.length) {
+      document.getElementById("sky-empty").style.display = "block";
+      lede.textContent = "No stars charted yet. Every Portal place you discover will shine here.";
+      return;
+    }
+    lede.textContent = visited.length + (visited.length === 1 ? " star" : " stars") +
+      " charted — every one is a place this box has really been.";
+
+    // constellation wires between discovered stars, in registry order
+    var pts = Portal.SITES.filter(function (s) { return visited.indexOf(s.id) !== -1; });
+    if (pts.length > 1) {
+      var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("class", "wires");
+      svg.setAttribute("viewBox", "0 0 100 100");
+      svg.setAttribute("preserveAspectRatio", "none");
+      var path = pts.map(function (s, i) {
+        return (i === 0 ? "M" : "L") + s.star.x + " " + s.star.y;
+      }).join(" ");
+      var p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      p.setAttribute("d", path);
+      p.setAttribute("fill", "none");
+      p.setAttribute("stroke", "rgba(255,215,106,.55)");
+      p.setAttribute("stroke-width", "0.7");
+      p.setAttribute("stroke-dasharray", "2.5 1.8");
+      svg.appendChild(p);
+      sky.appendChild(svg);
+    }
+    pts.forEach(function (s) {
+      var a = document.createElement("a");
+      a.className = "star";
+      a.href = s.file;
+      a.style.left = s.star.x + "%";
+      a.style.top = s.star.y + "%";
+      // keep wide name labels inside the sky near the left/right edges
+      if (s.star.x <= 16) { a.style.transform = "translate(-16%, -50%)"; }
+      else if (s.star.x >= 84) { a.style.transform = "translate(-84%, -50%)"; }
+      a.innerHTML = '<span class="star-dot">⭐</span><span class="star-name">' + s.name + "</span>";
+      sky.appendChild(a);
+    });
+  });
+
+  Portal.getPets().then(function (pets) {
+    if (!pets.length) { return; }
+    var fact = document.getElementById("pets-fact");
+    fact.style.display = "block";
+    var names = pets.map(function (id) {
+      var s = Portal.siteByPet(id);
+      return s ? s.pet.emoji + " " + s.pet.name : id;
+    });
+    document.getElementById("pets-line").textContent =
+      "These pets found you back, and now they follow you around the whole box: " +
+      names.join(", ") + ".";
+    var doors = document.getElementById("pets-doors");
+    pets.forEach(function (id) {
+      var s = Portal.siteByPet(id);
+      if (!s) { return; }
+      var a = document.createElement("a");
+      a.className = "door-link";
+      a.href = s.file;
+      a.innerHTML = '<span class="d-emoji">' + s.pet.emoji + '</span><span>' +
+        '<span class="d-name">' + s.pet.name + '</span>' +
+        '<span class="d-sub">Found in ' + s.name + ' — visit again.</span></span>';
+      doors.appendChild(a);
+    });
+  });
+})();
+</script>
+</body>
+</html>

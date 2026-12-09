@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Splatter Paint — The Portal — Out of the Box</title>
+<link rel="stylesheet" href="../assets/shell.css">
+<link rel="stylesheet" href="../assets/skin.css">
+<link rel="stylesheet" href="../assets/mystuff.css">
+<link rel="stylesheet" href="../assets/portal.css">
+</head>
+<body data-site="splatter">
+
+<main class="pt-wrap">
+  <a class="back-link" href="../portal.html">← Back to the Portal</a>
+  <div class="pt-hero" style="background:#8e44ad">
+    <span class="pt-emoji">🎨</span>
+    <h1>Splatter Paint</h1>
+    <p class="lede">Jackson Pollock made whole paintings by flinging, dripping and
+    splashing paint — no brushes touching the canvas at all. This canvas is yours.
+    Drag fast to fling, tap to splat, and save your wildest ones to My Stuff.</p>
+  </div>
+
+  <div class="pt-stage" style="background:#f7f2e7">
+    <canvas id="pad" width="880" height="560" aria-label="Splatter painting canvas"></canvas>
+  </div>
+
+  <div class="ctl-row" id="swatches" role="group" aria-label="Paint colours"></div>
+  <div class="ctl-row">
+    <button class="ctl-btn" id="btn-splat" type="button">💦 Big splat!</button>
+    <button class="ctl-btn" id="btn-drips" type="button">🌧️ Drip shower</button>
+    <button class="ctl-btn" id="btn-clear" type="button">🧹 Start over</button>
+  </div>
+
+  <div class="pt-fact">
+    <h2>How Pollock did it</h2>
+    <p>Pollock laid enormous canvases flat on his studio floor and walked around
+    them, pouring paint straight from the can and flicking it from sticks. He said
+    he wanted to <em>be in</em> the painting. His most famous splatter paintings are
+    bigger than a classroom wall — yours can be any size you like.</p>
+  </div>
+
+  <h2 class="doors-title">Keep exploring</h2>
+  <div class="doors">
+    <a class="door-link" href="sea-plates.html">
+      <span class="d-emoji">🖼️</span>
+      <span><span class="d-name">Sea Plates</span>
+      <span class="d-sub">Haeckel painted the sea's jewels 120 years ago — see his art next.</span></span>
+    </a>
+    <a class="door-link" href="../create.html">
+      <span class="d-emoji">🖌️</span>
+      <span><span class="d-name">More ways to make art</span>
+      <span class="d-sub">Paint, Pixel Art and the whiteboard live in Create.</span></span>
+    </a>
+    <a class="door-link" href="sand-music.html">
+      <span class="d-emoji">🎵</span>
+      <span><span class="d-name">Falling Sand Music Box</span>
+      <span class="d-sub">Another Portal toy — this one makes music out of sand.</span></span>
+    </a>
+  </div>
+
+  <div class="pet-spot">
+    <button class="portal-pet" data-pet="dot" type="button" aria-label="Something hiding in the paint spots"></button>
+    <p class="pet-hint">One of the spots on this page is not paint…</p>
+  </div>
+</main>
+
+<script src="../assets/skin.js" defer></script>
+<script src="../assets/mystuff.js"></script>
+<script src="../assets/portal.js"></script>
+<script>
+(function () {
+  "use strict";
+  var canvas = document.getElementById("pad");
+  var ctx = canvas.getContext("2d");
+  var W = canvas.width, H = canvas.height;
+  var COLOURS = ["#e53935", "#fb8c00", "#fdd835", "#43a047", "#1e88e5", "#8e24aa", "#00acc1", "#212121"];
+  var colour = COLOURS[4];
+  var painted = false;
+
+  function blank() {
+    ctx.fillStyle = "#f7f2e7";
+    ctx.fillRect(0, 0, W, H);
+    painted = false;
+  }
+  blank();
+
+  var sw = document.getElementById("swatches");
+  COLOURS.forEach(function (c, i) {
+    var b = document.createElement("button");
+    b.className = "swatch" + (c === colour ? " on" : "");
+    b.type = "button";
+    b.style.background = c;
+    b.setAttribute("aria-label", "Paint colour " + (i + 1));
+    b.addEventListener("click", function () {
+      colour = c;
+      sw.querySelectorAll(".swatch").forEach(function (x) { x.classList.remove("on"); });
+      b.classList.add("on");
+    });
+    sw.appendChild(b);
+  });
+
+  function splat(x, y, r, col) {
+    ctx.fillStyle = col;
+    var blobs = 7 + Math.floor(Math.random() * 6);
+    for (var i = 0; i < blobs; i++) {
+      var a = Math.random() * Math.PI * 2;
+      var d = Math.random() * r;
+      var br = r * (0.25 + Math.random() * 0.55);
+      ctx.beginPath();
+      ctx.ellipse(x + Math.cos(a) * d, y + Math.sin(a) * d, br, br * (0.6 + Math.random() * 0.5), a, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // speckles flying further out
+    for (var j = 0; j < 14; j++) {
+      var a2 = Math.random() * Math.PI * 2;
+      var d2 = r + Math.random() * r * 1.6;
+      ctx.beginPath();
+      ctx.arc(x + Math.cos(a2) * d2, y + Math.sin(a2) * d2, 1 + Math.random() * 3.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    painted = true;
+  }
+  function drip(x, y, col) {
+    ctx.strokeStyle = col;
+    ctx.lineCap = "round";
+    var segs = 3 + Math.floor(Math.random() * 4);
+    var cx = x, cy = y;
+    ctx.lineWidth = 3 + Math.random() * 5;
+    ctx.beginPath(); ctx.moveTo(cx, cy);
+    for (var i = 0; i < segs; i++) {
+      cx += (Math.random() - 0.5) * 46;
+      cy += Math.random() * 44;
+      ctx.lineTo(cx, cy);
+    }
+    ctx.stroke();
+    splat(cx, cy, 7 + Math.random() * 8, col);
+    painted = true;
+  }
+
+  function pos(e) {
+    var r = canvas.getBoundingClientRect();
+    return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height };
+  }
+  var last = null, lastT = 0;
+  canvas.addEventListener("pointerdown", function (e) {
+    e.preventDefault();
+    var p = pos(e);
+    splat(p.x, p.y, 16 + Math.random() * 14, colour);
+    last = p; lastT = Date.now();
+    canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener("pointermove", function (e) {
+    if (!last) { return; }
+    var p = pos(e);
+    var now = Date.now();
+    var dt = Math.max(1, now - lastT);
+    var dist = Math.hypot(p.x - last.x, p.y - last.y);
+    var speed = dist / dt; // px per ms on the internal canvas
+    if (dist > 6) {
+      var steps = Math.min(6, Math.floor(dist / 26) + 1);
+      for (var i = 1; i <= steps; i++) {
+        var ix = last.x + (p.x - last.x) * i / steps;
+        var iy = last.y + (p.y - last.y) * i / steps;
+        if (speed > 0.55) { splat(ix, iy, 6 + Math.random() * 9, colour); }
+        else { drip(ix, iy, colour); }
+      }
+      last = p; lastT = now;
+    }
+  });
+  function end() { last = null; }
+  canvas.addEventListener("pointerup", end);
+  canvas.addEventListener("pointercancel", end);
+
+  document.getElementById("btn-splat").addEventListener("click", function () {
+    splat(W * (0.25 + Math.random() * 0.5), H * (0.25 + Math.random() * 0.5), 44 + Math.random() * 30, colour);
+  });
+  document.getElementById("btn-drips").addEventListener("click", function () {
+    for (var i = 0; i < 9; i++) { drip(Math.random() * W, Math.random() * H * 0.5, colour); }
+  });
+  document.getElementById("btn-clear").addEventListener("click", blank);
+
+  window.__oobSplatter = { splat: splat, drip: drip, isPainted: function () { return painted; }, canvas: canvas };
+
+  MyStuff.mountSaveButton({
+    kind: "painting",
+    tool: "splatter-paint",
+    label: "📦 Save to My Stuff",
+    defaultTitle: "My splatter painting",
+    capture: function () {
+      if (!painted) { return Promise.resolve(null); }
+      return Promise.all([
+        MyStuff.canvasBlob(canvas, "image/png"),
+        MyStuff.thumbFromCanvas(canvas, 480)
+      ]).then(function (r) {
+        if (!r[0]) { return null; }
+        return {
+          thumb: r[1] ? { name: "thumb.png", type: "image/png", blob: r[1] } : null,
+          files: [{ name: "painting.png", type: "image/png", blob: r[0] }]
+        };
+      });
+    }
+  });
+})();
+</script>
+</body>
+</html>

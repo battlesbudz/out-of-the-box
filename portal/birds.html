@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What's That Bird? — The Portal — Out of the Box</title>
+<link rel="stylesheet" href="../assets/shell.css">
+<link rel="stylesheet" href="../assets/skin.css">
+<link rel="stylesheet" href="../assets/portal.css">
+<style>
+  .bird-listen { width: 100%; margin-top: 8px; height: 40px; }
+  .bird-almanac { display: inline-block; margin-top: 7px; font-weight: 800; font-size: 14.5px; }
+</style>
+</head>
+<body data-site="birds">
+
+<main class="pt-wrap">
+  <a class="back-link" href="../portal.html">← Back to the Portal</a>
+  <div class="pt-hero" style="background:#2e7d32">
+    <span class="pt-emoji">🐦</span>
+    <h1>What's That Bird?</h1>
+    <p class="lede">32 birds, with real recorded calls. Press play on any card and
+    listen — then try the game and see if you can name that call.</p>
+  </div>
+
+  <div class="quiz-box">
+    <h2>🎧 Name That Call</h2>
+    <p>Press the button. A bird will sing. Whose voice is it?</p>
+    <button class="bigbtn" id="quiz-play" type="button">▶ Play the call</button>
+    <audio id="quiz-audio" preload="auto" style="display:none"></audio>
+    <div class="quiz-choices" id="quiz-choices"></div>
+    <p class="quiz-say" id="quiz-say" aria-live="polite"></p>
+    <button class="bigbtn green" id="quiz-next" type="button" style="display:none">Another one! 🔁</button>
+    <div class="pet-spot" style="margin:14px 0 0">
+      <button class="portal-pet" data-pet="hoot" type="button" aria-label="An owl listening in the quiz corner"></button>
+      <p class="pet-hint" style="color:rgba(234,243,255,.65)">An owl is listening in the quiz corner…</p>
+    </div>
+  </div>
+
+  <h2>Meet the birds</h2>
+  <div class="pt-cards" id="birds"></div>
+
+  <p class="credit">Bird photos come from the box's own Field Almanac (credit on each
+  bird's Almanac page). Calls are real field recordings from Wikimedia Commons —
+  the recordist and licence are named on every card. Full list in the Portal's CREDITS file.</p>
+
+  <h2 class="doors-title">Keep exploring</h2>
+  <div class="doors">
+    <a class="door-link" href="../museum/almanac.html">
+      <span class="d-emoji">🦁</span>
+      <span><span class="d-name">The Field Almanac</span>
+      <span class="d-sub">Every bird here — and 269 more animals — with maps of where they live.</span></span>
+    </a>
+    <a class="door-link" href="out-to-play.html">
+      <span class="d-emoji">🏃</span>
+      <span><span class="d-name">Out to Play</span>
+      <span class="d-sub">Take your new ears outside and listen for these calls for real.</span></span>
+    </a>
+    <a class="door-link" href="below-ground.html">
+      <span class="d-emoji">🔦</span>
+      <span><span class="d-name">Below Ground</span>
+      <span class="d-sub">Bats are not birds — find out where the Cave Bat lives.</span></span>
+    </a>
+  </div>
+</main>
+
+<script src="../assets/skin.js" defer></script>
+<script src="../assets/mystuff.js"></script>
+<script src="../assets/portal.js"></script>
+<script src="birds-data.js"></script>
+<script>
+(function () {
+  "use strict";
+  var BIRDS = window.OOB_BIRDS || [];
+  var grid = document.getElementById("birds");
+  BIRDS.forEach(function (b) {
+    var d = document.createElement("div");
+    d.className = "pt-card";
+    d.innerHTML = '<img src="' + b.img + '" alt="">' +
+      '<div class="pc-body"><div class="pc-name">' + b.name + "</div>" +
+      '<div class="pc-sub">' + b.sci + "</div>" +
+      '<audio class="bird-listen" controls preload="none" src="' + b.call + '"></audio>' +
+      '<p class="pc-text">' + b.fact + "</p>" +
+      '<a class="bird-almanac" href="' + b.animal + '">🦁 See it in the Field Almanac →</a>' +
+      '<p class="credit" style="margin-top:5px">Call: ' +
+      (b.credit.artist ? b.credit.artist + " · " : "") + b.credit.license + "</p></div>";
+    grid.appendChild(d);
+  });
+
+  /* --- Name That Call ------------------------------------------------ */
+  var qa = document.getElementById("quiz-audio");
+  var say = document.getElementById("quiz-say");
+  var choicesEl = document.getElementById("quiz-choices");
+  var nextBtn = document.getElementById("quiz-next");
+  var current = null;
+
+  function newRound() {
+    current = BIRDS[Math.floor(Math.random() * BIRDS.length)];
+    qa.src = current.call;
+    say.textContent = "";
+    nextBtn.style.display = "none";
+    choicesEl.innerHTML = "";
+    var pool = BIRDS.filter(function (b) { return b !== current; });
+    var picks = [current];
+    while (picks.length < 3) {
+      var r = pool[Math.floor(Math.random() * pool.length)];
+      if (picks.indexOf(r) === -1) { picks.push(r); }
+    }
+    picks.sort(function () { return Math.random() - 0.5; });
+    picks.forEach(function (b) {
+      var btn = document.createElement("button");
+      btn.className = "quiz-choice";
+      btn.type = "button";
+      btn.textContent = b.name;
+      btn.addEventListener("click", function () {
+        if (b === current) {
+          btn.classList.add("right");
+          say.textContent = "That's right! That was the " + current.name + ". 🎉";
+          nextBtn.style.display = "inline-block";
+          window.__oobQuizRight = (window.__oobQuizRight || 0) + 1;
+        } else {
+          btn.classList.add("wrong");
+          btn.disabled = true;
+          say.textContent = "Not that one — listen again and try another name!";
+        }
+      });
+      choicesEl.appendChild(btn);
+    });
+    window.__oobQuiz = { answer: current.name, src: current.call };
+  }
+  document.getElementById("quiz-play").addEventListener("click", function () {
+    if (!current) { newRound(); }
+    qa.currentTime = 0;
+    qa.play();
+  });
+  nextBtn.addEventListener("click", function () {
+    newRound();
+    qa.play();
+  });
+  newRound();
+  window.__oobBirds = BIRDS.length;
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Below Ground — The Portal — Out of the Box</title>
+<link rel="stylesheet" href="../assets/shell.css">
+<link rel="stylesheet" href="../assets/skin.css">
+<link rel="stylesheet" href="../assets/portal.css">
+<style>
+  body.skin { background-color: #0a0f1e; background-image: none; color: #dfe8f5; }
+  body.skin h1, body.skin h2, body.skin h3 { color: #ffd76a; }
+  .pt-wrap .lede, .pt-wrap p.body { color: #dfe8f5; }
+  .back-link { color: #9fc2ff; }
+  .pt-card { background: #16233d; border-color: #3f8fd2; color: #eaf3ff; }
+  .pt-card .pc-sub { color: rgba(234,243,255,.6); }
+  .pt-fact { background: #16233d; border-color: #3f8fd2; color: #eaf3ff; }
+  .door-link { background: #16233d; border-color: #3f8fd2; color: #eaf3ff; }
+  .door-link .d-sub { color: rgba(234,243,255,.65); }
+  .pet-hint { color: rgba(223,232,245,.6) !important; }
+  #torch { position: fixed; inset: 0; z-index: 500; pointer-events: none;
+    background: radial-gradient(circle 150px at var(--tx, 50%) var(--ty, 40%),
+      rgba(0,0,0,0) 0 92px, rgba(5,8,20,.55) 140px, rgba(5,8,20,.96) 215px); }
+  #torch.off { display: none; }
+  .deep { text-align: center; padding: 30px 0 6px; }
+  .deep .depth { font-size: 15px; letter-spacing: .14em; color: #7fa8e0; font-weight: 800; }
+</style>
+</head>
+<body data-site="below-ground">
+
+<div id="torch" aria-hidden="true"></div>
+
+<main class="pt-wrap">
+  <a class="back-link" href="../portal.html">← Back to the Portal</a>
+  <div class="pt-hero" style="background:#1c2f52">
+    <span class="pt-emoji">🔦</span>
+    <h1>Below Ground</h1>
+    <p class="lede">An atlas of the world's great caves — and it's dark down here.
+    Move your finger or mouse and your <strong>torch</strong> moves with you.
+    Read each cave in the torchlight. Something is hanging at the very bottom…</p>
+  </div>
+
+  <div class="ctl-row">
+    <button class="ctl-btn" id="lamp" type="button">💡 Turn the big lights on</button>
+    <span class="note-line" style="color:#9fc2ff">Torch too spooky? The big lights light up the whole cave.</span>
+  </div>
+
+  <div class="pt-cards" id="caves"></div>
+
+  <div class="pt-fact">
+    <h2>🦇 Cave manners</h2>
+    <p>Caves are homes. Bats sleep there all winter, and waking them up can cost
+    them the energy they need to survive — so real cavers move quietly, never
+    touch the formations (a stalactite grows about a centimetre in a hundred
+    years), and take every crumb of rubbish back out. Look, learn, leave nothing.</p>
+  </div>
+
+  <h2 class="doors-title">Keep exploring</h2>
+  <div class="doors">
+    <a class="door-link" href="../museum/globe.html?lat=37.18&lon=-86.10&place=Mammoth%20Cave">
+      <span class="d-emoji">🌍</span>
+      <span><span class="d-name">Mammoth Cave on the globe</span>
+      <span class="d-sub">Fly to Kentucky and see where the longest cave hides.</span></span>
+    </a>
+    <a class="door-link" href="birds.html">
+      <span class="d-emoji">🐦</span>
+      <span><span class="d-name">What's That Bird?</span>
+      <span class="d-sub">Bats are not birds — they're mammals! Meet the real birds and their calls.</span></span>
+    </a>
+    <a class="door-link" href="../museum/almanac.html">
+      <span class="d-emoji">🦁</span>
+      <span><span class="d-name">The Field Almanac</span>
+      <span class="d-sub">301 animals — including the ones that live in the dark.</span></span>
+    </a>
+  </div>
+
+  <div class="deep">
+    <p class="depth">· · · DEEPER · · ·</p>
+    <p class="body">You have reached the deepest chamber in the atlas.
+    Cavers call this the sump — the end of the map. Hang on… something is
+    hanging from the ceiling.</p>
+    <div class="pet-spot">
+      <button class="portal-pet" data-pet="cave-bat" type="button" aria-label="Something hanging in the deepest chamber"></button>
+      <p class="pet-hint">Tap it and say hello.</p>
+    </div>
+  </div>
+</main>
+
+<script src="../assets/skin.js" defer></script>
+<script src="../assets/mystuff.js"></script>
+<script src="../assets/portal.js"></script>
+<script>
+(function () {
+  "use strict";
+  var CAVES = [
+    { emoji: "🐘", name: "Mammoth Cave", where: "Kentucky, USA",
+      text: "The longest cave system humans have ever found — more than 680 kilometres of passages mapped so far, and cavers are still finding more. Rivers run through its lowest levels, with fish that have no eyes at all." },
+    { emoji: "🌴", name: "Hang Sơn Đoòng", where: "Vietnam",
+      text: "The biggest cave passage on Earth. Parts of its ceiling fell in long ago, so a whole jungle grows inside, lit by shafts of sun — with its own clouds and weather." },
+    { emoji: "🦇", name: "Carlsbad Caverns", where: "New Mexico, USA",
+      text: "A chamber called the Big Room is nearly as long as twelve football fields. Every summer evening, hundreds of thousands of Brazilian free-tailed bats pour out of the entrance at dusk." },
+    { emoji: "✨", name: "Waitomo Glowworm Caves", where: "New Zealand",
+      text: "Thousands of glowworms hang from the ceiling on tiny silk threads, shining like a living starry sky. Visitors float beneath them in boats, in total silence." },
+    { emoji: "🎵", name: "Fingal's Cave", where: "Scotland",
+      text: "A sea cave built from perfect hexagon-shaped stone pillars, like a giant's organ pipes. The waves booming inside inspired the composer Mendelssohn to write music about it." },
+    { emoji: "💎", name: "Cave of the Crystals", where: "Naica, Mexico",
+      text: "Beneath a mine grow the biggest crystals ever found — clear beams of selenite as long as buses. It is nearly 58°C inside, so scientists can only visit for a few minutes in special suits." },
+    { emoji: "🧊", name: "Eisriesenwelt", where: "Austria",
+      text: "The largest ice cave in the world: frozen waterfalls, ice palaces and a giant ice wall, all inside a mountain. Its name means 'World of the Ice Giants'." },
+    { emoji: "🏮", name: "Reed Flute Cave", where: "China",
+      text: "A cave of stone 'reeds' and pools lit in rainbow colours. People have visited for over 1,200 years — ink writings on its walls date back to the year 792." },
+    { emoji: "🐂", name: "Lascaux Cave", where: "France",
+      text: "On these walls, artists painted bulls, horses and deer more than 17,000 years ago. The real cave is closed to protect the paintings, so an exact copy was built nearby for visitors." },
+    { emoji: "🌊", name: "Škocjan Caves", where: "Slovenia",
+      text: "A whole river vanishes underground here and thunders through a canyon taller than a 40-storey building — with bridges across it, deep in the dark." }
+  ];
+  var grid = document.getElementById("caves");
+  CAVES.forEach(function (c) {
+    var d = document.createElement("div");
+    d.className = "pt-card";
+    d.innerHTML = '<span class="pc-emoji">' + c.emoji + '</span><div class="pc-body">' +
+      '<div class="pc-name">' + c.name + '</div>' +
+      '<div class="pc-sub">' + c.where + '</div>' +
+      '<p class="pc-text">' + c.text + "</p></div>";
+    grid.appendChild(d);
+  });
+
+  var torch = document.getElementById("torch");
+  function move(x, y) {
+    torch.style.setProperty("--tx", x + "px");
+    torch.style.setProperty("--ty", y + "px");
+  }
+  window.addEventListener("pointermove", function (e) { move(e.clientX, e.clientY); }, { passive: true });
+  window.addEventListener("touchmove", function (e) {
+    if (e.touches.length) { move(e.touches[0].clientX, e.touches[0].clientY); }
+  }, { passive: true });
+  window.__oobTorch = { move: move, el: torch };
+
+  var lamp = document.getElementById("lamp");
+  lamp.addEventListener("click", function () {
+    var off = torch.classList.toggle("off");
+    lamp.textContent = off ? "🔦 Back to torchlight" : "💡 Turn the big lights on";
+  });
+})();
+</script>
+</body>
+</html>

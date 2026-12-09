@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>All About Robots — The Portal — Out of the Box</title>
+<link rel="stylesheet" href="../assets/shell.css">
+<link rel="stylesheet" href="../assets/skin.css">
+<link rel="stylesheet" href="../assets/portal.css">
+</head>
+<body data-site="robots">
+
+<main class="pt-wrap">
+  <a class="back-link" href="../portal.html">← Back to the Portal</a>
+  <div class="pt-hero" style="background:#37474f">
+    <span class="pt-emoji">🤖</span>
+    <h1>All About Robots</h1>
+    <p class="lede">A field guide to real robots — from a tin man who amazed crowds in
+    1939 to a robot dog, and two explorers on Mars right now.</p>
+  </div>
+  <img class="pt-hero-photo" src="img/robots-curiosity.jpg"
+       alt="The Curiosity rover photographing itself on Mars">
+  <p class="credit">Curiosity takes a self-portrait on Mars. Photo: NASA, public domain.</p>
+
+  <h2>The field guide</h2>
+  <div class="pt-cards" id="guide"></div>
+  <p class="credit">Photos in the guide: Spot doing push-ups with schoolchildren — IAEA Imagebank, CC BY 4.0;
+  ASIMO at the Honda Collection Hall — Syced, CC0. Both via Wikimedia Commons.</p>
+
+  <div class="pt-fact">
+    <h2>🔴 Curiosity: the car-sized scientist on Mars</h2>
+    <img class="pt-hero-photo" src="img/robots-perseverance.jpg" style="margin:6px 0"
+         alt="Underneath the Perseverance rover on Mars, with the Ingenuity helicopter tucked under its belly">
+    <p><strong>Launched:</strong> 26 November 2011, from Cape Canaveral, Florida.
+    <strong>Landed:</strong> 6 August 2012, in Gale Crater, Mars — lowered onto the
+    surface by a rocket-powered sky crane, because Curiosity is as heavy as a small
+    car and far too big for airbags.</p>
+    <p>Curiosity is a geology laboratory on wheels. Its job is to answer one
+    question: <em>could Mars once have been a place where living things could
+    survive?</em> To find out, it drills into rocks, bakes the powder in its own
+    little ovens, zaps stones with a laser to read their sparkle, and takes
+    self-portraits with a camera on the end of its arm — the photo at the top of
+    this page is one of them. The arm is two metres long; the wheels are aluminium
+    with cleats for climbing over rocks; and it runs on a nuclear battery, so it
+    never needs sunshine or a plug.</p>
+    <p>The answer it found is <strong>yes</strong>. In its first year, Curiosity
+    proved its crater once held a lake of fresh water with all the ingredients
+    life would need. It has been climbing Mount Sharp, the mountain in the middle
+    of the crater, ever since — reading the rock layers like pages of Mars's diary.
+    Its younger sibling <strong>Perseverance</strong> landed in 2021 carrying the
+    little helicopter <strong>Ingenuity</strong> under its belly (you can see it in
+    the photo above, tucked between the wheels) — the first aircraft ever to fly
+    on another world.</p>
+    <p class="note-line">Signals from Earth take up to 22 minutes to reach Mars,
+    so nobody can drive Curiosity with a joystick. Every morning, its engineers
+    send a day's worth of instructions, and the rover drives itself, carefully,
+    at a top speed of about 152 metres per hour — slower than a garden snail's
+    fastest cousin, and exactly as fast as it needs to be.</p>
+    <p class="credit">Photos: Curiosity self-portrait — NASA, public domain.
+    Under Perseverance — NASA/JPL-Caltech/MSSS, public domain.</p>
+  </div>
+
+  <h2 class="doors-title">Keep exploring</h2>
+  <div class="doors">
+    <a class="door-link" href="../museum/globe.html?lat=28.57&lon=-80.65&place=Cape%20Canaveral%2C%20Florida">
+      <span class="d-emoji">🌍</span>
+      <span><span class="d-name">See where Curiosity launched</span>
+      <span class="d-sub">Cape Canaveral, Florida — spin the globe to the launch pads.</span></span>
+    </a>
+    <a class="door-link" href="../frame.html?tool=wikipedia">
+      <span class="d-emoji">📖</span>
+      <span><span class="d-name">Read about robots on Wikipedia</span>
+      <span class="d-sub">Whole articles on every robot in this guide.</span></span>
+    </a>
+    <a class="door-link" href="big-ideas.html">
+      <span class="d-emoji">💡</span>
+      <span><span class="d-name">The Big Ideas</span>
+      <span class="d-sub">57 inventions — robots stand on all of their shoulders.</span></span>
+    </a>
+  </div>
+
+  <div class="pet-spot">
+    <button class="portal-pet" data-pet="bolt" type="button" aria-label="Something behind the spare parts"></button>
+    <p class="pet-hint">Something is recharging behind the spare parts…</p>
+  </div>
+</main>
+
+<script src="../assets/skin.js" defer></script>
+<script src="../assets/mystuff.js"></script>
+<script src="../assets/portal.js"></script>
+<script>
+(function () {
+  "use strict";
+  var BOTS = [
+    { emoji: "🎩", name: "Elektro", when: "1939 · Westinghouse, USA",
+      text: "A 2-metre tin man who amazed the New York World's Fair. Elektro could walk, move his arms, count on his fingers and speak about 700 words — played from records hidden inside him." },
+    { emoji: "🦾", name: "Unimate", when: "1961 · General Motors factory",
+      text: "The first robot to hold a real factory job: a giant arm that lifted hot metal parts from a die-casting machine, all day, without ever minding the heat." },
+    { emoji: "🧠", name: "Shakey", when: "1969 · SRI, California",
+      text: "The first robot that could reason about what to do. Shakey looked at a room, made a plan, and pushed boxes around to finish it — wobbling as it went, which is how it got its name." },
+    { emoji: "🚶", name: "ASIMO", when: "2000 · Honda, Japan", img: "img/robots-asimo.jpg",
+      text: "A friendly astronaut-shaped robot that walked up stairs, waved, danced and carried drinks on a tray. ASIMO toured the world for 20 years showing what humanoid robots could become." },
+    { emoji: "🧹", name: "Roomba", when: "2002 · iRobot",
+      text: "The little disc that vacuums while you do something else. Roombas bump, turn, and map your floors — and cats discovered they make excellent taxis." },
+    { emoji: "🏃", name: "Atlas", when: "2013 · Boston Dynamics",
+      text: "A humanoid athlete: Atlas can jog, jump onto boxes, do backflips and recover from being pushed. Videos of Atlas practising parkour have amazed millions." },
+    { emoji: "🐕", name: "Spot", when: "2015 · Boston Dynamics", img: "img/robots-spot.jpg",
+      text: "A robot dog that walks on four legs, climbs stairs, opens doors with an arm where its head should be — and does push-ups with schoolchildren (see the photo!). Spots inspect factories, building sites and even went to work in hospitals." },
+    { emoji: "🔴", name: "Curiosity", when: "2012 · NASA, on Mars",
+      text: "A car-sized science laboratory exploring a crater on Mars since 2012. Read its whole story below — it's the longest article in this guide, and it earned it." },
+    { emoji: "🚁", name: "Perseverance & Ingenuity", when: "2021 · NASA, on Mars",
+      text: "Perseverance collects Mars rocks for a future trip home. Its passenger Ingenuity — a 1.8 kg helicopter — made the first powered flight on another planet, then flew 71 more times." },
+    { emoji: "🏥", name: "da Vinci", when: "2000 · operating theatres worldwide",
+      text: "A surgical robot with four arms. The surgeon sits at a console and moves controllers; the robot copies every move, shrunk down and steadied, through holes the size of a coin." }
+  ];
+  var grid = document.getElementById("guide");
+  BOTS.forEach(function (b) {
+    var d = document.createElement("div");
+    d.className = "pt-card";
+    d.innerHTML = (b.img ? '<img src="' + b.img + '" alt="">' : '<span class="pc-emoji">' + b.emoji + "</span>") +
+      '<div class="pc-body"><div class="pc-name">' + b.name + "</div>" +
+      '<div class="pc-sub">' + b.when + "</div>" +
+      '<p class="pc-text">' + b.text + "</p></div>";
+    grid.appendChild(d);
+  });
+  window.__oobBots = BOTS.length;
+})();
+</script>
+</body>
+</html>

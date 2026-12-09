@@ -1,0 +1,73 @@
+Out of the Box — The Portal (Stage 7) — Credits
+============================================================
+
+BIRD CALLS — What's That Bird? (portal/audio/)
+Real field recordings from Wikimedia Commons. Bird by bird:
+
+- American robin (Turdus migratorius): recording by unknown, CC BY-SA 3.0. Source: https://commons.wikimedia.org/wiki/File:Turdus-migratorius-003.ogg
+- Northern cardinal (Cardinalis cardinalis): recording by Jonathon Jongsma, CC BY-SA 3.0. Source: https://commons.wikimedia.org/wiki/File:Cardinalis_cardinalis_-_Northern_Cardinal_XC121457.ogg
+- Blue jay (Cyanocitta cristata): recording by Jonathon Jongsma, CC BY-SA 3.0. Source: https://commons.wikimedia.org/wiki/File:Cyanocitta_cristata_-_Blue_Jay_-_XC108404.ogg
+- Black-capped chickadee (Poecile atricapillus): recording by Jonathon Jongsma, CC BY-SA 3.0. Source: https://commons.wikimedia.org/wiki/File:Poecile_atricapillus_-_Black-capped_Chickadee_-_XC114086.ogg
+- American crow (Corvus brachyrhynchos): recording by Jonathon Jongsma, CC BY-SA 3.0. Source: https://commons.wikimedia.org/wiki/File:Corvus_brachyrhynchos_-_American_Crow_-_XC110263.ogg
+- Common raven (Corvus corax): recording by unknown, CC BY-SA 4.0. Source: https://commons.wikimedia.org/wiki/File:Common_Raven_(Corvus_corax)_(W1CDR0001449_BD6).ogg
+- Canada goose (Branta canadensis): recording by Unknown author Unknown author, Public domain. Source: https://commons.wikimedia.org/wiki/File:Branta_canadensis.ogg
+- Mourning dove (Zenaida macroura): recording by Jonathon Jongsma, CC BY-SA 3.0. Source: https://commons.wikimedia.org/wiki/File:Zenaida_macroura_-_Mourning_Dove_XC128006.ogg
+- American goldfinch (Spinus tristis): recording by Jonathon Jongsma, CC BY-SA 3.0. Source: https://commons.wikimedia.org/wiki/File:SpinusTristis.20100813.ogg
+- House sparrow (Passer domesticus): recording by Jonathon Jongsma, CC BY-SA 3.0. Source: https://commons.wikimedia.org/wiki/File:Passer_domesticus_-_House_Sparrow_-_XC86749.ogg
+- European starling (Sturnus vulgaris): recording by Alvaro Ortiz Troncoso, CC BY-SA 4.0. Source: https://commons.wikimedia.org/wiki/File:Sturnus_vulgaris_-_Common_Starling_XC401497.mp3
+- Common loon (Gavia immer): recording by Jonathon Jongsma, CC BY-SA 3.0. Source: https://commons.wikimedia.org/wiki/File:Gavia_immer_-_Great_Northern_Loon_XC139387.ogg
+- Great horned owl (Bubo virginianus): recording by Bushman, CC BY-SA 3.0. Source: https://commons.wikimedia.org/wiki/File:Bubo_virginianus_-_Great_Horned_Owl_XC156403.mp3
+- Barn owl (Tyto alba): recording by unknown, CC BY 4.0. Source: https://commons.wikimedia.org/wiki/File:Barn_Owl_(Tyto_alba)_(W_TYTO_ALBA_R1_C16).ogg
+- Snowy owl (Bubo scandiacus): recording by Jeuwre, CC BY-SA 4.0. Source: https://commons.wikimedia.org/wiki/File:De-Schneeeule.ogg
+- Red-tailed hawk (Buteo jamaicensis): recording by Jonathon Jongsma, CC BY-SA 3.0. Source: https://commons.wikimedia.org/wiki/File:Buteo_jamaicensis_-_Red-tailed_Hawk_-_XC71575.ogg
+- Osprey (Pandion haliaetus): recording by unknown, CC BY-SA 4.0. Source: https://commons.wikimedia.org/wiki/File:Osprey_(Pandion_haliaetus)_(W1CDR0001434_BD8).ogg
+- Bald eagle (Haliaeetus leucocephalus): recording by National Park Service, Public domain. Source: https://commons.wikimedia.org/wiki/File:Bald_Eagle_Yellowstone_National_Park.ogg
+- Eastern bluebird (Sialia sialis): recording by Jonathon Jongsma, CC BY-SA 3.0. Source: https://commons.wikimedia.org/wiki/File:Sialia_sialis_-_Eastern_Bluebird_-_XC100032.ogg
+- Baltimore oriole (Icterus galbula): recording by Jonathon Jongsma, CC BY-SA 3.0. Source: https://commons.wikimedia.org/wiki/File:Icterus_galbula_-_Baltimore_Oriole_-_XC101614.ogg
+- Downy woodpecker (Dryobates pubescens): recording by Jonathon Jongsma, CC BY-SA 3.0. Source: https://commons.wikimedia.org/wiki/File:Dryobates_pubescens_-_Downy_Woodpecker_XC118417.mp3
+- Belted kingfisher (Megaceryle alcyon): recording by Unknown author Unknown author, Public domain. Source: https://commons.wikimedia.org/wiki/File:Megaceryle_alcyon.ogg
+- Sandhill crane (Antigone canadensis): recording by Jonathon Jongsma, CC BY-SA 3.0. Source: https://commons.wikimedia.org/wiki/File:Grus_canadensis_-_Sandhill_Crane_-_XC111489.ogg
+- Wild turkey (Meleagris gallopavo): recording by Jonathon Jongsma, CC BY-SA 3.0. Source: https://commons.wikimedia.org/wiki/File:Meleagris_gallopavo_-_Wild_Turkey_-_XC104532.ogg
+- Great blue heron (Ardea herodias): recording by Jeuwre, CC BY-SA 4.0. Source: https://commons.wikimedia.org/wiki/File:De-Blaureiher.ogg
+- Atlantic puffin (Fratercula arctica): recording by unknown, CC BY-SA 4.0. Source: https://commons.wikimedia.org/wiki/File:Atlantic_Puffin_(Fratercula_arctica)_(W1CDR0001416_BD3).ogg
+- Superb lyrebird (Menura novaehollandiae): recording by James Ray, CC BY-SA 4.0. Source: https://commons.wikimedia.org/wiki/File:Menura_novaehollandiae_-_Superb_Lyrebird_XC442769.mp3
+- North Island brown kiwi (Apteryx mantelli): recording by Department of Conservation, CC BY 4.0. Source: https://commons.wikimedia.org/wiki/File:Kiwi_Female_North_Island_brown_kiwi_song.ogg
+- Indian peafowl (Pavo cristatus): recording by SanoAK: Alexander Kürthy, CC BY-SA 4.0. Source: https://commons.wikimedia.org/wiki/File:DM550170_Pavo_cristatus_call_in_farm_Slovakia.oga
+- Scarlet macaw (Ara macao): recording by Jeuwre, CC BY-SA 4.0. Source: https://commons.wikimedia.org/wiki/File:De-Scharlachara.ogg
+- Toco toucan (Ramphastos toco): recording by Fabrício Grigolin, CC BY 4.0. Source: https://commons.wikimedia.org/wiki/File:Toco_Toucan_call_(Ramphastos_toco).ogg
+- Ruby-throated hummingbird (Archilochus colubris): recording by Unknown author Unknown author, Public domain. Source: https://commons.wikimedia.org/wiki/File:Archilochus_colubris.ogg
+
+PHOTOS — Robots / The Eye / The Wonders (portal/img/)
+From Wikimedia Commons:
+
+- robots-curiosity: NASA, Public domain. Source: https://commons.wikimedia.org/wiki/File:Curiosity_Self-Portrait_at_%27Big_Sky%27_Drilling_Site_(PIA19920).jpg
+- robots-perseverance: NASA/JPL-Caltech/MSSS, Public domain. Source: https://commons.wikimedia.org/wiki/File:Ingenuity_on_Perseverance_rover%27s_belly.jpg
+- robots-spot: IAEA Imagebank, CC BY 4.0. Source: https://commons.wikimedia.org/wiki/File:Long_Night_of_Research_2026_Vienna_(lnr2026a6503)_02.jpg
+- robots-asimo: Syced, CC0. Source: https://commons.wikimedia.org/wiki/File:Asimo_at_Honda_Collection_Hall_4.jpg
+- eye-hurricane: NASA, International Space Station, Public domain. Source: https://commons.wikimedia.org/wiki/File:Hurricane_Helene_seen_from_the_ISS.jpg
+- wonder-great-wall: Steven Sun, CC BY-SA 4.0. Source: https://commons.wikimedia.org/wiki/File:Badaling_Great_Wall_(South)_in_snow_20261108_01.jpg
+- wonder-petra: Esin Üstün from Istanbul, Turkey, CC BY 2.0. Source: https://commons.wikimedia.org/wiki/File:Treasury_from_Siq,_Petra,_Jordan_(16044613195).jpg
+- wonder-christ: Arne Müseler, CC BY-SA 3.0 de. Source: https://commons.wikimedia.org/wiki/File:Christ_the_Redeemer_-_Cristo_Redentor.jpg
+- wonder-machu-picchu: Martin St-Amant ( S23678 ), CC BY-SA 3.0. Source: https://commons.wikimedia.org/wiki/File:99_-_Machu_Picchu_-_Juin_2009.jpg
+- wonder-chichen-itza: Daniel Schwen, CC BY-SA 4.0. Source: https://commons.wikimedia.org/wiki/File:Chichen_Itza_2.jpg
+- wonder-colosseum: Wilfredo Rodríguez (Wilfredor), CC0. Source: https://commons.wikimedia.org/wiki/File:Colosseum_of_Rome,_Italy.jpg
+- wonder-taj-mahal: Asitjain, CC BY-SA 3.0. Source: https://commons.wikimedia.org/wiki/File:Taj_Mahal_N-UP-A28-a.jpg
+- wonder-pyramid: kallerna, CC BY-SA 3.0. Source: https://commons.wikimedia.org/wiki/File:Sphinx_and_the_Great_Pyramid_of_Giza_panorama.jpg
+- wonder-grand-canyon: Krigore, CC BY-SA 4.0. Source: https://commons.wikimedia.org/wiki/File:Grand_Canyon_West_%E2%80%93_panoramic_view_from_Guano_Point.jpg
+- wonder-victoria-falls: Diego Delso, CC BY-SA 4.0. Source: https://commons.wikimedia.org/wiki/File:Cataratas_Victoria,_Zambia-Zimbabue,_2018-07-27,_DD_30-34_PAN.jpg
+- wonder-aurora: Stephan Sprinz, CC BY 4.0. Source: https://commons.wikimedia.org/wiki/File:Aurora_and_perseids.jpg
+- wonder-everest: User:Ggia, CC BY-SA 3.0. Source: https://commons.wikimedia.org/wiki/File:20110810_North_Face_of_Everest_Tibet_China_Panoramic.jpg
+
+REUSED FROM THE MUSEUM (Stage 5), no new copies made:
+- Whale Songs uses the four recordings in museum/audio/ (credits in
+  museum/data/oceans.js: NOAA CC0; Stimpert et al. CC BY 2.5; chorus via
+  Wikimedia Commons) — the same files The Stations play in Explore the Oceans.
+- Sea Plates uses the 14 plates in museum/img/haeckel/: Ernst Haeckel,
+  Kunstformen der Natur (1899-1904), public domain, via Wikimedia Commons.
+- What's That Bird? photos are the Field Almanac's own animal photos
+  (museum/img/animals/); each bird's Almanac page carries its photo credit.
+
+Everything else — the sites' words, the Splatter Paint and Falling Sand
+Music Box toys, the constellation map and the Pixel Pets — is original
+work made for Out of the Box. The Portal template, engine and art
+direction build on the box's Stage 1 skin (Baloo 2, OFL).

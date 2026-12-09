@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Out to Play — The Portal — Out of the Box</title>
+<link rel="stylesheet" href="../assets/shell.css">
+<link rel="stylesheet" href="../assets/skin.css">
+<link rel="stylesheet" href="../assets/portal.css">
+</head>
+<body data-site="out-to-play">
+
+<main class="pt-wrap">
+  <a class="back-link" href="../portal.html">← Back to the Portal</a>
+  <div class="pt-hero" style="background:#43a047">
+    <span class="pt-emoji">🏃</span>
+    <h1>Out to Play</h1>
+    <p class="lede">18 real games to play outside — in a garden, a park, a playground
+    or a beach. Most need nothing but people. Can't decide? Let the picker decide for you.</p>
+  </div>
+
+  <div class="pt-fact" style="text-align:center">
+    <h2>🎲 The Decider</h2>
+    <p id="pick-name" style="font-size:24px;font-weight:800">Press the button and fate chooses your game.</p>
+    <p id="pick-why" class="note-line"></p>
+    <button class="bigbtn green" id="pick-btn" type="button">Decide for us! 🎲</button>
+  </div>
+
+  <div class="pt-cards" id="games"></div>
+
+  <h2 class="doors-title">Keep exploring</h2>
+  <div class="doors">
+    <a class="door-link" href="wonders.html">
+      <span class="d-emoji">🏛️</span>
+      <span><span class="d-name">The Wonders</span>
+      <span class="d-sub">Places so amazing they got their own list.</span></span>
+    </a>
+    <a class="door-link" href="../museum/almanac.html">
+      <span class="d-emoji">🦁</span>
+      <span><span class="d-name">The Field Almanac</span>
+      <span class="d-sub">Spot real animals while you're outside.</span></span>
+    </a>
+    <a class="door-link" href="birds.html">
+      <span class="d-emoji">🐦</span>
+      <span><span class="d-name">What's That Bird?</span>
+      <span class="d-sub">Learn the calls — then listen for them at the park.</span></span>
+    </a>
+  </div>
+
+  <div class="pet-spot">
+    <button class="portal-pet" data-pet="skipper" type="button" aria-label="Something in the grass"></button>
+    <p class="pet-hint">Something is hiding in the grass at the bottom of the page…</p>
+  </div>
+</main>
+
+<script src="../assets/skin.js" defer></script>
+<script src="../assets/mystuff.js"></script>
+<script src="../assets/portal.js"></script>
+<script>
+(function () {
+  "use strict";
+  var GAMES = [
+    { emoji: "🏷️", name: "Tag", players: "3 or more", need: "Nothing",
+      how: "One player is It. It chases and touches someone else, who becomes the new It. The oldest game in the world — every country has it." },
+    { emoji: "🧊", name: "Freeze Tag", players: "4 or more", need: "Nothing",
+      how: "When It tags you, freeze like a statue. A free player can unfreeze you by touching you. It wins when everybody is frozen." },
+    { emoji: "🙈", name: "Hide and Seek", players: "3 or more", need: "Good hiding places",
+      how: "One seeker counts to 50 with eyes closed while everyone hides. Then the hunt begins. Last one found wins the next seek." },
+    { emoji: "🐟", name: "Sardines", players: "4 or more", need: "Good hiding places",
+      how: "Hide and seek backwards! ONE player hides. Everyone else hunts alone — and when you find the hider, you silently squeeze in with them, like sardines in a tin, until only one hunter is left." },
+    { emoji: "🥫", name: "Kick the Can", players: "4 or more", need: "A can or bottle",
+      how: "The can sits in the open. It guards it and hunts the hiders; caught players wait by the can. If a free player kicks the can — JAILBREAK — everyone runs free." },
+    { emoji: "🚩", name: "Capture the Flag", players: "6 or more", need: "Two flags (or scarves)",
+      how: "Two teams, two halves, a flag hidden in each. Sneak across, grab their flag, and get it home without being tagged. Tagged on enemy ground? Freeze until a teammate frees you." },
+    { emoji: "🚦", name: "Red Light, Green Light", players: "3 or more", need: "Nothing",
+      how: "The caller faces away and calls 'Green light!' — everyone runs. 'Red light!' — the caller spins round and anyone caught moving goes back to the start." },
+    { emoji: "🪞", name: "Simon Says", players: "3 or more", need: "Nothing",
+      how: "Do what Simon says — but ONLY when the order starts with 'Simon says'. 'Simon says touch your nose'… do it. 'Jump!'… don't! You'd be out." },
+    { emoji: "🔢", name: "Hopscotch", players: "1 or more", need: "Chalk and a stone",
+      how: "Chalk a numbered ladder of squares. Toss the stone onto square 1, hop the course on one foot, skipping the stone's square. Pick it up on the way back. Then square 2…" },
+    { emoji: "🪢", name: "Jump Rope", players: "1 or more", need: "A rope",
+      how: "Skip to rhymes, try double-unders, or — with two rope-turners and a long rope — run in and out without tripping. Played since ancient Egypt and China." },
+    { emoji: "🔮", name: "Marbles", players: "2 or more", need: "Marbles and a chalk circle",
+      how: "Draw a ring, place marbles inside, and flick your shooter marble with your thumb to knock others out of the ring. Keep what you knock out — agree 'for keeps' or 'for fun' first!" },
+    { emoji: "✋", name: "Jacks", players: "1 or more", need: "Jacks and a small ball",
+      how: "Bounce the ball and scoop up one jack before it lands. Then twos, threes, fours — all the way to tens. Steady hands win." },
+    { emoji: "4️⃣", name: "Four Square", players: "4", need: "A ball and chalk squares",
+      how: "Four squares, four players. Bounce the ball from square to square, one bounce each, hands only. Miss or hit it out and you rotate to the lowest square — everyone wants to be King." },
+    { emoji: "🦵", name: "Kickball", players: "8 or more", need: "A big soft ball",
+      how: "Baseball's friendly cousin: the pitcher rolls the ball, you kick it and run the bases. No bat, no glove, all glory." },
+    { emoji: "🦆", name: "Duck, Duck, Goose", players: "5 or more", need: "Nothing",
+      how: "Sit in a circle. The picker taps heads: 'duck… duck… GOOSE!' The goose leaps up and races the picker around the circle to the empty spot." },
+    { emoji: "🏊", name: "Marco Polo", players: "3 or more", need: "A pool and a grown-up watching",
+      how: "In the pool, one player closes their eyes and calls 'Marco!' Everyone must answer 'Polo!' — and the caller hunts by sound alone. Water only, with a grown-up supervising." },
+    { emoji: "👻", name: "Shadow Tag", players: "3 or more", need: "Sunshine",
+      how: "Tag, but It tags your SHADOW by stepping on it. Best in the late afternoon, when shadows stretch long and sneaky." },
+    { emoji: "🐺", name: "What's the Time, Mr Wolf?", players: "4 or more", need: "Nothing",
+      how: "The Wolf faces away. Everyone creeps up asking 'What's the time, Mr Wolf?' — 'Three o'clock!' means three steps. But when the Wolf shouts 'DINNER TIME!', run for your life." }
+  ];
+  var grid = document.getElementById("games");
+  GAMES.forEach(function (g) {
+    var d = document.createElement("div");
+    d.className = "pt-card";
+    d.innerHTML = '<span class="pc-emoji">' + g.emoji + '</span><div class="pc-body">' +
+      '<div class="pc-name">' + g.name + '</div>' +
+      '<div class="pc-sub">👥 ' + g.players + " · 🎒 " + g.need + "</div>" +
+      '<p class="pc-text">' + g.how + "</p></div>";
+    grid.appendChild(d);
+  });
+
+  var pickName = document.getElementById("pick-name");
+  var pickWhy = document.getElementById("pick-why");
+  document.getElementById("pick-btn").addEventListener("click", function () {
+    var btn = this;
+    btn.disabled = true;
+    var spins = 0;
+    var t = setInterval(function () {
+      var g = GAMES[Math.floor(Math.random() * GAMES.length)];
+      pickName.textContent = g.emoji + " " + g.name;
+      spins++;
+      if (spins > 11) {
+        clearInterval(t);
+        btn.disabled = false;
+        pickWhy.textContent = "👥 " + g.players + " · 🎒 " + g.need + " — the rules are on its card below. Off you go!";
+        window.__oobPick = g.name;
+      }
+    }, 70);
+  });
+  window.__oobGames = GAMES;
+})();
+</script>
+</body>
+</html>
