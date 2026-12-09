@@ -75,10 +75,10 @@ scene.background = new THREE.Color(0x9fd4f5);
 scene.fog = new THREE.Fog(0x9fd4f5, 16, 34);
 
 const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 100);
-camera.position.set(-4.3, 2.3, 5.1);
+camera.position.set(-4.0, 2.2, 5.3);
 
 const controls = new OrbitControls(camera, renderer.domElement);
-controls.target.set(-0.25, 1.45, 0);
+controls.target.set(-0.2, 1.45, 0.15);
 controls.enableDamping = true;
 controls.dampingFactor = 0.06;
 controls.minDistance = 2.4;
@@ -288,8 +288,8 @@ const bass = new THREE.Group();
     bass.add(tube(new THREE.Vector3(x, 1.12, 0.295), new THREE.Vector3(x * 1.15, 3.24, 0.175), 0.0055, stringMat));
   }
 }
-bass.position.set(-1.10, 0, 0.0);
-bass.rotation.set(0, 0.42, -0.055);
+bass.position.set(-1.05, 0, 0.15);
+bass.rotation.set(0, -0.35, -0.05);
 scene.add(bass);
 
 /* ---------- Humbo ---------- */
@@ -299,8 +299,8 @@ const bellyMat = new THREE.MeshStandardMaterial({ color: 0xd8c8f6, roughness: 0.
 const furMat = new THREE.MeshStandardMaterial({ roughness: 1 });
 
 const humboRoot = new THREE.Group();
-humboRoot.position.set(0.34, 0, 0.30);
-const HUMBO_FACE = 0.85;               // turned three-quarter toward the bass
+humboRoot.position.set(0.42, 0, 0.25);
+const HUMBO_FACE = -0.45;              // turned three-quarter toward the bass at his side
 humboRoot.rotation.y = HUMBO_FACE;
 scene.add(humboRoot);
 const bodyG = new THREE.Group();       // bobs/squashes with the beat
@@ -390,41 +390,42 @@ humboRoot.add(bodyG);
   furLayer(1500, strandGeo(0.034, 0.010, 0.20), new THREE.Color(0x45239c), new THREE.Color(0x5e35b4), 0.55, 0.45);
   furLayer(1900, strandGeo(0.026, 0.004, 0.30), new THREE.Color(0x6538bd), new THREE.Color(0x9a6cf0), 0.75, 0.72);
 }
-// eyes: the ball is sunk INTO the head (centre behind the skin line) and
-// framed by a socket rim + an upper lid, so it belongs to the face
-// instead of reading as a googly ball stuck on. Both eyes are aimed at
-// ONE shared gaze point afterwards, so the pupils agree.
+// eyes: the ball is sunk DEEP into the head (only a shallow cap of white
+// clears the skin line), the iris/pupil are large against the visible
+// white, and an upper lid covers the top third of the ball — eyes in a
+// face, not balls on a face. Both eyes are aimed at ONE shared gaze
+// point afterwards, so the pupils agree.
 function makeEye(side) {
   const eye = new THREE.Group();
   const white = new THREE.Mesh(new THREE.SphereGeometry(0.22, 24, 18),
     new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.25 }));
-  white.scale.set(1, 1.1, 0.66);
-  const iris = new THREE.Mesh(new THREE.SphereGeometry(0.13, 20, 14),
+  white.scale.set(1, 1.08, 0.62);
+  const iris = new THREE.Mesh(new THREE.SphereGeometry(0.15, 20, 14),
     new THREE.MeshStandardMaterial({ color: 0x5326a8, roughness: 0.3 }));
-  iris.position.z = 0.115; iris.scale.z = 0.5;
-  const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.068, 16, 12),
+  iris.position.z = 0.095; iris.scale.z = 0.45;
+  const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.082, 16, 12),
     new THREE.MeshStandardMaterial({ color: 0x14081f, roughness: 0.2 }));
-  pupil.position.z = 0.168;
-  const glint = new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 8),
+  pupil.position.z = 0.135; pupil.scale.z = 0.4;
+  const glint = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 8),
     new THREE.MeshBasicMaterial({ color: 0xffffff }));
-  glint.position.set(0.042, 0.052, 0.20);
+  glint.position.set(0.045, 0.055, 0.163);
   eye.add(white, iris, pupil, glint);
-  // socket rim: a purple ring where the ball meets the head
-  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.20, 0.065, 10, 22),
+  // socket rim: a purple ring at the skin line where the ball exits
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.205, 0.07, 10, 22),
     new THREE.MeshStandardMaterial({ color: 0x6639bc, roughness: 1 }));
-  rim.position.z = -0.045;
+  rim.position.z = -0.01;
   eye.add(rim);
-  // upper lid: a shallow purple cap over just the top edge of the ball —
-  // a brow line, not a hood (a deep cap made him look asleep)
-  const lid = new THREE.Mesh(new THREE.SphereGeometry(0.232, 24, 12, 0, Math.PI * 2, 0, 0.60),
+  // upper lid: a purple cap tipped forward, covering the top third of
+  // the visible ball (deep enough to read as a lid, not a hood)
+  const lid = new THREE.Mesh(new THREE.SphereGeometry(0.228, 24, 12, 0, Math.PI * 2, 0, 1.02),
     new THREE.MeshStandardMaterial({ color: 0x6f42c4, roughness: 1 }));
-  lid.scale.set(1, 1.1, 0.66);
-  lid.rotation.x = 0.28;
-  lid.position.z = -0.012;
+  lid.scale.set(1, 1.08, 0.62);
+  lid.rotation.x = 0.34;
+  lid.position.z = -0.005;
   eye.add(lid);
   const off = new THREE.Vector3(side * 0.34, 0.40, 0.80);
   const n = new THREE.Vector3(off.x / 0.95, off.y / 1.017, off.z / 0.874).normalize();
-  eye.position.set(off.x, 1.22 + off.y, off.z).addScaledVector(n, -0.04);
+  eye.position.set(off.x, 1.22 + off.y, off.z).addScaledVector(n, -0.095);
   bodyG.add(eye);
   return eye;
 }
@@ -538,10 +539,10 @@ function makeArm(L1, L2) {
   bodyG.add(shoulderG, elbowG);
   return { shoulderG, elbowG, pawG, L1, L2 };
 }
-const armNeck = makeArm(0.66, 0.58);   // his right (local -x): up on the bass neck
-const armPluck = makeArm(0.78, 0.72);  // his left (local +x): reaches across to the strings
+const armNeck = makeArm(0.66, 0.58);   // bass side, high: up on the fingerboard
+const armPluck = makeArm(0.55, 0.52);  // bass side, low: plucks the strings by the bridge
 const SHOULDER_NECK = new THREE.Vector3(-0.80, 1.52, 0.08);
-const SHOULDER_PLUCK = new THREE.Vector3(0.80, 1.52, 0.08);
+const SHOULDER_PLUCK = new THREE.Vector3(-0.76, 1.04, 0.30);
 const DOWN = new THREE.Vector3(0, -1, 0);
 const _dir = new THREE.Vector3(), _perp = new THREE.Vector3(), _e = new THREE.Vector3(), _d2 = new THREE.Vector3();
 function solveArm(arm, shoulder, target, bendDir) {
@@ -606,22 +607,25 @@ let frameCount = 0, winCross = 0;
 let nextBlink = 2.5, blinkUntil = -1;
 let fpsFrames = 0, fpsTime = 0, fps = 0;
 const _grip = new THREE.Vector3(), _pluck = new THREE.Vector3(), _pull = new THREE.Vector3();
-const BEND_NECK = new THREE.Vector3(-0.70, -0.30, 0.55);
+const BEND_NECK = new THREE.Vector3(-0.45, -0.25, -0.85);
 // RMS of humbo.ogg per 8th-note window (measured with ffmpeg + python)
 const ENV = [0.139, 0.093, 0.124, 0.129, 0.158, 0.142, 0.214, 0.228, 0.246, 0.242, 0.179, 0.154, 0.160, 0.194, 0.125, 0.141, 0.141, 0.095, 0.131, 0.129, 0.160, 0.142, 0.209, 0.227, 0.246, 0.240, 0.179, 0.149, 0.151, 0.177, 0.126, 0.135];
-const BEND_PLUCK = new THREE.Vector3(0.05, -1.0, 0.20);
+const BEND_PLUCK = new THREE.Vector3(-0.30, -1.0, -0.35);
 
+let simT = null;   // proof hook: freeze the performance at a loop time
 function animate() {
   requestAnimationFrame(animate);
   frameCount++;
   const dt = Math.min(clock.getDelta(), 0.05);
   const wall = clock.elapsedTime;
-  const t = audioTime();
+  const sim = simT !== null;
+  const playingNow = audio.playing || sim;
+  const t = sim ? simT : audioTime();
   const loopDur = audio.buffer ? audio.buffer.duration : 7.38449;
-  const phase = audio.playing ? (t % loopDur) : 0;
+  const phase = playingNow ? (t % loopDur) : 0;
 
   // beat / bar pulses from the song grid
-  if (audio.playing) {
+  if (playingNow) {
     const bi = Math.floor(t / BEAT), bai = Math.floor(t / (BEAT * 4));
     if (bi !== lastBeat) { lastBeat = bi; beatPulse = 1; }
     if (bai !== lastBar) { lastBar = bai; barPulse = 1; }
@@ -634,34 +638,39 @@ function animate() {
   // below, so his plucks and mouth track the actual notes at any frame
   // rate; the live analyser stays as a cross-check in __proof.state().
   const rms = audioRMS();
-  const wf = audio.playing ? (phase / loopDur) * ENV.length : 0;
+  const wf = playingNow ? (phase / loopDur) * ENV.length : 0;
   const wi = Math.floor(wf) % ENV.length;
   const envHere = ENV[wi], envNext = ENV[(wi + 1) % ENV.length];
   const envRMS = envHere + (envNext - envHere) * (wf - Math.floor(wf));
-  if (audio.playing && wi !== lastEighth) {
+  if (playingNow && wi !== lastEighth) {
     if (lastEighth >= 0) { winCross++; if (envHere > 0.115) { pluckEnv = Math.min(envHere * 4.5, 1); pluckCount++; lastPluckAt = t; } }
     lastEighth = wi;
   }
   prevRMS = rms;
   pluckEnv *= Math.exp(-dt * 9);
-  const mouthTarget = audio.playing ? Math.min(envRMS * 3.4 + pluckEnv * 0.40, 1) : 0;
-  mouth += (mouthTarget - mouth) * Math.min(1, dt * (mouthTarget > mouth ? 16 : 6.5));
+  // the mouth RESTS SHUT: only envelope above the floor opens it, so it
+  // closes between his notes instead of hovering in a frozen scream
+  const mouthTarget = playingNow ? Math.min(Math.max((envRMS - 0.12) * 6.0, 0) + pluckEnv * 0.30, 1) : 0;
+  mouth += (mouthTarget - mouth) * Math.min(1, dt * (mouthTarget > mouth ? 16 : 9));
 
   // body performance: bounce on beats, sway across bars, nod on bar starts
-  const idle = audio.playing ? 0 : 1;
+  const idle = playingNow ? 0 : 1;
   bodyG.position.y = beatPulse * 0.05 + Math.sin(wall * 1.4) * 0.008 * idle;
-  bodyG.rotation.z = Math.sin((audio.playing ? phase : wall * 0.46) / (BEAT * 4) * Math.PI * 2) * 0.030;
+  bodyG.rotation.z = Math.sin((playingNow ? phase : wall * 0.46) / (BEAT * 4) * Math.PI * 2) * 0.030;
   bodyG.rotation.x = barPulse * 0.030 + Math.sin(wall * 0.9) * 0.006 * idle;
   bodyG.scale.set(1 + beatPulse * 0.012, 1 - beatPulse * 0.020, 1 + beatPulse * 0.012);
-  humboRoot.rotation.y = HUMBO_FACE + Math.sin((audio.playing ? phase : wall * 0.46) / (BEAT * 8) * Math.PI * 2) * 0.030;
+  humboRoot.rotation.y = HUMBO_FACE + Math.sin((playingNow ? phase : wall * 0.46) / (BEAT * 8) * Math.PI * 2) * 0.030;
 
-  // mouth + jaw follow the notes; the lip rim stretches with the cavity
-  // and the upper teeth stay hung from the cavity's top inside edge
-  cavity.scale.y = 0.55 + mouth * 0.85;
-  lipRim.scale.y = 0.55 + mouth * 0.85;
-  upperTeethG.position.y = 0.30 * (0.55 + mouth * 0.85) - 0.03;
-  jawG.position.y = -mouth * 0.13;
-  jawG.rotation.x = mouth * 0.22;
+  // mouth + jaw follow the notes; at rest the cavity squashes to a slit
+  // and the teeth scale down inside the lip rim, so shut reads as SHUT
+  const cavY = 0.10 + mouth * 0.95;
+  cavity.scale.y = cavY;
+  lipRim.scale.y = cavY;
+  upperTeethG.position.y = 0.30 * cavY - 0.015;
+  upperTeethG.scale.y = 0.30 + mouth * 0.70;
+  jawG.position.y = -mouth * 0.15;
+  jawG.scale.y = 0.30 + mouth * 0.70;
+  jawG.rotation.x = mouth * 0.20;
 
   // blinking
   if (wall > nextBlink) { blinkUntil = wall + 0.13; nextBlink = wall + 2.3 + rnd() * 2.4; }
@@ -671,15 +680,15 @@ function animate() {
   // arms: neck paw grips (slides a touch each bar), pluck paw pulls the strings
   humboRoot.updateMatrixWorld(true);
   bass.updateMatrixWorld(true);
-  _grip.set(0.03, 2.28 + Math.sin((audio.playing ? phase : 0) / (BEAT * 4) * Math.PI * 2) * 0.04, 0.25);
+  _grip.set(0.03, 2.26 + Math.sin((playingNow ? phase : 0) / (BEAT * 4) * Math.PI * 2) * 0.04, 0.25);
   bass.localToWorld(_grip);
   bodyG.worldToLocal(_grip);
   solveArm(armNeck, SHOULDER_NECK, _grip, BEND_NECK);
   armNeck.pawG.rotation.x = 0.4;   // tip the paw so the fingers wrap over the fingerboard
-  _pluck.set(0.15, 1.60, 0.31);
+  _pluck.set(0.10, 1.32, 0.30);
   bass.localToWorld(_pluck);
-  _pull.set(Math.sin(0.46), 0, Math.cos(0.46)).multiplyScalar(pluckEnv * 0.13);
-  _pluck.add(_pull); _pluck.y -= pluckEnv * 0.03;
+  _pull.set(Math.sin(-0.35), 0, Math.cos(-0.35)).multiplyScalar(pluckEnv * 0.12);
+  _pluck.add(_pull); _pluck.y -= pluckEnv * 0.02;
   bodyG.worldToLocal(_pluck);
   solveArm(armPluck, SHOULDER_PLUCK, _pluck, BEND_PLUCK);
 
@@ -706,21 +715,25 @@ window.__humbo = { eyeL, eyeR, bodyG, humboRoot };
 
 /* ---------- proof hooks (used by the verification harness) ---------- */
 const ANGLES = {
-  'front': [0.6, 1.9, 6.6],
-  'three-quarter': [-4.4, 2.5, 4.8],
-  'side': [-6.4, 1.9, 0.9],
-  'back': [0.8, 2.4, -6.4],
-  'close': [1.7, 1.8, 3.1]
+  'default': { pos: [-4.0, 2.2, 5.3], tgt: [-0.2, 1.45, 0.15] },
+  'front': { pos: [-4.0, 2.2, 5.3], tgt: [-0.2, 1.45, 0.15] },
+  'three-quarter': { pos: [-4.0, 2.2, 5.3], tgt: [-0.2, 1.45, 0.15] },
+  'front-left': { pos: [-2.4, 1.85, 6.6], tgt: [-0.2, 1.45, 0.15] },
+  'side': { pos: [-6.2, 1.9, 2.6], tgt: [-0.2, 1.45, 0.15] },
+  'back': { pos: [0.8, 2.4, -6.4], tgt: [-0.2, 1.45, 0.15] },
+  'close': { pos: [-1.7, 2.0, 3.3], tgt: [-0.35, 1.5, 0.2] }
 };
 window.__proof = {
   setAngle(name) {
     const a = ANGLES[name]; if (!a) return false;
     controls.autoRotate = false;
-    camera.position.set(a[0], a[1], a[2]);
-    controls.target.set(-0.25, 1.45, 0);
+    camera.position.set(a.pos[0], a.pos[1], a.pos[2]);
+    controls.target.set(a.tgt[0], a.tgt[1], a.tgt[2]);
     controls.update();
     return true;
   },
+  setSim(v) { simT = (typeof v === 'number' && isFinite(v)) ? v : null; return simT; },
+  holdBlink() { nextBlink = clock.elapsedTime + 600; blinkUntil = -1; },
   orbit(on) { controls.autoRotate = !!on; },
   record(sec) {
     return new Promise((resolve) => {
@@ -740,10 +753,10 @@ window.__proof = {
     });
   },
   state() {
-    const t = audioTime();
+    const t = simT !== null ? simT : audioTime();
     return {
-      webgl: window.__webgl, ready: window.__ready, playing: audio.playing,
-      t: +t.toFixed(3), phase: audio.buffer ? +((t % audio.buffer.duration) / audio.buffer.duration).toFixed(3) : 0,
+      webgl: window.__webgl, ready: window.__ready, playing: audio.playing, sim: simT,
+      t: +t.toFixed(3), phase: +((t % (audio.buffer ? audio.buffer.duration : 7.38449)) / (audio.buffer ? audio.buffer.duration : 7.38449)).toFixed(3),
       mouth: +mouth.toFixed(3), pluckEnv: +pluckEnv.toFixed(3), plucks: pluckCount, liveRMS: +prevRMS.toFixed(3), frames: frameCount, winCross, wallSec: +(performance.now() / 1000).toFixed(1),
       fps, cam: camera.position.toArray().map((x) => +x.toFixed(2))
     };
