@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tiny Titans — Insect Museum · Out of the Box</title>
+<link rel="stylesheet" href="../assets/shell.css">
+<link rel="stylesheet" href="../assets/skin.css">
+<link rel="stylesheet" href="museum.css">
+</head>
+<body>
+<main class="muz-wrap">
+  <a class="back-link" href="../explore.html">⬅ Explore</a>
+  <h1>🦋 Tiny Titans</h1>
+  <p class="lede">The insect museum. Every titan is small — and every one is mighty. Tap a specimen to see it at its real size, and to look through a fly's eyes.</p>
+  <input class="muz-search" id="q" type="search" placeholder="🔍 Search the insects…" aria-label="Search insects">
+  <p class="note-line" id="count-line"></p>
+  <div class="cardgrid" id="grid"></div>
+</main>
+
+<script src="data/insects.js"></script>
+<script>
+(function () {
+  "use strict";
+  var list = window.OOB_INSECTS || [];
+  var grid = document.getElementById("grid");
+  var countLine = document.getElementById("count-line");
+  function render(q) {
+    var shown = list.filter(function (a) {
+      return !q || (a.name + " " + (a.sci || "")).toLowerCase().indexOf(q) >= 0;
+    });
+    countLine.textContent = "Showing " + shown.length + " of " + list.length + " tiny titans";
+    grid.innerHTML = "";
+    shown.forEach(function (a) {
+      var card = document.createElement("a");
+      card.className = "pcard";
+      card.href = "insect.html?i=" + encodeURIComponent(a.slug);
+      var img = document.createElement("img");
+      img.src = a.img; img.alt = a.name; img.loading = "lazy";
+      var body = document.createElement("div"); body.className = "pc-body";
+      var n = document.createElement("div"); n.className = "pc-name"; n.textContent = a.name;
+      var s = document.createElement("div"); s.className = "pc-sci";
+      s.textContent = a.sci || "";
+      body.appendChild(n); body.appendChild(s);
+      card.appendChild(img); card.appendChild(body);
+      grid.appendChild(card);
+    });
+  }
+  document.getElementById("q").addEventListener("input", function (e) { render(e.target.value.toLowerCase()); });
+  render("");
+})();
+</script>
+<script src="../assets/skin.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pilot the Submarine · Out of the Box</title>
+<link rel="stylesheet" href="../assets/shell.css">
+<link rel="stylesheet" href="../assets/skin.css">
+<link rel="stylesheet" href="museum.css">
+</head>
+<body>
+<main class="muz-wrap">
+  <a class="back-link" href="oceans.html">⬅ Explore the Oceans</a>
+  <h1>🚤 Pilot the Submarine</h1>
+  <p class="lede">Drive the yellow submarine from the sunny surface down to the deep trenches — 4,200 metres! Every animal really lives at the depth you'll find it. Swim close and press the camera to make a NEW DISCOVERY.</p>
+
+  <div class="stage" id="sub-stage">
+    <canvas id="sea" width="720" height="500"></canvas>
+    <div class="stage-hud">
+      <span class="hud-pill" id="hud-depth">Depth: 0 m</span>
+      <span class="hud-pill" id="hud-zone">☀️ The Sunlight Zone</span>
+      <span class="hud-pill" id="hud-count">Discoveries: 0</span>
+    </div>
+  </div>
+  <div class="ctl-row">
+    <button class="ctl-btn" id="btn-up">⬆ Rise</button>
+    <button class="ctl-btn" id="btn-down">⬇ Dive</button>
+    <button class="ctl-btn" id="btn-left">⬅</button>
+    <button class="ctl-btn" id="btn-right">➡</button>
+    <button class="bigbtn" id="btn-photo" style="margin-top:0">📸 Photograph!</button>
+  </div>
+  <p class="note-line" id="sub-msg">Hold the buttons to swim — or drag the submarine with your finger.</p>
+
+  <div class="disco-card" id="disco">
+    <h3>🎉 NEW DISCOVERY!</h3>
+    <img id="disco-img" alt="">
+    <p><strong id="disco-name"></strong> · <em id="disco-sci"></em></p>
+    <p id="disco-fact"></p>
+    <p class="note-line" id="disco-credit"></p>
+  </div>
+
+  <div class="factbox">
+    <h2>🗂️ My Discoveries</h2>
+    <p id="disco-empty">Nothing photographed yet. The ocean is waiting!</p>
+    <div class="cardgrid" id="disco-grid"></div>
+  </div>
+</main>
+
+<script src="../assets/mystuff.js"></script>
+<script src="data/oceans.js"></script>
+<script>
+(function () {
+  "use strict";
+  var ANIMALS = (window.OOB_OCEANS || []).slice();
+  var MAXD = 4200; // metres
+  var WORLD_W = 2600; // px of ocean width
+  var canvas = document.getElementById("sea");
+  var ctx = canvas.getContext("2d");
+  var W = canvas.width, H = canvas.height;
+
+  // depth (m) -> world y (px). World is tall: 12 px per 10 m near the top
+  // would be endless; use a gentle log-ish scale so the dive feels grand
+  // but reachable: y = 460 * (log10(depth+10) / log10(MAXD+10)) * (H*8)
+  var WORLD_H = H * 8;
+  function depthToY(d) { return 60 + (Math.log10(d + 10) / Math.log10(MAXD + 10)) * (WORLD_H - 120); }
+  function yToDepth(y) {
+    var t = (y - 60) / (WORLD_H - 120);
+    return Math.max(0, Math.pow(10, t * Math.log10(MAXD + 10)) - 10);
+  }
+  function zoneFor(d) {
+    if (d < 200) return "☀️ The Sunlight Zone";
+    if (d < 1000) return "🌆 The Twilight Zone";
+    if (d < 4000) return "🌑 The Midnight Zone";
+    return "🕳️ The Trenches";
+  }
+  function waterColor(d) {
+    var t = Math.min(1, Math.log10(d + 10) / Math.log10(MAXD + 10));
+    var r = Math.round(38 + (3 - 38) * t), g = Math.round(130 + (16 - 130) * t), b = Math.round(196 + (48 - 196) * t);
+    return "rgb(" + r + "," + g + "," + b + ")";
+  }
+
+  // place animals: each at a random depth inside its real band, random x
+  var placed = ANIMALS.map(function (a, i) {
+    var d = a.dmin + (a.dmax - a.dmin) * (0.25 + 0.5 * ((i * 37 % 10) / 10));
+    return { a: a, x: 120 + ((i * 431) % (WORLD_W - 240)), y: depthToY(d), d: d, phase: (i * 1.7) % 6.28, img: null, ok: false };
+  });
+  placed.forEach(function (p) {
+    var im = new Image();
+    im.src = p.a.img;
+    im.onload = function () { p.img = im; p.ok = true; };
+  });
+
+  var sub = { x: 300, y: depthToY(0) + 30, vx: 0, vy: 0, face: 1 };
+  var keys = {};
+  function hold(id, name) {
+    var el = document.getElementById(id);
+    el.addEventListener("pointerdown", function (e) { e.preventDefault(); keys[name] = true; });
+    ["pointerup", "pointerleave", "pointercancel"].forEach(function (ev) {
+      el.addEventListener(ev, function () { keys[name] = false; });
+    });
+  }
+  hold("btn-up", "up"); hold("btn-down", "down"); hold("btn-left", "left"); hold("btn-right", "right");
+
+  // drag the submarine
+  var dragging = false;
+  function canvasPos(e) {
+    var r = canvas.getBoundingClientRect();
+    var sx = W / r.width, sy = H / r.height;
+    return { x: (e.clientX - r.left) * sx, y: (e.clientY - r.top) * sy };
+  }
+  canvas.addEventListener("pointerdown", function (e) { dragging = true; dragTo(e); });
+  canvas.addEventListener("pointermove", function (e) { if (dragging) dragTo(e); });
+  ["pointerup", "pointercancel"].forEach(function (ev) { canvas.addEventListener(ev, function () { dragging = false; }); });
+  function dragTo(e) {
+    var p = canvasPos(e);
+    var camX = clampCamX(sub.x), camY = clampCamY(sub.y);
+    sub.x = Math.max(50, Math.min(WORLD_W - 50, p.x + camX));
+    sub.y = Math.max(40, Math.min(WORLD_H - 40, p.y + camY));
+  }
+  function clampCamX(x) { return Math.max(0, Math.min(WORLD_W - W, x - W / 2)); }
+  function clampCamY(y) { return Math.max(0, Math.min(WORLD_H - H, y - H / 2)); }
+
+  /* discoveries persist in the shared box store */
+  var found = {};
+  function saveFound() {
+    try { localStorage.setItem("oob-discoveries", JSON.stringify(Object.keys(found))); } catch (e) {}
+    if (window.MyStuff && MyStuff.stateSet) { try { MyStuff.stateSet("discoveries:v1", Object.keys(found)); } catch (e) {} }
+  }
+  function loadFound() {
+    try {
+      var raw = localStorage.getItem("oob-discoveries");
+      if (raw) JSON.parse(raw).forEach(function (s) { found[s] = true; });
+    } catch (e) {}
+    refreshDisco();
+  }
+  function refreshDisco() {
+    var n = Object.keys(found).length;
+    document.getElementById("hud-count").textContent = "Discoveries: " + n + " of " + ANIMALS.length;
+    document.getElementById("disco-empty").style.display = n ? "none" : "block";
+    var grid = document.getElementById("disco-grid");
+    grid.innerHTML = "";
+    ANIMALS.forEach(function (a) {
+      if (!found[a.slug]) return;
+      var card = document.createElement("div"); card.className = "pcard";
+      var img = document.createElement("img"); img.src = a.img; img.alt = a.name;
+      var body = document.createElement("div"); body.className = "pc-body";
+      var nm = document.createElement("div"); nm.className = "pc-name"; nm.textContent = "✓ " + a.name;
+      body.appendChild(nm); card.appendChild(img); card.appendChild(body);
+      grid.appendChild(card);
+    });
+  }
+
+  var msg = document.getElementById("sub-msg");
+  document.getElementById("btn-photo").addEventListener("click", function () {
+    var best = null, bestD = 1e9;
+    placed.forEach(function (p) {
+      var dd = Math.hypot(p.x - sub.x, p.y - sub.y);
+      if (dd < bestD) { bestD = dd; best = p; }
+    });
+    if (!best || bestD > 230) {
+      msg.textContent = "📸 Nothing close enough — swim nearer to an animal and try again!";
+      return;
+    }
+    var a = best.a;
+    var isNew = !found[a.slug];
+    found[a.slug] = true; saveFound(); refreshDisco();
+    document.getElementById("disco-img").src = a.img;
+    document.getElementById("disco-name").textContent = a.name;
+    document.getElementById("disco-sci").textContent = a.sci || "";
+    document.getElementById("disco-fact").textContent =
+      (isNew ? "" : "(You found this one before — great spotting again!) ") + a.fact +
+      " It lives between " + a.dmin + " and " + a.dmax + " metres down.";
+    var c = a.credit || {};
+    document.getElementById("disco-credit").textContent =
+      (c.artist ? "Photo: " + c.artist + " · " : "") + (c.license || "");
+    var card = document.getElementById("disco");
+    card.classList.add("show");
+    card.scrollIntoView({ behavior: "smooth", block: "center" });
+    msg.textContent = "📸 Snap! You photographed the " + a.name + "!";
+  });
+
+  var bubbles = [];
+  for (var i = 0; i < 26; i++) bubbles.push({ x: Math.random() * WORLD_W, y: Math.random() * WORLD_H, r: 2 + Math.random() * 5, s: 0.3 + Math.random() * 0.8 });
+
+  function drawSub(x, y, face) {
+    ctx.save();
+    ctx.translate(x, y); ctx.scale(face, 1);
+    ctx.fillStyle = "#ffd83d";
+    ctx.strokeStyle = "#1e3f8f"; ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 58, 26, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-58, 0); ctx.lineTo(-84, -16); ctx.lineTo(-84, 16); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.rect(-14, -40, 30, 16); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#bfe6ff";
+    [-28, 0, 28].forEach(function (px) {
+      ctx.beginPath(); ctx.arc(px, -2, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    });
+    ctx.restore();
+  }
+
+  var last = 0;
+  function frame(t) {
+    requestAnimationFrame(frame);
+    var dt = Math.min(50, t - last); last = t;
+    if (keys.up) sub.y -= dt * 0.22;
+    if (keys.down) sub.y += dt * 0.22;
+    if (keys.left) { sub.x -= dt * 0.22; sub.face = -1; }
+    if (keys.right) { sub.x += dt * 0.22; sub.face = 1; }
+    sub.x = Math.max(50, Math.min(WORLD_W - 50, sub.x));
+    sub.y = Math.max(40, Math.min(WORLD_H - 40, sub.y));
+    var depth = yToDepth(sub.y);
+    var camX = clampCamX(sub.x), camY = clampCamY(sub.y);
+
+    ctx.fillStyle = waterColor(depth);
+    ctx.fillRect(0, 0, W, H);
+
+    // depth timeline (right side): zones + marker
+    var tlX = W - 26;
+    ctx.fillStyle = "rgba(255,255,255,.25)"; ctx.fillRect(tlX, 14, 8, H - 28);
+    ctx.fillStyle = "#ffd83d"; ctx.strokeStyle = "#1e3f8f";
+    var my = 14 + (Math.log10(depth + 10) / Math.log10(MAXD + 10)) * (H - 28);
+    ctx.beginPath(); ctx.arc(tlX + 4, my, 8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "rgba(255,255,255,.85)";
+    ctx.font = "700 11px system-ui";
+    ctx.textAlign = "right";
+    [[0, "0 m"], [200, "200"], [1000, "1,000"], [4200, "4,200 m"]].forEach(function (z) {
+      var zy = 14 + (Math.log10(z[0] + 10) / Math.log10(MAXD + 10)) * (H - 28);
+      ctx.fillText(z[1], tlX - 6, zy + 4);
+    });
+    ctx.textAlign = "left";
+
+    // light rays near the surface
+    if (depth < 260) {
+      ctx.fillStyle = "rgba(255,255,190,.10)";
+      for (var r2 = 0; r2 < 5; r2++) {
+        var rx = ((r2 * 190 + 60 - camX * 0.4) % (W + 120) + W + 120) % (W + 120) - 60;
+        ctx.beginPath();
+        ctx.moveTo(rx, 0); ctx.lineTo(rx + 34, 0); ctx.lineTo(rx + 90, H); ctx.lineTo(rx + 30, H);
+        ctx.closePath(); ctx.fill();
+      }
+    }
+
+    // bubbles
+    ctx.fillStyle = "rgba(255,255,255,.5)";
+    bubbles.forEach(function (b) {
+      b.y -= b.s; if (b.y < camY - 10) { b.y = camY + H + 10; b.x = camX + Math.random() * W; }
+      var bx = b.x - camX, by = b.y - camY;
+      if (bx > -10 && bx < W + 10 && by > -10 && by < H + 10) {
+        ctx.beginPath(); ctx.arc(bx, by, b.r, 0, Math.PI * 2); ctx.fill();
+      }
+    });
+
+    // animals
+    placed.forEach(function (p) {
+      var bob = Math.sin(t / 900 + p.phase) * 7;
+      var x = p.x - camX, y = p.y - camY + bob;
+      if (x < -110 || x > W + 110 || y < -90 || y > H + 90) return;
+      if (p.ok) {
+        var iw = 120, ih = 84;
+        ctx.save();
+        ctx.beginPath();
+        ctx.ellipse(x, y, iw / 2, ih / 2, 0, 0, Math.PI * 2);
+        ctx.clip();
+        var sc = Math.max(iw / p.img.naturalWidth, ih / p.img.naturalHeight);
+        ctx.drawImage(p.img, x - p.img.naturalWidth * sc / 2, y - p.img.naturalHeight * sc / 2, p.img.naturalWidth * sc, p.img.naturalHeight * sc);
+        ctx.restore();
+        ctx.strokeStyle = found[p.a.slug] ? "#7CFC00" : "rgba(255,255,255,.75)";
+        ctx.lineWidth = found[p.a.slug] ? 4 : 2;
+        ctx.beginPath(); ctx.ellipse(x, y, iw / 2, ih / 2, 0, 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.font = "800 13px system-ui";
+      ctx.fillStyle = "rgba(255,255,255,.95)";
+      ctx.textAlign = "center";
+      ctx.fillText(p.a.name, x, y + 56);
+      ctx.textAlign = "left";
+    });
+
+    drawSub(sub.x - camX, sub.y - camY + Math.sin(t / 700) * 3, sub.face);
+
+    document.getElementById("hud-depth").textContent = "Depth: " + Math.round(depth) + " m";
+    document.getElementById("hud-zone").textContent = zoneFor(depth);
+  }
+  loadFound();
+  window.__oobSub = { sub: sub, placed: placed, found: found };
+  requestAnimationFrame(frame);
+})();
+</script>
+<script src="../assets/skin.js" defer></script>
+</body>
+</html>

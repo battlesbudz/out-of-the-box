@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Planetarium · Out of the Box</title>
+<link rel="stylesheet" href="../assets/shell.css">
+<link rel="stylesheet" href="../assets/skin.css">
+<link rel="stylesheet" href="museum.css">
+</head>
+<body>
+<main class="muz-wrap">
+  <a class="back-link" href="globe.html">⬅ Explore the World</a>
+  <h1>🔭 The Planetarium</h1>
+  <p class="lede" id="sky-lede">The real sky over your head tonight — every star placed by its true position. Slide the time to watch the sky wheel around.</p>
+
+  <div class="ticker">
+    <span id="tick-moon">🌙 …</span>
+    <span id="tick-voyager">🛰️ …</span>
+    <span id="tick-place">📍 …</span>
+  </div>
+
+  <div class="stage" style="background:#060a18">
+    <canvas id="sky" width="700" height="700"></canvas>
+    <div class="stage-hud">
+      <span class="hud-pill" id="hud-time">Tonight</span>
+      <span class="hud-pill">N is up — the edge is the horizon</span>
+    </div>
+  </div>
+  <div class="ctl-row">
+    <label for="time-slider">🕰️ Time tonight</label>
+    <input type="range" id="time-slider" min="-360" max="360" value="0" step="5">
+    <button class="ctl-btn" id="now-btn">Back to now</button>
+  </div>
+  <div class="ctl-row">
+    <label><input type="checkbox" id="show-lines" checked> Show the star pictures (constellations)</label>
+    <label><input type="checkbox" id="show-names" checked> Show their names</label>
+  </div>
+
+  <div class="factbox">
+    <h2>How to use this sky</h2>
+    <p>Hold your screen over your head with the top pointing north. The stars in the middle are straight up; the circle's edge is the horizon all around you. The star pictures — the constellations — are the same ones people have told stories about for thousands of years.</p>
+    <p class="credit">Star positions from the Yale Bright Star Catalogue via the HYG database, shared in the open d3-celestial data set (BSD licence, by Olaf Frohn). Constellation lines and names from the same set. Everything is computed on this device from the date and time — no internet needed. Our own little planetarium, built for the box in the spirit of the open-source Stellarium project.</p>
+  </div>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  var q = new URLSearchParams(location.search);
+  var LAT = parseFloat(q.get("lat") || "43.97");
+  var LON = parseFloat(q.get("lon") || "-75.91");
+  var PLACE = q.get("place") || "Watertown, New York";
+  document.getElementById("sky-lede").textContent =
+    "The real sky over " + PLACE + " tonight — every star placed by its true position. Slide the time to watch the sky wheel around.";
+  document.getElementById("tick-place").textContent = "📍 " + PLACE + " (" + LAT.toFixed(1) + "°, " + LON.toFixed(1) + "°)";
+
+  /* ticker: moon + Voyager, computed locally */
+  function moonInfo(d) {
+    var synodic = 29.530588853;
+    var newMoon = Date.UTC(2000, 0, 6, 18, 14) / 86400000;
+    var age = (((d.getTime() / 86400000 - newMoon) % synodic) + synodic) % synodic;
+    var illum = Math.round((1 - Math.cos(2 * Math.PI * age / synodic)) / 2 * 100);
+    var name = "New moon";
+    if (age > 1.8 && age < 5.5) name = "Waxing crescent";
+    else if (age >= 5.5 && age < 9.4) name = "First quarter";
+    else if (age >= 9.4 && age < 13.8) name = "Waxing gibbous";
+    else if (age >= 13.8 && age < 15.8) name = "🌕 FULL MOON";
+    else if (age >= 15.8 && age < 20.1) name = "Waning gibbous";
+    else if (age >= 20.1 && age < 24) name = "Last quarter";
+    else if (age >= 24 && age < 27.7) name = "Waning crescent";
+    return { name: name, illum: illum };
+  }
+  var now0 = new Date();
+  var m = moonInfo(now0);
+  document.getElementById("tick-moon").textContent = "🌙 Moon: " + m.name + " — " + m.illum + "% lit";
+  var epoch = Date.UTC(2025, 0, 1) / 1000;
+  var vkm = 15.42e9 + (now0.getTime() / 1000 - epoch) * 17.0;
+  document.getElementById("tick-voyager").textContent = "🛰️ Voyager 1: " + Math.round(vkm).toLocaleString("en-US") + " km away and still flying!";
+
+  var canvas = document.getElementById("sky");
+  var ctx = canvas.getContext("2d");
+  var stars = null, lines = null, names = null;
+  var offsetMin = 0;
+
+  function loadJSON(url) { return fetch(url).then(function (r) { return r.json(); }); }
+  Promise.all([
+    loadJSON("stars/stars.6.json"),
+    loadJSON("stars/constellations.lines.json"),
+    loadJSON("stars/constellations.json")
+  ]).then(function (res) {
+    stars = res[0].features;
+    lines = res[1].features;
+    names = {};
+    res[2].features.forEach(function (f) { names[f.id] = f.properties.name; });
+    draw();
+  }).catch(function () {
+    ctx.fillStyle = "#fff"; ctx.font = "700 20px system-ui"; ctx.textAlign = "center";
+    ctx.fillText("The stars could not be found.", canvas.width / 2, canvas.height / 2);
+  });
+
+  function lstDeg(date, lon) {
+    // local sidereal time in degrees
+    var d = (date.getTime() / 86400000) - 10957.5; // days since J2000.0 (2000-01-01 12:00 UTC)
+    var gmst = 280.46061837 + 360.98564736629 * d;
+    return ((gmst + lon) % 360 + 360) % 360;
+  }
+  function altAz(ra, dec, lst, lat) {
+    var H = (lst - ra) * Math.PI / 180;
+    var decR = dec * Math.PI / 180, latR = lat * Math.PI / 180;
+    var alt = Math.asin(Math.sin(decR) * Math.sin(latR) + Math.cos(decR) * Math.cos(latR) * Math.cos(H));
+    var az = Math.atan2(Math.sin(H), Math.cos(H) * Math.sin(latR) - Math.tan(decR) * Math.cos(latR));
+    return { alt: alt * 180 / Math.PI, az: ((az * 180 / Math.PI) + 180 + 360) % 360 };
+  }
+  function project(alt, az, cx, cy, R) {
+    var r = (90 - alt) / 90 * R;
+    var a = az * Math.PI / 180;
+    return [cx + r * Math.sin(a), cy - r * Math.cos(a)];
+  }
+  function starColor(bv) {
+    var b = parseFloat(bv);
+    if (isNaN(b)) return "#ffffff";
+    if (b < 0.2) return "#cfe0ff";
+    if (b < 0.6) return "#ffffff";
+    if (b < 1.0) return "#fff3d6";
+    if (b < 1.4) return "#ffd9a0";
+    return "#ffb27a";
+  }
+
+  function draw() {
+    if (!stars) return;
+    var W = canvas.width, H = canvas.height, cx = W / 2, cy = H / 2, R = W / 2 - 14;
+    var when = new Date(Date.now() + offsetMin * 60000);
+    var lst = lstDeg(when, LON);
+    var hh = when.getHours(), mm = when.getMinutes();
+    document.getElementById("hud-time").textContent =
+      (offsetMin === 0 ? "Right now, " : "Tonight at ") + ((hh + 11) % 12 + 1) + ":" + (mm < 10 ? "0" : "") + mm + (hh >= 12 ? " PM" : " AM");
+
+    ctx.fillStyle = "#060a18"; ctx.fillRect(0, 0, W, H);
+    // horizon disc
+    ctx.fillStyle = "#0b1730";
+    ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fill();
+    // horizon glow at the bottom (south) fades in
+    ctx.strokeStyle = "#2c55b3"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
+
+    // constellation lines
+    if (document.getElementById("show-lines").checked && lines) {
+      ctx.strokeStyle = "rgba(110,160,255,.45)"; ctx.lineWidth = 1.4;
+      lines.forEach(function (f) {
+        f.geometry.coordinates.forEach(function (line) {
+          ctx.beginPath();
+          var started = false, prevAlt = null;
+          line.forEach(function (pt) {
+            var aa = altAz(pt[0], pt[1], lst, LAT);
+            if (aa.alt < -2) { started = false; return; }
+            var xy = project(Math.max(aa.alt, -2), aa.az, cx, cy, R);
+            if (!started) { ctx.moveTo(xy[0], xy[1]); started = true; }
+            else ctx.lineTo(xy[0], xy[1]);
+            prevAlt = aa.alt;
+          });
+          ctx.stroke();
+        });
+      });
+    }
+    // stars
+    stars.forEach(function (f) {
+      var ra = f.geometry.coordinates[0], dec = f.geometry.coordinates[1];
+      var aa = altAz(ra, dec, lst, LAT);
+      if (aa.alt < 0) return;
+      var xy = project(aa.alt, aa.az, cx, cy, R);
+      var mag = f.properties.mag;
+      var r = Math.max(0.7, 2.6 - mag * 0.38);
+      ctx.fillStyle = starColor(f.properties.bv);
+      ctx.globalAlpha = Math.max(0.25, Math.min(1, 1.15 - mag * 0.11));
+      ctx.beginPath(); ctx.arc(xy[0], xy[1], r, 0, Math.PI * 2); ctx.fill();
+      if (mag < 0.6) {
+        ctx.globalAlpha = 0.16;
+        ctx.beginPath(); ctx.arc(xy[0], xy[1], r * 3.1, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    });
+    // constellation names at their label points
+    if (document.getElementById("show-names").checked && lines) {
+      ctx.fillStyle = "rgba(190,214,255,.75)";
+      ctx.font = "700 13px system-ui"; ctx.textAlign = "center";
+      lines.forEach(function (f) {
+        if (!names[f.id]) return;
+        // average of first line's points as a label anchor
+        var pts = f.geometry.coordinates[0] || [];
+        if (!pts.length) return;
+        var sx = 0, sy = 0, n = 0, ok = true;
+        pts.forEach(function (pt) {
+          var aa = altAz(pt[0], pt[1], lst, LAT);
+          if (aa.alt < 4) { ok = false; return; }
+          var xy = project(aa.alt, aa.az, cx, cy, R);
+          sx += xy[0]; sy += xy[1]; n++;
+        });
+        if (ok && n) ctx.fillText(names[f.id], sx / n, sy / n);
+      });
+    }
+    // compass letters
+    ctx.fillStyle = "#ffd76a"; ctx.font = "800 19px system-ui"; ctx.textAlign = "center";
+    ctx.fillText("N", cx, cy - R + 22);
+    ctx.fillText("S", cx, cy + R - 8);
+    ctx.fillText("E", cx + R - 16, cy + 6);
+    ctx.fillText("W", cx - R + 16, cy + 6);
+  }
+
+  var slider = document.getElementById("time-slider");
+  slider.addEventListener("input", function () { offsetMin = parseInt(slider.value, 10); draw(); });
+  document.getElementById("now-btn").addEventListener("click", function () {
+    offsetMin = 0; slider.value = 0; draw();
+  });
+  document.getElementById("show-lines").addEventListener("change", draw);
+  document.getElementById("show-names").addEventListener("change", draw);
+  setInterval(function () { if (offsetMin === 0) draw(); }, 60000);
+})();
+</script>
+<script src="../assets/skin.js" defer></script>
+</body>
+</html>

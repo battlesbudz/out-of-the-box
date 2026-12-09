@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Explore the World — Globe · Out of the Box</title>
+<link rel="stylesheet" href="../assets/shell.css">
+<link rel="stylesheet" href="../assets/skin.css">
+<link rel="stylesheet" href="museum.css">
+<style>
+  #globe-stage { height: 440px; background: radial-gradient(circle at 50% 42%, #274b7a, #0d1d33 75%); }
+  #globe-stage canvas { height: 100%; }
+  .place-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+</style>
+</head>
+<body>
+<main class="muz-wrap">
+  <a class="back-link" href="../explore.html">⬅ Explore</a>
+  <h1>🌍 Explore the World</h1>
+  <p class="lede">Spin the whole Earth! Drag to turn it, pinch to zoom. Tap a golden pin — or pick a place below — to visit. Zoom right in and we'll hand you over to the street maps.</p>
+
+  <div class="ticker" id="ticker">
+    <span id="tick-moon">🌙 …</span>
+    <span id="tick-voyager">🛰️ …</span>
+  </div>
+
+  <div class="stage" id="globe-stage"></div>
+
+  <div class="place-list" id="place-list"></div>
+
+  <div class="disco-card" id="place-card" style="background:#eaf3ff;border-color:var(--ink)">
+    <h3 id="place-name" style="color:var(--ink)"></h3>
+    <p id="place-blurb"></p>
+    <a class="bigbtn blue" id="place-sky" href="planetarium.html">🔭 Sky from here</a>
+    <a class="bigbtn green" id="place-street" href="../maps/index.html">🗺️ Zoom to the streets</a>
+  </div>
+</main>
+
+<script src="data/places.js"></script>
+<script type="importmap">
+{ "imports": {
+  "three": "./vendor/three.module.min.js",
+  "three/addons/": "./vendor/addons/"
+} }
+</script>
+<script type="module">
+import * as THREE from './vendor/three.module.min.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+/* ---- live-data ticker, computed locally from the date ---- */
+function moonInfo(d) {
+  const synodic = 29.530588853;
+  const newMoon = Date.UTC(2000, 0, 6, 18, 14) / 86400000;
+  const days = d.getTime() / 86400000;
+  const age = ((days - newMoon) % synodic + synodic) % synodic;
+  const illum = Math.round((1 - Math.cos(2 * Math.PI * age / synodic)) / 2 * 100);
+  let name = 'New moon';
+  if (age > 1.8 && age < 5.5) name = 'Waxing crescent';
+  else if (age >= 5.5 && age < 9.4) name = 'First quarter';
+  else if (age >= 9.4 && age < 13.8) name = 'Waxing gibbous';
+  else if (age >= 13.8 && age < 15.8) name = '🌕 FULL MOON';
+  else if (age >= 15.8 && age < 20.1) name = 'Waning gibbous';
+  else if (age >= 20.1 && age < 24) name = 'Last quarter';
+  else if (age >= 24 && age < 27.7) name = 'Waning crescent';
+  return { age: age.toFixed(1), illum, name };
+}
+function voyagerKm(d) {
+  // Voyager 1: ~15.4 billion km in early 2025, receding ~17 km/s (NASA mission pages)
+  const epoch = Date.UTC(2025, 0, 1) / 1000;
+  const km = 15.42e9 + (d.getTime() / 1000 - epoch) * 17.0;
+  return km;
+}
+function tick() {
+  const now = new Date();
+  const m = moonInfo(now);
+  document.getElementById('tick-moon').textContent = '🌙 Moon: ' + m.name + ' — ' + m.illum + '% lit, ' + m.age + ' days old';
+  const km = voyagerKm(now);
+  document.getElementById('tick-voyager').textContent = '🛰️ Voyager 1 is ' + Math.round(km).toLocaleString('en-US') + ' km from Earth — the farthest thing people have ever made!';
+}
+tick(); setInterval(tick, 30000);
+
+/* ---- the globe ---- */
+const stage = document.getElementById('globe-stage');
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+stage.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
+camera.position.set(0, 0.8, 6.4);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.enablePan = false;
+controls.minDistance = 2.9; controls.maxDistance = 9;
+controls.autoRotate = true; controls.autoRotateSpeed = 0.5;
+
+const earth = new THREE.Group();
+scene.add(earth);
+const tex = new THREE.TextureLoader().load('globe/earth.jpg', () => {
+  document.getElementById('place-list').style.opacity = 1;
+});
+const ball = new THREE.Mesh(
+  new THREE.SphereGeometry(2, 48, 32),
+  new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9 }));
+earth.add(ball);
+const glow = new THREE.Mesh(
+  new THREE.SphereGeometry(2.06, 48, 32),
+  new THREE.MeshBasicMaterial({ color: 0x4d9fff, transparent: true, opacity: 0.14, side: THREE.BackSide }));
+scene.add(glow);
+scene.add(new THREE.HemisphereLight(0xeaf4ff, 0x1c2c1c, 1.2));
+const sun = new THREE.DirectionalLight(0xfff3d0, 1.6);
+sun.position.set(5, 2, 4);
+scene.add(sun);
+
+function latLonToV3(lat, lon, r) {
+  const phi = (90 - lat) * Math.PI / 180;
+  const theta = (lon + 180) * Math.PI / 180;
+  return new THREE.Vector3(-r * Math.sin(phi) * Math.cos(theta), r * Math.cos(phi), r * Math.sin(phi) * Math.sin(theta));
+}
+
+const PLACES = window.OOB_PLACES || [];
+const pinGroup = new THREE.Group();
+earth.add(pinGroup);
+const pinMeshes = [];
+PLACES.forEach((p) => {
+  if (p.skyOnly) return;
+  const v = latLonToV3(p.lat, p.lon, 2.03);
+  const pin = new THREE.Mesh(
+    new THREE.SphereGeometry(0.045, 12, 10),
+    new THREE.MeshBasicMaterial({ color: 0xffc933 }));
+  pin.position.copy(v);
+  pin.userData.place = p;
+  pinGroup.add(pin);
+  pinMeshes.push(pin);
+  const halo = new THREE.Mesh(
+    new THREE.SphereGeometry(0.085, 12, 10),
+    new THREE.MeshBasicMaterial({ color: 0xffc933, transparent: true, opacity: 0.3 }));
+  halo.position.copy(v);
+  pinGroup.add(halo);
+});
+
+/* spinning to a place: tween the earth's quaternion so the place
+   lands dead centre, facing the camera, north up. Orientation =
+   tilt about X by the latitude, applied after a spin about Y by
+   (-lon - 90°), which is exactly inverse to latLonToV3. */
+let spinAnim = null;
+function spinTo(lat, lon) {
+  const qY = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0),
+    THREE.MathUtils.degToRad(-lon - 90));
+  const qX = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0),
+    THREE.MathUtils.degToRad(lat));
+  const target = qX.multiply(qY);
+  const start = earth.quaternion.clone();
+  if (start.dot(target) < 0) { target.x *= -1; target.y *= -1; target.z *= -1; target.w *= -1; }
+  spinAnim = { t: 0, from: start, to: target };
+  controls.autoRotate = false;
+}
+function showPlace(p) {
+  if (!p.skyOnly) spinTo(p.lat, p.lon);
+  document.getElementById('place-name').textContent = p.name;
+  document.getElementById('place-blurb').textContent = p.blurb;
+  document.getElementById('place-sky').href =
+    'planetarium.html?lat=' + p.lat + '&lon=' + p.lon + '&place=' + encodeURIComponent(p.name);
+  document.getElementById('place-street').style.display = p.skyOnly ? 'none' : '';
+  document.getElementById('place-street').href = '../maps/index.html';
+  const card = document.getElementById('place-card');
+  card.classList.add('show');
+  card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+const list = document.getElementById('place-list');
+PLACES.forEach((p) => {
+  const b = document.createElement('button');
+  b.className = 'chip';
+  b.textContent = p.name;
+  b.addEventListener('click', () => showPlace(p));
+  list.appendChild(b);
+});
+
+const ray = new THREE.Raycaster();
+const ptr = new THREE.Vector2();
+let downAt = 0;
+renderer.domElement.addEventListener('pointerdown', () => { downAt = performance.now(); controls.autoRotate = false; });
+renderer.domElement.addEventListener('pointerup', (e) => {
+  if (performance.now() - downAt > 260) return;
+  const r = renderer.domElement.getBoundingClientRect();
+  ptr.x = ((e.clientX - r.left) / r.width) * 2 - 1;
+  ptr.y = -((e.clientY - r.top) / r.height) * 2 + 1;
+  ray.setFromCamera(ptr, camera);
+  const hits = ray.intersectObjects(pinMeshes, false);
+  if (hits.length) showPlace(hits[0].object.userData.place);
+});
+
+/* arrivals from the almanac: ?lat=&lon=&place= */
+const q = new URLSearchParams(location.search);
+if (q.get('lat')) {
+  const p = { name: q.get('place') || 'Here!', lat: parseFloat(q.get('lat')), lon: parseFloat(q.get('lon')),
+              blurb: 'You flew here from the Field Almanac. This is where that animal makes its home.' };
+  const v = latLonToV3(p.lat, p.lon, 2.03);
+  const pin = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 10),
+    new THREE.MeshBasicMaterial({ color: 0xff5252 }));
+  pin.position.copy(v);
+  pinGroup.add(pin);
+  showPlace(p);
+}
+
+window.__oobGlobe = { earth, camera, pinMeshes, latLonToV3, spinTo, THREE };
+function resize() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  renderer.setSize(w, h);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', resize);
+resize();
+let prevT = 0;
+(function animate(t) {
+  requestAnimationFrame(animate);
+  const dt = Math.min(0.05, (t - prevT) / 1000 || 0.016);
+  prevT = t;
+  if (spinAnim) {
+    spinAnim.t += dt;
+    const k = Math.min(1, spinAnim.t / 1.4);
+    const e = 1 - Math.pow(1 - k, 3);
+    earth.quaternion.slerpQuaternions(spinAnim.from, spinAnim.to, e);
+    if (k >= 1) spinAnim = null;
+  }
+  controls.update();
+  renderer.render(scene, camera);
+})(0);
+</script>
+<script src="../assets/skin.js" defer></script>
+</body>
+</html>

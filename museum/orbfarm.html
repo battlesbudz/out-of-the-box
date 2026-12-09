@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orb Farm · Out of the Box</title>
+<link rel="stylesheet" href="../assets/shell.css">
+<link rel="stylesheet" href="../assets/skin.css">
+<link rel="stylesheet" href="museum.css">
+</head>
+<body>
+<main class="muz-wrap">
+  <a class="back-link" href="oceans.html">⬅ Explore the Oceans</a>
+  <h1>🔮 Orb Farm</h1>
+  <p class="lede">A whole tiny world in a glass ball: water plants, fish and snails, all living together. The plants need light to make food and oxygen. The fish eat the plants. You are the sun — how will you keep everybody alive?</p>
+
+  <div class="stage" style="background:#0b2f22">
+    <canvas id="orb" width="640" height="520"></canvas>
+    <div class="stage-hud">
+      <span class="hud-pill" id="orb-plants">🌿 Plants: 0</span>
+      <span class="hud-pill" id="orb-fish">🐟 Fish: 0</span>
+      <span class="hud-pill" id="orb-days">Day 1</span>
+    </div>
+  </div>
+  <div class="ctl-row">
+    <label for="sun">☀️ Sunshine</label>
+    <input type="range" id="sun" min="0" max="100" value="60">
+    <button class="ctl-btn" id="add-fish">+ 🐟 Add a fish</button>
+    <button class="ctl-btn" id="add-snail">+ 🐌 Add a snail</button>
+  </div>
+  <p class="note-line" id="orb-msg">Tip: with no light the plants stop growing — and then the fish get hungry. Too many fish can eat the whole garden!</p>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  var canvas = document.getElementById("orb");
+  var ctx = canvas.getContext("2d");
+  var W = canvas.width, H = canvas.height;
+  var CX = W / 2, CY = H / 2 + 6, R = Math.min(W, H) / 2 - 14;
+  var sun = document.getElementById("sun");
+  var plants = [], fish = [], snails = [], bubbles = [];
+  var day = 1, dayT = 0;
+
+  function rand(a, b) { return a + Math.random() * (b - a); }
+  function inOrb(x, y, pad) { return Math.hypot(x - CX, y - CY) < R - (pad || 0); }
+  function newPlant() {
+    var a = rand(0, Math.PI * 2), rr = rand(0, R - 60);
+    return { x: CX + Math.cos(a) * rr, y: CY + R - rand(14, 60), size: rand(6, 14), sway: rand(0, 6) };
+  }
+  for (var i = 0; i < 26; i++) plants.push(newPlant());
+  function newFish() {
+    return { x: CX + rand(-R / 2, R / 2), y: CY + rand(-R / 3, R / 3), vx: rand(0.4, 1) * (Math.random() < 0.5 ? -1 : 1), vy: 0, hunger: rand(0, 40), hue: [18, 200, 280, 45][Math.floor(rand(0, 4))] };
+  }
+  for (var j = 0; j < 4; j++) fish.push(newFish());
+  function newSnail() {
+    var a = rand(0, Math.PI * 2);
+    return { x: CX + Math.cos(a) * (R - 26), y: CY + Math.sin(a) * (R - 26), ang: a, speed: rand(0.0006, 0.0014) };
+  }
+  snails.push(newSnail());
+
+  document.getElementById("add-fish").addEventListener("click", function () { if (fish.length < 14) fish.push(newFish()); });
+  document.getElementById("add-snail").addEventListener("click", function () { if (snails.length < 6) snails.push(newSnail()); });
+
+  var msg = document.getElementById("orb-msg");
+  var last = 0;
+  function frame(t) {
+    requestAnimationFrame(frame);
+    var dt = Math.min(60, t - last); last = t;
+    var light = parseInt(sun.value, 10) / 100;
+    dayT += dt;
+    if (dayT > 12000) { dayT = 0; day++; }
+
+    /* plants grow with light, get eaten, spread when lush */
+    if (Math.random() < light * 0.05 && plants.length < 90) plants.push(newPlant());
+    plants.forEach(function (p) { p.size = Math.min(26, p.size + light * dt * 0.004); });
+
+    /* fish: wander, seek plants when hungry, eat, breed or fade */
+    fish = fish.filter(function (f) { return f.hunger < 130; });
+    fish.forEach(function (f) {
+      f.hunger += dt * 0.0035 * (fish.length > 8 ? 1.5 : 1);
+      var target = null, td = 1e9;
+      if (f.hunger > 45) {
+        plants.forEach(function (p) { var d = Math.hypot(p.x - f.x, p.y - f.y); if (d < td) { td = d; target = p; } });
+      }
+      if (target) {
+        f.vx += Math.sign(target.x - f.x) * 0.03;
+        f.vy = (target.y - f.y) * 0.004;
+        if (td < 18 && target.size > 7) {
+          target.size -= 5; f.hunger = Math.max(0, f.hunger - 55);
+          if (target.size <= 4) plants.splice(plants.indexOf(target), 1);
+          if (f.hunger < 12 && fish.length < 14 && Math.random() < 0.3) fish.push(newFish());
+        }
+      } else {
+        f.vx += rand(-0.02, 0.02); f.vy = Math.sin(t / 1400 + f.x) * 0.12;
+      }
+      f.vx = Math.max(-1.3, Math.min(1.3, f.vx));
+      f.x += f.vx * dt * 0.06; f.y += f.vy * dt * 0.06;
+      if (!inOrb(f.x, f.y, 26)) { f.vx *= -1; f.x += f.vx * 3; f.y += (CY - f.y) * 0.02; }
+    });
+
+    /* snails crawl the glass, nibbling algae (keeps plants trimmed) */
+    snails.forEach(function (s) {
+      s.ang += s.speed * dt;
+      s.x = CX + Math.cos(s.ang) * (R - 24);
+      s.y = CY + Math.sin(s.ang) * (R - 24);
+    });
+    if (snails.length && plants.length > 70 && Math.random() < 0.02) plants.splice(0, 1);
+
+    /* bubbles rise from happy plants */
+    if (light > 0.3 && plants.length && Math.random() < 0.1) {
+      var p0 = plants[Math.floor(Math.random() * plants.length)];
+      bubbles.push({ x: p0.x, y: p0.y - 10, r: rand(1.5, 3.5) });
+    }
+    bubbles = bubbles.filter(function (b) { b.y -= 0.7; return b.y > CY - R + 8 && inOrb(b.x, b.y, 4); });
+
+    /* ---- draw ---- */
+    ctx.clearRect(0, 0, W, H);
+    ctx.save();
+    ctx.beginPath(); ctx.arc(CX, CY, R, 0, Math.PI * 2); ctx.clip();
+    var g = ctx.createLinearGradient(0, CY - R, 0, CY + R);
+    g.addColorStop(0, "rgb(" + Math.round(30 + light * 90) + "," + Math.round(110 + light * 80) + "," + Math.round(140 + light * 60) + ")");
+    g.addColorStop(1, "#0d3a5c");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    // sand
+    ctx.fillStyle = "#d9c284";
+    ctx.beginPath(); ctx.ellipse(CX, CY + R - 8, R * 0.98, 44, 0, 0, Math.PI * 2); ctx.fill();
+    // plants
+    plants.forEach(function (p) {
+      ctx.strokeStyle = "#2e9e4f"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(p.x, p.y + 12);
+      ctx.quadraticCurveTo(p.x + Math.sin(t / 900 + p.sway) * 5, p.y, p.x + Math.sin(t / 900 + p.sway) * 8, p.y - p.size);
+      ctx.stroke();
+      ctx.fillStyle = "#46c765";
+      ctx.beginPath(); ctx.ellipse(p.x + Math.sin(t / 900 + p.sway) * 8, p.y - p.size, 5, 3, 0.6, 0, Math.PI * 2); ctx.fill();
+    });
+    // bubbles
+    ctx.fillStyle = "rgba(255,255,255,.65)";
+    bubbles.forEach(function (b) { ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill(); });
+    // fish
+    fish.forEach(function (f) {
+      ctx.save(); ctx.translate(f.x, f.y); ctx.scale(f.vx >= 0 ? 1 : -1, 1);
+      ctx.fillStyle = "hsl(" + f.hue + ",85%," + (f.hunger > 100 ? "40%" : "58%") + ")";
+      ctx.beginPath(); ctx.ellipse(0, 0, 13, 7, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(-12, 0); ctx.lineTo(-20, -6); ctx.lineTo(-20, 6); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#10243e"; ctx.beginPath(); ctx.arc(6, -2, 2, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    });
+    // snails
+    snails.forEach(function (s) {
+      ctx.fillStyle = "#c98f4e";
+      ctx.beginPath(); ctx.arc(s.x, s.y, 8, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#8a5a24"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(s.x, s.y, 4.5, 0, Math.PI * 2); ctx.stroke();
+    });
+    ctx.restore();
+    // glass shine
+    ctx.strokeStyle = "#1e3f8f"; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.arc(CX, CY, R, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = "rgba(255,255,255,.5)"; ctx.lineWidth = 7;
+    ctx.beginPath(); ctx.arc(CX, CY, R - 12, Math.PI * 1.15, Math.PI * 1.45); ctx.stroke();
+
+    document.getElementById("orb-plants").textContent = "🌿 Plants: " + plants.length;
+    document.getElementById("orb-fish").textContent = "🐟 Fish: " + fish.length;
+    document.getElementById("orb-days").textContent = "Day " + day;
+    if (plants.length === 0) msg.textContent = "🌑 The garden is gone! With no plants there is no food and no oxygen. Turn the sunshine up and wait — a few plant specks always drift back.";
+    if (plants.length === 0 && Math.random() < 0.01 && light > 0.2) plants.push(newPlant());
+    if (fish.length === 0) msg.textContent = "🐟 All the fish have faded away. Press “+ Add a fish” to start the world again.";
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+<script src="../assets/skin.js" defer></script>
+</body>
+</html>

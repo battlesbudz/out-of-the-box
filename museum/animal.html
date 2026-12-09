@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Animal — Field Almanac · Out of the Box</title>
+<link rel="stylesheet" href="../assets/shell.css">
+<link rel="stylesheet" href="../assets/skin.css">
+<link rel="stylesheet" href="museum.css">
+</head>
+<body>
+<main class="muz-wrap">
+  <a class="back-link" href="almanac.html">⬅ The Living World</a>
+  <h1 id="a-name">Animal</h1>
+  <img class="hero-photo" id="a-img" alt="">
+  <div class="factbox">
+    <h2>About the <span id="a-name2">animal</span></h2>
+    <p class="sci" id="a-sci"></p>
+    <p id="a-article"></p>
+    <p><strong>🏠 Home:</strong> <span id="a-range"></span></p>
+    <p><strong>👨‍👩‍👧 Family:</strong> <span id="a-family"></span></p>
+    <a class="bigbtn blue" id="a-globe" href="globe.html">🌍 See where they live</a>
+    <p class="credit" id="a-credit"></p>
+  </div>
+</main>
+
+<script src="data/animals.js"></script>
+<script>
+(function () {
+  "use strict";
+  var slug = new URLSearchParams(location.search).get("a") || "";
+  var list = window.OOB_ANIMALS || [];
+  var a = null;
+  list.forEach(function (x) { if (x.slug === slug) a = x; });
+  if (!a) { a = list[0]; }
+  if (!a) return;
+  document.title = a.name + " — Field Almanac · Out of the Box";
+  document.getElementById("a-name").textContent = a.name;
+  document.getElementById("a-name2").textContent = a.name.toLowerCase();
+  var img = document.getElementById("a-img");
+  img.src = a.img; img.alt = a.name;
+  document.getElementById("a-sci").textContent = a.sci ? a.sci + (a.family ? " · family " + a.family : "") : "";
+  document.getElementById("a-article").textContent = a.article;
+  document.getElementById("a-range").textContent = a.range;
+  document.getElementById("a-family").textContent = a.family || "—";
+  document.getElementById("a-globe").href =
+    "globe.html?lat=" + a.lat + "&lon=" + a.lon + "&place=" + encodeURIComponent(a.name + " lives here: " + a.range);
+  var c = a.credit || {};
+  var parts = [];
+  if (c.artist) parts.push("Photo: " + c.artist);
+  if (c.license) parts.push(c.license);
+  if (c.page) parts.push('<a href="' + c.page + '">photo source</a>');
+  parts.push("Facts from Wikipedia &amp; GBIF, the Global Biodiversity Information Facility.");
+  document.getElementById("a-credit").innerHTML = parts.join(" · ");
+})();
+</script>
+<script src="../assets/skin.js" defer></script>
+</body>
+</html>

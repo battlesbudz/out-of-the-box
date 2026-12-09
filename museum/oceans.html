@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Explore the Oceans · Out of the Box</title>
+<link rel="stylesheet" href="../assets/shell.css">
+<link rel="stylesheet" href="../assets/skin.css">
+<link rel="stylesheet" href="museum.css">
+</head>
+<body>
+<main class="muz-wrap">
+  <a class="back-link" href="../explore.html">⬅ Explore</a>
+  <h1>🌊 Explore the Oceans</h1>
+  <p class="lede">Climb into the yellow submarine, listen to real whale songs, and wander a gallery of sea pictures drawn 120 years ago.</p>
+
+  <div class="tiles">
+    <a class="tile t-explore" href="submarine.html"><span class="icon">🚤</span><span class="name">Pilot the Submarine</span><span class="sub">Dive 4,200 metres down and photograph what lives there</span></a>
+    <a class="tile t-explore" href="orbfarm.html"><span class="icon">🔮</span><span class="name">Orb Farm</span><span class="sub">A tiny living world inside a glass ball — you are its sun</span></a>
+    <a class="tile t-explore" href="dino.html"><span class="icon">🦖</span><span class="name">Dinosaur Showroom</span><span class="sub">A T. rex on a podium. Drag to walk around it</span></a>
+  </div>
+
+  <div class="factbox">
+    <h2>🎧 The Stations — real whale songs</h2>
+    <p>These are real recordings of whales singing under the sea, made by scientists with underwater microphones called hydrophones. Press play and listen.</p>
+    <div id="stations"></div>
+  </div>
+
+  <div class="factbox">
+    <h2>🎨 Haeckel's Sea Plates</h2>
+    <p>Ernst Haeckel was a scientist-artist who drew the tiny, jewel-like creatures of the sea more than 120 years ago. His book <em>Kunstformen der Natur</em> (Art Forms in Nature) is now free for everyone. Tap a plate to see it big.</p>
+    <div class="cardgrid" id="plates"></div>
+    <p class="credit">Plates by Ernst Haeckel, from Kunstformen der Natur (1899–1904), public domain, via Wikimedia Commons.</p>
+  </div>
+
+  <div id="plate-view" style="display:none" class="factbox">
+    <img id="plate-big" class="hero-photo" alt="">
+    <p id="plate-cap" style="font-weight:800"></p>
+    <button class="ctl-btn" id="plate-close">Close</button>
+  </div>
+</main>
+
+<script src="data/oceans.js"></script>
+<script>
+(function () {
+  "use strict";
+  var d = window.OOB_OCEANS_PAGE || { songs: [], plates: [] };
+  var st = document.getElementById("stations");
+  d.songs.forEach(function (s) {
+    var wrap = document.createElement("div");
+    wrap.style.margin = "12px 0";
+    var t = document.createElement("p");
+    t.innerHTML = "<strong>" + s.title + "</strong><br><span class='note-line'>" + s.note + "</span>";
+    var au = document.createElement("audio");
+    au.controls = true; au.src = s.file; au.style.width = "100%"; au.preload = "none";
+    wrap.appendChild(t); wrap.appendChild(au);
+    st.appendChild(wrap);
+  });
+  var pl = document.getElementById("plates");
+  d.plates.forEach(function (p) {
+    var card = document.createElement("a");
+    card.className = "pcard"; card.href = "#";
+    var img = document.createElement("img");
+    img.src = p.file; img.alt = p.title; img.loading = "lazy"; img.style.height = "150px";
+    var body = document.createElement("div"); body.className = "pc-body";
+    var n = document.createElement("div"); n.className = "pc-name"; n.textContent = p.title;
+    body.appendChild(n); card.appendChild(img); card.appendChild(body);
+    card.addEventListener("click", function (e) {
+      e.preventDefault();
+      document.getElementById("plate-big").src = p.file;
+      document.getElementById("plate-cap").textContent = p.title + " — " + p.note;
+      var v = document.getElementById("plate-view");
+      v.style.display = "block";
+      v.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+    pl.appendChild(card);
+  });
+  document.getElementById("plate-close").addEventListener("click", function () {
+    document.getElementById("plate-view").style.display = "none";
+  });
+})();
+</script>
+<script src="../assets/skin.js" defer></script>
+</body>
+</html>

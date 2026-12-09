@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Living World — Field Almanac · Out of the Box</title>
+<link rel="stylesheet" href="../assets/shell.css">
+<link rel="stylesheet" href="../assets/skin.css">
+<link rel="stylesheet" href="museum.css">
+</head>
+<body>
+<main class="muz-wrap">
+  <a class="back-link" href="../explore.html">⬅ Explore</a>
+  <h1>🌍 The Living World</h1>
+  <p class="lede">A field almanac of real animals — every one with its photograph, its story, and a button that flies you to where it lives.</p>
+
+  <section class="alive" aria-label="The alive panel">
+    <h2>✨ The Alive Panel — happening right now</h2>
+    <div class="alive-row">
+      <div class="alive-cell">
+        <div class="big" id="bee-count">0</div>
+        <p>wingbeats by <strong>one honey bee</strong> since midnight. A bee beats its wings about 230 times every second!</p>
+      </div>
+      <div class="alive-cell">
+        <div class="big" id="monarch-where">…</div>
+        <p id="monarch-text">Where are the monarch butterflies this month?</p>
+      </div>
+      <div class="alive-cell">
+        <div class="big" id="firefly-word">…</div>
+        <p id="firefly-text">Tonight's firefly forecast.</p>
+      </div>
+    </div>
+  </section>
+
+  <input class="muz-search" id="q" type="search" placeholder="🔍 Search the almanac…" aria-label="Search animals">
+  <div class="chips" id="chips"></div>
+  <p class="note-line" id="count-line"></p>
+  <div class="cardgrid" id="grid"></div>
+</main>
+
+<script src="data/animals.js"></script>
+<script>
+(function () {
+  "use strict";
+  /* ---------- the alive panel: everything computed from the date ---------- */
+  var now = new Date();
+  var secsToday = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
+  var beats = secsToday * 230;
+  var beeEl = document.getElementById("bee-count");
+  function tickBee() {
+    beats += 23; // 230 beats a second, ticked in tenths
+    beeEl.textContent = Math.floor(beats).toLocaleString("en-US");
+  }
+  beeEl.textContent = beats.toLocaleString("en-US");
+  setInterval(tickBee, 100);
+
+  var month = now.getMonth(); // 0 = January
+  var mWhere, mText;
+  if (month === 11 || month <= 1) {
+    mWhere = "🍂 Sleeping in Mexico";
+    mText = "Right now the monarchs are clustered by the million in cool mountain forests in Mexico, resting until spring.";
+  } else if (month >= 2 && month <= 3) {
+    mWhere = "🌱 Flying north";
+    mText = "The monarchs have woken up and are fluttering north, laying eggs on milkweed as they go.";
+  } else if (month >= 4 && month <= 7) {
+    mWhere = "🦋 All across North America";
+    mText = "Monarch caterpillars are munching milkweed and new butterflies are spreading across Canada and the United States.";
+  } else {
+    mWhere = "🍁 Flying south";
+    mText = "A brand-new generation of monarchs is making the giant trip south to Mexico — nobody taught them the way!";
+  }
+  document.getElementById("monarch-where").textContent = mWhere;
+  document.getElementById("monarch-text").textContent = mText;
+
+  var hour = now.getHours();
+  var fWord, fText;
+  if (month >= 5 && month <= 7) {
+    fWord = "🌟 Great firefly night!";
+    fText = "It's peak firefly season. After dark tonight, look over grass and near trees — the males blink to say hello.";
+  } else if (month === 4 || month === 8) {
+    fWord = "✨ A few may blink";
+    fText = "Firefly season is " + (month === 4 ? "just starting" : "winding down") + ". You might spot a few early blinkers at dusk.";
+  } else if (hour >= 6 && hour < 18) {
+    fWord = "😴 Sleeping underground";
+    fText = "No fireflies tonight — the babies (larvae) are living underground. They'll glow again when summer comes.";
+  } else {
+    fWord = "😴 Not tonight";
+    fText = "Fireflies are resting underground as larvae this time of year. Summer nights are their time to shine.";
+  }
+  document.getElementById("firefly-word").textContent = fWord;
+  document.getElementById("firefly-text").textContent = fText;
+
+  /* ---------- the almanac grid ---------- */
+  var animals = window.OOB_ANIMALS || [];
+  var cats = ["All"];
+  animals.forEach(function (a) { if (cats.indexOf(a.cat) < 0) cats.push(a.cat); });
+  var chipsEl = document.getElementById("chips");
+  var grid = document.getElementById("grid");
+  var countLine = document.getElementById("count-line");
+  var activeCat = "All", query = "";
+
+  cats.forEach(function (c) {
+    var b = document.createElement("button");
+    b.className = "chip" + (c === "All" ? " on" : "");
+    b.textContent = c;
+    b.addEventListener("click", function () {
+      activeCat = c;
+      chipsEl.querySelectorAll(".chip").forEach(function (x) { x.classList.toggle("on", x.textContent === c); });
+      render();
+    });
+    chipsEl.appendChild(b);
+  });
+  document.getElementById("q").addEventListener("input", function (e) { query = e.target.value.toLowerCase(); render(); });
+
+  function render() {
+    var shown = animals.filter(function (a) {
+      if (activeCat !== "All" && a.cat !== activeCat) return false;
+      if (query && (a.name + " " + (a.sci || "")).toLowerCase().indexOf(query) < 0) return false;
+      return true;
+    });
+    countLine.textContent = "Showing " + shown.length + " of " + animals.length + " animals";
+    grid.innerHTML = "";
+    shown.forEach(function (a) {
+      var card = document.createElement("a");
+      card.className = "pcard";
+      card.href = "animal.html?a=" + encodeURIComponent(a.slug);
+      var img = document.createElement("img");
+      img.src = a.img; img.alt = a.name; img.loading = "lazy";
+      var body = document.createElement("div"); body.className = "pc-body";
+      var n = document.createElement("div"); n.className = "pc-name"; n.textContent = a.name;
+      var s = document.createElement("div"); s.className = "pc-sci"; s.textContent = a.sci || "";
+      body.appendChild(n); body.appendChild(s);
+      card.appendChild(img); card.appendChild(body);
+      grid.appendChild(card);
+    });
+  }
+  render();
+})();
+</script>
+<script src="../assets/skin.js" defer></script>
+</body>
+</html>

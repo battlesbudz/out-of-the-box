@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inside Your Body — 3D Anatomy Explorer · Out of the Box</title>
+<link rel="stylesheet" href="../assets/shell.css">
+<link rel="stylesheet" href="../assets/skin.css">
+<link rel="stylesheet" href="museum.css">
+<style>
+  #body-stage { height: 470px; background: #17263f; }
+  #body-stage canvas { height: 100%; }
+  #bone-card { display: none; }
+  #bone-card.show { display: block; }
+</style>
+</head>
+<body>
+<main class="muz-wrap">
+  <a class="back-link" href="../explore.html">⬅ Explore</a>
+  <h1>🦴 Inside Your Body</h1>
+  <p class="lede">A real 3D body to explore. Drag to spin it, pinch to zoom — and <strong>tap any bone, muscle or organ to learn its name</strong>.</p>
+
+  <div class="chips" id="sys-chips">
+    <button class="chip on" data-sys="skeleton">🦴 Skeleton</button>
+    <button class="chip" data-sys="muscles">💪 Muscles</button>
+    <button class="chip" data-sys="organs">🫁 Organs</button>
+    <button class="chip" data-sys="brain">🧠 Brain</button>
+  </div>
+  <div class="ctl-row">
+    <button class="ctl-btn" id="spot-heart">❤️ Find the heart</button>
+    <button class="ctl-btn" id="spot-brain">🧠 Find the brain</button>
+    <span class="note-line" id="body-status">Building your body…</span>
+  </div>
+
+  <div class="stage" id="body-stage"></div>
+
+  <div class="disco-card" id="bone-card" style="background:#eaf3ff;border-color:var(--ink)">
+    <h3 id="bone-name" style="color:var(--ink)">Tap a part!</h3>
+    <p id="bone-text"></p>
+  </div>
+
+  <div class="factbox">
+    <h2>How many bones?</h2>
+    <p id="bone-count">Counting…</p>
+    <p>Babies are born with about 300 bones, but lots of them fuse together as you grow — grown-ups have 206. The smallest bone is in your ear, and the longest is the femur in your leg.</p>
+    <p class="credit">Body models: BodyParts3D, © The Database Center for Life Science (DBCLS), licensed CC BY-SA 2.1 Japan, shared through the BodyParts3D mirror by Kevin-Mattheus Moerman. Shapes decimated for the web; anatomy unchanged. Three.js is MIT-licensed.</p>
+  </div>
+</main>
+
+<script type="importmap">
+{ "imports": {
+  "three": "./vendor/three.module.min.js",
+  "three/addons/": "./vendor/addons/"
+} }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const stage = document.getElementById('body-stage');
+const status = document.getElementById('body-status');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+stage.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x17263f);
+const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
+camera.position.set(2.6, 1.9, 4.6);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.target.set(0, 1.65, 0);
+controls.minDistance = 1.2; controls.maxDistance = 10;
+scene.add(new THREE.HemisphereLight(0xd8ecff, 0x40342a, 1.15));
+const key = new THREE.DirectionalLight(0xffffff, 2.0);
+key.position.set(3, 6, 4);
+scene.add(key);
+const fill = new THREE.DirectionalLight(0x9fc4ff, 0.7);
+fill.position.set(-4, 2, -3);
+scene.add(fill);
+
+const COLORS = {
+  skeleton: 0xe9e1cd,
+  muscles: 0xc4452f,
+  organs: 0xd77a8c,
+  brain: 0xe79fb0
+};
+const ORGAN_TINTS = [
+  [/heart/i, 0xc0273d], [/lung/i, 0x7fb2d9], [/liver/i, 0x9c4a2f],
+  [/kidney/i, 0x8e3b46], [/stomach/i, 0xe0a458], [/brain|cereb|cerebellum|pons|medulla/i, 0xe79fb0],
+  [/spleen/i, 0x7a4a8c], [/bladder/i, 0xe3c878], [/colon|jejunum|ileum|duodenum|rectum/i, 0xcf9166]
+];
+function colorFor(part) {
+  if (part.system === 'organs' || part.system === 'brain') {
+    for (const [re, c] of ORGAN_TINTS) if (re.test(part.name)) return c;
+  }
+  return COLORS[part.system];
+}
+
+const group = new THREE.Group();
+scene.add(group);
+const meshes = [];
+let manifest = null;
+let selected = null;
+
+function parseOOB(buf) {
+  const dv = new DataView(buf);
+  if (dv.getUint32(0, false) !== 0x4f4f4231 && String.fromCharCode(...new Uint8Array(buf, 0, 4)) !== 'OOB1') throw new Error('bad part file');
+  const nv = dv.getUint32(4, true);
+  const nf = dv.getUint32(8, true);
+  const lo = [dv.getFloat32(12, true), dv.getFloat32(16, true), dv.getFloat32(20, true)];
+  const scale = dv.getFloat32(24, true);
+  const q = new Uint16Array(buf, 28, nv * 3);
+  const idxOff = 28 + nv * 6 + ((-(28 + nv * 6)) % 4 + 4) % 4;
+  const idx = new Uint32Array(buf, idxOff, nf * 3);
+  const pos = new Float32Array(nv * 3);
+  for (let i = 0; i < nv * 3; i++) pos[i] = lo[i % 3] + (q[i] / 65535) * scale;
+  return { pos, idx };
+}
+
+async function build() {
+  manifest = await (await fetch('data/anatomy.json')).json();
+  const [glo, ghi] = manifest.bbox;
+  const ext = [ghi[0] - glo[0], ghi[1] - glo[1], ghi[2] - glo[2]];
+  const upAxis = ext.indexOf(Math.max(...ext)); // longest axis = height
+  const height = ext[upAxis];
+  const s = 3.4 / height;
+  const center = [(glo[0] + ghi[0]) / 2, (glo[1] + ghi[1]) / 2, (glo[2] + ghi[2]) / 2];
+  // map source axes to three.js: up axis -> Y; the others -> X,Z
+  const others = [0, 1, 2].filter(a => a !== upAxis);
+  function remap(arr) {
+    const out = new Float32Array(arr.length);
+    for (let i = 0; i < arr.length; i += 3) {
+      out[i] = (arr[i + others[0]] - center[others[0]]) * s;
+      out[i + 1] = (arr[i + upAxis] - glo[upAxis]) * s;
+      out[i + 2] = (arr[i + others[1]] - center[others[1]]) * s;
+    }
+    return out;
+  }
+  let done = 0;
+  const counts = { skeleton: 0, muscles: 0, organs: 0, brain: 0 };
+  for (const part of manifest.parts) {
+    try {
+      const buf = await (await fetch('anatomy/' + part.file)).arrayBuffer();
+      const { pos, idx } = parseOOB(buf);
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(remap(pos), 3));
+      geo.setIndex(new THREE.BufferAttribute(idx, 1));
+      geo.computeVertexNormals();
+      const mat = new THREE.MeshStandardMaterial({ color: colorFor(part), roughness: 0.65, metalness: 0.02 });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.userData.part = part;
+      mesh.visible = part.system === 'skeleton';
+      group.add(mesh);
+      meshes.push(mesh);
+      counts[part.system]++;
+    } catch (e) { /* a missing part file just skips */ }
+    done++;
+    if (done % 40 === 0) status.textContent = 'Building your body… ' + done + ' of ' + manifest.parts.length + ' parts';
+  }
+  status.textContent = 'Drag to spin — tap a part to learn its name!';
+  document.getElementById('bone-count').textContent =
+    'This skeleton is made of ' + counts.skeleton + ' separate bones you can tap, one by one. ' +
+    'The muscles layer shows ' + counts.muscles + ' muscle groups, and the organs layer shows ' + counts.organs + ' organs.';
+  manifest._counts = counts;
+}
+
+function showOnly(sys) {
+  meshes.forEach(m => { m.visible = m.userData.part.system === sys; });
+  document.querySelectorAll('#sys-chips .chip').forEach(c =>
+    c.classList.toggle('on', c.getAttribute('data-sys') === sys));
+  clearSelection();
+}
+document.querySelectorAll('#sys-chips .chip').forEach(c =>
+  c.addEventListener('click', () => showOnly(c.getAttribute('data-sys'))));
+
+function clearSelection() {
+  if (selected) {
+    selected.material.emissive = new THREE.Color(0x000000);
+    selected = null;
+  }
+}
+function select(mesh) {
+  clearSelection();
+  selected = mesh;
+  mesh.material.emissive = new THREE.Color(0x8a6d1f);
+  const p = mesh.userData.part;
+  const card = document.getElementById('bone-card');
+  document.getElementById('bone-name').textContent = p.name;
+  const sysWord = { skeleton: 'a bone in your skeleton', muscles: 'a muscle', organs: 'an organ inside you', brain: 'part of your brain' }[p.system];
+  document.getElementById('bone-text').textContent = 'That is ' + sysWord + '. Every part in this body is a real shape from real medical scans!';
+  card.classList.add('show');
+  card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+const ray = new THREE.Raycaster();
+const ptr = new THREE.Vector2();
+let downAt = 0;
+renderer.domElement.addEventListener('pointerdown', () => { downAt = performance.now(); });
+renderer.domElement.addEventListener('pointerup', (e) => {
+  if (performance.now() - downAt > 260) return; // it was a drag, not a tap
+  const r = renderer.domElement.getBoundingClientRect();
+  ptr.x = ((e.clientX - r.left) / r.width) * 2 - 1;
+  ptr.y = -((e.clientY - r.top) / r.height) * 2 + 1;
+  ray.setFromCamera(ptr, camera);
+  const hits = ray.intersectObjects(meshes.filter(m => m.visible), false);
+  if (hits.length) select(hits[0].object);
+});
+
+function spotlight(re, sys) {
+  showOnly(sys);
+  const m = meshes.find(m => re.test(m.userData.part.name));
+  if (m) {
+    select(m);
+    const c = new THREE.Vector3();
+    new THREE.Box3().setFromObject(m).getCenter(c);
+    controls.target.copy(c);
+    camera.position.set(c.x + 0.9, c.y + 0.35, c.z + 1.15);
+  }
+}
+document.getElementById('spot-heart').addEventListener('click', () => spotlight(/heart/i, 'organs'));
+document.getElementById('spot-brain').addEventListener('click', () => spotlight(/cerebrum/i, 'brain'));
+
+function resize() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  renderer.setSize(w, h);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', resize);
+resize();
+build();
+(function animate() {
+  requestAnimationFrame(animate);
+  controls.update();
+  renderer.render(scene, camera);
+})();
+</script>
+<script src="../assets/skin.js" defer></script>
+</body>
+</html>

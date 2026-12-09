@@ -1,0 +1,85 @@
+/* Out of the Box — Museum (Stage 5) shared styles.
+   Sits on top of assets/skin.css: same cream, same deep-blue ink
+   outlines, same chunky cards. Everything here is exhibit furniture. */
+
+.muz-wrap { max-width: 860px; margin: 0 auto; padding: 0 14px 40px; }
+.muz-wrap h1 { font-size: 34px; margin: 10px 0 4px; }
+.muz-wrap .lede { font-size: 19px; line-height: 1.45; margin: 4px 0 16px; }
+.back-link { display: inline-block; font-weight: 800; color: var(--ink); text-decoration: none; margin-top: 10px; font-size: 17px; }
+
+/* filter chips + search */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.chip { border: 3px solid var(--ink); background: #fff; color: #2b2118; border-radius: 999px;
+  padding: 7px 14px; font: inherit; font-weight: 800; font-size: 15px; cursor: pointer; }
+.chip.on { background: var(--ink); color: #fff; }
+.muz-search { width: 100%; box-sizing: border-box; border: 3px solid var(--ink); border-radius: 16px;
+  padding: 12px 14px; font: inherit; font-size: 18px; background: #fff; margin: 6px 0 4px; }
+
+/* photo card grid (almanac, insects, plates) */
+.cardgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-top: 12px; }
+.pcard { display: block; background: #fff; border: 4px solid var(--ink); border-radius: 20px; overflow: hidden;
+  text-decoration: none; color: #2b2118; }
+.pcard img { width: 100%; height: 118px; object-fit: cover; display: block; background: #bcd6f5; }
+.pcard .pc-body { padding: 8px 10px 10px; }
+.pcard .pc-name { font-weight: 800; font-size: 16.5px; line-height: 1.2; }
+.pcard .pc-sci { font-style: italic; font-size: 13px; color: rgba(43,33,24,.66); line-height: 1.25; }
+.pcard:active { transform: scale(.98); }
+
+/* detail pages */
+.hero-photo { width: 100%; max-height: 340px; object-fit: cover; border: 4px solid var(--ink); border-radius: 22px; display: block; background: #bcd6f5; }
+.factbox { background: #fff; border: 4px solid var(--ink); border-radius: 22px; padding: 14px 16px; margin-top: 14px; }
+.factbox h2 { margin: 2px 0 6px; font-size: 23px; }
+.factbox p { font-size: 17.5px; line-height: 1.5; margin: 6px 0; }
+.factbox .sci { font-style: italic; color: rgba(43,33,24,.7); }
+.credit { font-size: 12.5px; color: rgba(43,33,24,.6); line-height: 1.45; margin-top: 10px; }
+.credit a { color: var(--ink-soft); }
+.bigbtn { display: inline-block; border: 4px solid var(--ink); border-radius: 18px; background: #ffb020;
+  color: #2b2118; font: inherit; font-weight: 800; font-size: 18px; padding: 12px 18px; cursor: pointer;
+  text-decoration: none; margin-top: 12px; }
+.bigbtn:active { transform: scale(.97); }
+.bigbtn.blue { background: #58a6e8; color: #fff; }
+.bigbtn.green { background: #58b368; color: #fff; }
+
+/* the alive panel */
+.alive { background: #10315e; color: #eaf3ff; border: 4px solid var(--ink); border-radius: 22px; padding: 14px 16px; margin: 14px 0; }
+.alive h2 { margin: 0 0 8px; font-size: 21px; color: #ffd76a; }
+.alive .alive-row { display: flex; gap: 12px; flex-wrap: wrap; }
+.alive .alive-cell { flex: 1 1 200px; background: rgba(255,255,255,.08); border-radius: 14px; padding: 10px 12px; }
+.alive .alive-cell .big { font-size: 26px; font-weight: 800; color: #fff; font-variant-numeric: tabular-nums; }
+.alive .alive-cell p { margin: 4px 0 0; font-size: 14.5px; line-height: 1.4; color: #cfe2ff; }
+
+/* specimen plate (Tiny Titans) */
+.plate { background: #fdf6df; border: 6px solid #8a6d2f; border-radius: 10px; padding: 14px; margin-top: 12px;
+  box-shadow: inset 0 0 0 3px #f3e5b8; text-align: center; }
+.plate img { max-width: 100%; border-radius: 6px; }
+.plate .plate-name { font-family: Georgia, serif; font-style: italic; font-size: 20px; margin-top: 8px; }
+.scalebar-wrap { background: #fff; border: 4px solid var(--ink); border-radius: 22px; padding: 14px 16px; margin-top: 14px; text-align: center; }
+.scalebar-stage { position: relative; margin: 10px auto 4px; background: repeating-linear-gradient(90deg, #eef4ff 0 9px, #dde9ff 9px 10px); border-radius: 8px; overflow: hidden; }
+.scalebar-stage img { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+.scalebar-ruler { height: 14px; margin: 6px auto 0; background: repeating-linear-gradient(90deg, #2b2118 0 2px, transparent 2px 37.8px); border-bottom: 3px solid #2b2118; position: relative; }
+
+/* generic exhibit stage (canvas / 3d mount) */
+.stage { position: relative; background: #0d2440; border: 4px solid var(--ink); border-radius: 22px; overflow: hidden; margin-top: 12px; }
+.stage canvas { display: block; width: 100%; }
+.stage .stage-hud { position: absolute; left: 10px; top: 10px; right: 10px; display: flex; gap: 8px; flex-wrap: wrap; pointer-events: none; }
+.stage .hud-pill { background: rgba(255,255,255,.92); border: 3px solid var(--ink); border-radius: 999px; padding: 5px 12px; font-weight: 800; font-size: 14.5px; color: #2b2118; }
+.ctl-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; align-items: center; }
+.ctl-row label { font-weight: 800; font-size: 15px; }
+.ctl-row input[type="range"] { flex: 1 1 120px; accent-color: var(--ink); height: 34px; }
+.ctl-btn { border: 3px solid var(--ink); background: #fff; border-radius: 14px; font: inherit; font-weight: 800;
+  font-size: 16px; padding: 9px 14px; cursor: pointer; color: #2b2118; }
+.ctl-btn.on { background: var(--ink); color: #fff; }
+.ctl-btn:active { transform: scale(.97); }
+
+/* ticker (planetarium / globe) */
+.ticker { background: #101c38; color: #ffe9a8; border: 4px solid var(--ink); border-radius: 16px;
+  padding: 9px 14px; font-weight: 700; font-size: 15.5px; margin-top: 12px; display: flex; gap: 18px; flex-wrap: wrap; }
+
+/* discovery card */
+.disco-card { background: #fff8dc; border: 4px solid #b8860b; border-radius: 22px; padding: 14px 16px; margin-top: 14px; display: none; }
+.disco-card.show { display: block; }
+.disco-card h3 { margin: 0 0 6px; color: #8a6d1f; font-size: 20px; }
+.disco-card img { width: 100%; max-height: 220px; object-fit: cover; border-radius: 12px; border: 3px solid #b8860b; }
+.disco-card p { font-size: 17px; line-height: 1.45; }
+
+.note-line { font-size: 14px; color: rgba(43,33,24,.66); line-height: 1.45; }

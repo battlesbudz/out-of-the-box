@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dinosaur Showroom · Out of the Box</title>
+<link rel="stylesheet" href="../assets/shell.css">
+<link rel="stylesheet" href="../assets/skin.css">
+<link rel="stylesheet" href="museum.css">
+<style>
+  #dino-stage { height: 430px; }
+  #dino-stage canvas { height: 100%; }
+</style>
+</head>
+<body>
+<main class="muz-wrap">
+  <a class="back-link" href="oceans.html">⬅ Explore the Oceans</a>
+  <h1>🦖 The Dinosaur Showroom</h1>
+  <p class="lede">One very special guest, up on the podium: <strong>Tyrannosaurus rex</strong>, the tyrant lizard king. Drag to walk around it. Pinch or scroll to zoom.</p>
+
+  <div class="stage" id="dino-stage"></div>
+  <div class="ctl-row">
+    <button class="ctl-btn" id="spin-btn">🔄 Auto-spin: on</button>
+    <span class="note-line" id="dino-status">Waking the T. rex…</span>
+  </div>
+
+  <div class="factbox">
+    <h2>About the T. rex</h2>
+    <p><strong>📏 Size:</strong> about 12 metres long — as long as a bus — and it weighed about as much as two elephants.</p>
+    <p><strong>🦷 Teeth:</strong> the size of bananas, strong enough to crunch bone. Its bite was the strongest of any land animal ever.</p>
+    <p><strong>🕰️ When:</strong> it lived 68 million years ago, at the very end of the dinosaurs, in what is now North America.</p>
+    <p><strong>🍽️ Dinner:</strong> other dinosaurs! But scientists think it was happy to scavenge a free meal too.</p>
+    <p class="credit">The 3D T. rex is “T-Rex” by Quaternius, released as CC0 (public domain) via Poly Pizza. The room, podium and lights are ours. Three.js is MIT-licensed.</p>
+  </div>
+</main>
+
+<script type="importmap">
+{ "imports": {
+  "three": "./vendor/three.module.min.js",
+  "three/addons/": "./vendor/addons/"
+} }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+const stage = document.getElementById('dino-stage');
+const status = document.getElementById('dino-status');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+stage.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x1b2a4a);
+const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 200);
+camera.position.set(7.5, 4.2, 9.5);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.maxPolarAngle = Math.PI * 0.55;
+controls.minDistance = 4; controls.maxDistance = 22;
+controls.target.set(0, 2.2, 0);
+controls.autoRotate = true; controls.autoRotateSpeed = 1.1;
+
+scene.add(new THREE.HemisphereLight(0xcfe6ff, 0x33402a, 1.0));
+const spot = new THREE.SpotLight(0xfff2cc, 300, 60, Math.PI / 5, 0.45);
+spot.position.set(6, 13, 6);
+scene.add(spot);
+const rim = new THREE.DirectionalLight(0x88baff, 1.4);
+rim.position.set(-8, 5, -6);
+scene.add(rim);
+
+// floor + podium
+const floor = new THREE.Mesh(
+  new THREE.CircleGeometry(16, 40),
+  new THREE.MeshStandardMaterial({ color: 0x2c3d5e, roughness: 0.95 }));
+floor.rotation.x = -Math.PI / 2;
+scene.add(floor);
+const podium = new THREE.Mesh(
+  new THREE.CylinderGeometry(4.4, 4.8, 0.7, 40),
+  new THREE.MeshStandardMaterial({ color: 0x8a6d2f, roughness: 0.6, metalness: 0.25 }));
+podium.position.y = 0.35;
+scene.add(podium);
+const trim = new THREE.Mesh(
+  new THREE.TorusGeometry(4.4, 0.09, 10, 48),
+  new THREE.MeshStandardMaterial({ color: 0xffd76a, roughness: 0.35, metalness: 0.7 }));
+trim.rotation.x = Math.PI / 2; trim.position.y = 0.7;
+scene.add(trim);
+
+let rex = null;
+new GLTFLoader().load('models/trex.glb', (gltf) => {
+  rex = gltf.scene;
+  const box = new THREE.Box3().setFromObject(rex);
+  const size = box.getSize(new THREE.Vector3());
+  const scale = 8.6 / Math.max(size.x, size.z);
+  rex.scale.setScalar(scale);
+  const box2 = new THREE.Box3().setFromObject(rex);
+  rex.position.x -= (box2.min.x + box2.max.x) / 2;
+  rex.position.z -= (box2.min.z + box2.max.z) / 2;
+  rex.position.y += 0.7 - box2.min.y;
+  scene.add(rex);
+  status.textContent = 'Drag to walk around the T. rex!';
+  // play any built-in animation (the Quaternius pack is animated)
+  if (gltf.animations && gltf.animations.length) {
+    const mixer = new THREE.AnimationMixer(rex);
+    const clip = gltf.animations.find(a => /idle/i.test(a.name)) || gltf.animations[0];
+    mixer.clipAction(clip).play();
+    rex.userData.mixer = mixer;
+  }
+}, undefined, (err) => {
+  status.textContent = 'The T. rex could not come out right now. (' + (err && err.message ? err.message : 'load error') + ')';
+});
+
+document.getElementById('spin-btn').addEventListener('click', (e) => {
+  controls.autoRotate = !controls.autoRotate;
+  e.target.textContent = controls.autoRotate ? '🔄 Auto-spin: on' : '🔄 Auto-spin: off';
+});
+
+function resize() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  renderer.setSize(w, h);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', resize);
+resize();
+
+const clock = new THREE.Clock();
+(function animate() {
+  requestAnimationFrame(animate);
+  const dt = clock.getDelta();
+  if (rex && rex.userData.mixer) rex.userData.mixer.update(dt);
+  controls.update();
+  renderer.render(scene, camera);
+})();
+</script>
+<script src="../assets/skin.js" defer></script>
+</body>
+</html>

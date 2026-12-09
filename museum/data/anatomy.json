@@ -1,0 +1,2932 @@
+{
+ "parts": [
+  {
+   "name": "Frontal Bone",
+   "system": "skeleton",
+   "file": "part-000.oob",
+   "tris": 600,
+   "center": [
+    -0.5,
+    -147.1999969482422,
+    1582.300048828125
+   ]
+  },
+  {
+   "name": "Occipital Bone",
+   "system": "skeleton",
+   "file": "part-001.oob",
+   "tris": 564,
+   "center": [
+    -0.800000011920929,
+    -54.29999923706055,
+    1539.300048828125
+   ]
+  },
+  {
+   "name": "Sphenoid Bone",
+   "system": "skeleton",
+   "file": "part-002.oob",
+   "tris": 646,
+   "center": [
+    0.800000011920929,
+    -125.69999694824219,
+    1523.5999755859375
+   ]
+  },
+  {
+   "name": "Ethmoid",
+   "system": "skeleton",
+   "file": "part-003.oob",
+   "tris": 618,
+   "center": [
+    -1.7999999523162842,
+    -150.5,
+    1524.0999755859375
+   ]
+  },
+  {
+   "name": "Vomer",
+   "system": "skeleton",
+   "file": "part-004.oob",
+   "tris": 700,
+   "center": [
+    -1.2999999523162842,
+    -147.60000610351562,
+    1506.5999755859375
+   ]
+  },
+  {
+   "name": "Mandible",
+   "system": "skeleton",
+   "file": "part-005.oob",
+   "tris": 568,
+   "center": [
+    0.5,
+    -139.0,
+    1475.800048828125
+   ]
+  },
+  {
+   "name": "Hyoid Bone",
+   "system": "skeleton",
+   "file": "part-006.oob",
+   "tris": 608,
+   "center": [
+    -0.5,
+    -118.19999694824219,
+    1440.5
+   ]
+  },
+  {
+   "name": "Right Parietal Bone",
+   "system": "skeleton",
+   "file": "part-007.oob",
+   "tris": 710,
+   "center": [
+    -34.599998474121094,
+    -66.30000305175781,
+    1583.0
+   ]
+  },
+  {
+   "name": "Left Parietal Bone",
+   "system": "skeleton",
+   "file": "part-008.oob",
+   "tris": 700,
+   "center": [
+    32.20000076293945,
+    -68.30000305175781,
+    1583.0999755859375
+   ]
+  },
+  {
+   "name": "Right Temporal Bone",
+   "system": "skeleton",
+   "file": "part-009.oob",
+   "tris": 616,
+   "center": [
+    -41.599998474121094,
+    -94.0999984741211,
+    1523.0
+   ]
+  },
+  {
+   "name": "Left Temporal Bone",
+   "system": "skeleton",
+   "file": "part-010.oob",
+   "tris": 660,
+   "center": [
+    40.70000076293945,
+    -93.0999984741211,
+    1523.5
+   ]
+  },
+  {
+   "name": "Right Nasal Bone",
+   "system": "skeleton",
+   "file": "part-011.oob",
+   "tris": 764,
+   "center": [
+    -4.599999904632568,
+    -184.8000030517578,
+    1525.9000244140625
+   ]
+  },
+  {
+   "name": "Left Nasal Bone",
+   "system": "skeleton",
+   "file": "part-012.oob",
+   "tris": 820,
+   "center": [
+    2.200000047683716,
+    -184.10000610351562,
+    1526.300048828125
+   ]
+  },
+  {
+   "name": "Right Lacrimal Bone",
+   "system": "skeleton",
+   "file": "part-013.oob",
+   "tris": 870,
+   "center": [
+    -12.0,
+    -164.60000610351562,
+    1522.300048828125
+   ]
+  },
+  {
+   "name": "Left Lacrimal Bone",
+   "system": "skeleton",
+   "file": "part-014.oob",
+   "tris": 790,
+   "center": [
+    11.899999618530273,
+    -163.8000030517578,
+    1521.199951171875
+   ]
+  },
+  {
+   "name": "Right Zygomatic Bone",
+   "system": "skeleton",
+   "file": "part-015.oob",
+   "tris": 892,
+   "center": [
+    -46.20000076293945,
+    -148.39999389648438,
+    1517.9000244140625
+   ]
+  },
+  {
+   "name": "Left Zygomatic Bone",
+   "system": "skeleton",
+   "file": "part-016.oob",
+   "tris": 634,
+   "center": [
+    45.29999923706055,
+    -148.39999389648438,
+    1518.0
+   ]
+  },
+  {
+   "name": "Right Maxilla",
+   "system": "skeleton",
+   "file": "part-017.oob",
+   "tris": 868,
+   "center": [
+    -22.100000381469727,
+    -162.10000610351562,
+    1509.300048828125
+   ]
+  },
+  {
+   "name": "Left Maxilla",
+   "system": "skeleton",
+   "file": "part-018.oob",
+   "tris": 884,
+   "center": [
+    20.399999618530273,
+    -160.8000030517578,
+    1509.300048828125
+   ]
+  },
+  {
+   "name": "Right Palatine Bone",
+   "system": "skeleton",
+   "file": "part-019.oob",
+   "tris": 900,
+   "center": [
+    -14.0,
+    -138.8000030517578,
+    1501.300048828125
+   ]
+  },
+  {
+   "name": "Left Palatine Bone",
+   "system": "skeleton",
+   "file": "part-020.oob",
+   "tris": 848,
+   "center": [
+    9.399999618530273,
+    -138.39999389648438,
+    1500.5999755859375
+   ]
+  },
+  {
+   "name": "Atlas (1st neck bone)",
+   "system": "skeleton",
+   "file": "part-021.oob",
+   "tris": 848,
+   "center": [
+    -0.0,
+    -77.30000305175781,
+    1481.300048828125
+   ]
+  },
+  {
+   "name": "Axis (2nd neck bone)",
+   "system": "skeleton",
+   "file": "part-022.oob",
+   "tris": 790,
+   "center": [
+    0.10000000149011612,
+    -73.30000305175781,
+    1468.9000244140625
+   ]
+  },
+  {
+   "name": "Third Cervical Vertebra",
+   "system": "skeleton",
+   "file": "part-023.oob",
+   "tris": 556,
+   "center": [
+    -0.10000000149011612,
+    -72.0,
+    1445.300048828125
+   ]
+  },
+  {
+   "name": "Fourth Cervical Vertebra",
+   "system": "skeleton",
+   "file": "part-024.oob",
+   "tris": 518,
+   "center": [
+    -0.0,
+    -71.80000305175781,
+    1433.0999755859375
+   ]
+  },
+  {
+   "name": "Fifth Cervical Vertebra",
+   "system": "skeleton",
+   "file": "part-025.oob",
+   "tris": 884,
+   "center": [
+    -0.800000011920929,
+    -69.19999694824219,
+    1420.4000244140625
+   ]
+  },
+  {
+   "name": "Sixth Cervical Vertebra",
+   "system": "skeleton",
+   "file": "part-026.oob",
+   "tris": 538,
+   "center": [
+    -0.5,
+    -63.70000076293945,
+    1406.0
+   ]
+  },
+  {
+   "name": "Seventh Cervical Vertebra",
+   "system": "skeleton",
+   "file": "part-027.oob",
+   "tris": 798,
+   "center": [
+    -1.899999976158142,
+    -56.79999923706055,
+    1393.300048828125
+   ]
+  },
+  {
+   "name": "First Thoracic Vertebra",
+   "system": "skeleton",
+   "file": "part-028.oob",
+   "tris": 790,
+   "center": [
+    -2.4000000953674316,
+    -52.400001525878906,
+    1379.0
+   ]
+  },
+  {
+   "name": "Second Thoracic Vertebra",
+   "system": "skeleton",
+   "file": "part-029.oob",
+   "tris": 896,
+   "center": [
+    -1.899999976158142,
+    -46.5,
+    1362.300048828125
+   ]
+  },
+  {
+   "name": "Third Thoracic Vertebra",
+   "system": "skeleton",
+   "file": "part-030.oob",
+   "tris": 896,
+   "center": [
+    -2.0,
+    -38.29999923706055,
+    1341.5
+   ]
+  },
+  {
+   "name": "Fourth Thoracic Vertebra",
+   "system": "skeleton",
+   "file": "part-031.oob",
+   "tris": 586,
+   "center": [
+    -0.5,
+    -34.5,
+    1320.0
+   ]
+  },
+  {
+   "name": "Fifth Thoracic Vertebra",
+   "system": "skeleton",
+   "file": "part-032.oob",
+   "tris": 644,
+   "center": [
+    -1.600000023841858,
+    -33.29999923706055,
+    1292.0999755859375
+   ]
+  },
+  {
+   "name": "Sixth Thoracic Vertebra",
+   "system": "skeleton",
+   "file": "part-033.oob",
+   "tris": 624,
+   "center": [
+    -1.7000000476837158,
+    -33.20000076293945,
+    1260.4000244140625
+   ]
+  },
+  {
+   "name": "Seventh Thoracic Vertebra",
+   "system": "skeleton",
+   "file": "part-034.oob",
+   "tris": 660,
+   "center": [
+    -1.2000000476837158,
+    -34.900001525878906,
+    1233.300048828125
+   ]
+  },
+  {
+   "name": "Eighth Thoracic Vertebra",
+   "system": "skeleton",
+   "file": "part-035.oob",
+   "tris": 636,
+   "center": [
+    -0.4000000059604645,
+    -36.0,
+    1204.199951171875
+   ]
+  },
+  {
+   "name": "Ninth Thoracic Vertebra",
+   "system": "skeleton",
+   "file": "part-036.oob",
+   "tris": 734,
+   "center": [
+    -1.100000023841858,
+    -40.900001525878906,
+    1177.4000244140625
+   ]
+  },
+  {
+   "name": "Tenth Thoracic Vertebra",
+   "system": "skeleton",
+   "file": "part-037.oob",
+   "tris": 668,
+   "center": [
+    -1.2999999523162842,
+    -45.5,
+    1147.0999755859375
+   ]
+  },
+  {
+   "name": "Eleventh Thoracic Vertebra",
+   "system": "skeleton",
+   "file": "part-038.oob",
+   "tris": 636,
+   "center": [
+    -1.0,
+    -53.70000076293945,
+    1119.9000244140625
+   ]
+  },
+  {
+   "name": "Twelfth Thoracic Vertebra",
+   "system": "skeleton",
+   "file": "part-039.oob",
+   "tris": 608,
+   "center": [
+    -0.5,
+    -61.79999923706055,
+    1090.699951171875
+   ]
+  },
+  {
+   "name": "First Lumbar Vertebra",
+   "system": "skeleton",
+   "file": "part-040.oob",
+   "tris": 702,
+   "center": [
+    -2.0,
+    -69.0999984741211,
+    1056.300048828125
+   ]
+  },
+  {
+   "name": "Second Lumbar Vertebra",
+   "system": "skeleton",
+   "file": "part-041.oob",
+   "tris": 684,
+   "center": [
+    -1.7999999523162842,
+    -74.30000305175781,
+    1028.199951171875
+   ]
+  },
+  {
+   "name": "Third Lumbar Vertebra",
+   "system": "skeleton",
+   "file": "part-042.oob",
+   "tris": 756,
+   "center": [
+    -0.800000011920929,
+    -75.0999984741211,
+    998.4000244140625
+   ]
+  },
+  {
+   "name": "Fourth Lumbar Vertebra",
+   "system": "skeleton",
+   "file": "part-043.oob",
+   "tris": 702,
+   "center": [
+    -0.10000000149011612,
+    -74.5999984741211,
+    971.9000244140625
+   ]
+  },
+  {
+   "name": "Fifth Lumbar Vertebra",
+   "system": "skeleton",
+   "file": "part-044.oob",
+   "tris": 556,
+   "center": [
+    -0.4000000059604645,
+    -69.69999694824219,
+    938.2000122070312
+   ]
+  },
+  {
+   "name": "Sacrum",
+   "system": "skeleton",
+   "file": "part-045.oob",
+   "tris": 740,
+   "center": [
+    1.7000000476837158,
+    -49.400001525878906,
+    865.5999755859375
+   ]
+  },
+  {
+   "name": "Right First Rib",
+   "system": "skeleton",
+   "file": "part-046.oob",
+   "tris": 644,
+   "center": [
+    -43.099998474121094,
+    -99.0999984741211,
+    1359.300048828125
+   ]
+  },
+  {
+   "name": "Right Second Rib",
+   "system": "skeleton",
+   "file": "part-047.oob",
+   "tris": 822,
+   "center": [
+    -56.79999923706055,
+    -107.80000305175781,
+    1333.800048828125
+   ]
+  },
+  {
+   "name": "Right Third Rib",
+   "system": "skeleton",
+   "file": "part-048.oob",
+   "tris": 668,
+   "center": [
+    -63.0,
+    -104.4000015258789,
+    1307.4000244140625
+   ]
+  },
+  {
+   "name": "Right Fourth Rib",
+   "system": "skeleton",
+   "file": "part-049.oob",
+   "tris": 562,
+   "center": [
+    -68.80000305175781,
+    -104.9000015258789,
+    1281.5999755859375
+   ]
+  },
+  {
+   "name": "Right Fifth Rib",
+   "system": "skeleton",
+   "file": "part-050.oob",
+   "tris": 900,
+   "center": [
+    -71.69999694824219,
+    -104.9000015258789,
+    1250.300048828125
+   ]
+  },
+  {
+   "name": "Right Sixth Rib",
+   "system": "skeleton",
+   "file": "part-051.oob",
+   "tris": 898,
+   "center": [
+    -75.5,
+    -98.5,
+    1221.800048828125
+   ]
+  },
+  {
+   "name": "Right Seventh Rib",
+   "system": "skeleton",
+   "file": "part-052.oob",
+   "tris": 608,
+   "center": [
+    -77.19999694824219,
+    -92.0999984741211,
+    1191.9000244140625
+   ]
+  },
+  {
+   "name": "Right Eighth Rib",
+   "system": "skeleton",
+   "file": "part-053.oob",
+   "tris": 594,
+   "center": [
+    -75.0999984741211,
+    -82.5999984741211,
+    1160.4000244140625
+   ]
+  },
+  {
+   "name": "Right Ninth Rib",
+   "system": "skeleton",
+   "file": "part-054.oob",
+   "tris": 598,
+   "center": [
+    -73.9000015258789,
+    -70.69999694824219,
+    1131.4000244140625
+   ]
+  },
+  {
+   "name": "Right Tenth Rib",
+   "system": "skeleton",
+   "file": "part-055.oob",
+   "tris": 554,
+   "center": [
+    -73.5999984741211,
+    -67.30000305175781,
+    1101.4000244140625
+   ]
+  },
+  {
+   "name": "Right Eleventh Rib",
+   "system": "skeleton",
+   "file": "part-056.oob",
+   "tris": 594,
+   "center": [
+    -67.80000305175781,
+    -60.5,
+    1076.699951171875
+   ]
+  },
+  {
+   "name": "Right Twelfth Rib",
+   "system": "skeleton",
+   "file": "part-057.oob",
+   "tris": 608,
+   "center": [
+    -51.400001525878906,
+    -53.099998474121094,
+    1057.199951171875
+   ]
+  },
+  {
+   "name": "Left First Rib",
+   "system": "skeleton",
+   "file": "part-058.oob",
+   "tris": 664,
+   "center": [
+    40.29999923706055,
+    -99.0999984741211,
+    1359.5
+   ]
+  },
+  {
+   "name": "Left Second Rib",
+   "system": "skeleton",
+   "file": "part-059.oob",
+   "tris": 846,
+   "center": [
+    55.29999923706055,
+    -107.4000015258789,
+    1335.0
+   ]
+  },
+  {
+   "name": "Left Third Rib",
+   "system": "skeleton",
+   "file": "part-060.oob",
+   "tris": 660,
+   "center": [
+    61.5,
+    -104.30000305175781,
+    1307.300048828125
+   ]
+  },
+  {
+   "name": "Left Fourth Rib",
+   "system": "skeleton",
+   "file": "part-061.oob",
+   "tris": 570,
+   "center": [
+    67.5999984741211,
+    -105.0999984741211,
+    1281.300048828125
+   ]
+  },
+  {
+   "name": "Left Fifth Rib",
+   "system": "skeleton",
+   "file": "part-062.oob",
+   "tris": 520,
+   "center": [
+    70.5,
+    -104.0999984741211,
+    1251.0999755859375
+   ]
+  },
+  {
+   "name": "Left Sixth Rib",
+   "system": "skeleton",
+   "file": "part-063.oob",
+   "tris": 502,
+   "center": [
+    73.5999984741211,
+    -97.69999694824219,
+    1222.199951171875
+   ]
+  },
+  {
+   "name": "Left Seventh Rib",
+   "system": "skeleton",
+   "file": "part-064.oob",
+   "tris": 588,
+   "center": [
+    75.5999984741211,
+    -91.9000015258789,
+    1192.300048828125
+   ]
+  },
+  {
+   "name": "Left Eighth Rib",
+   "system": "skeleton",
+   "file": "part-065.oob",
+   "tris": 610,
+   "center": [
+    73.30000305175781,
+    -82.9000015258789,
+    1159.5999755859375
+   ]
+  },
+  {
+   "name": "Left Ninth Rib",
+   "system": "skeleton",
+   "file": "part-066.oob",
+   "tris": 630,
+   "center": [
+    72.5,
+    -71.0999984741211,
+    1131.300048828125
+   ]
+  },
+  {
+   "name": "Left Tenth Rib",
+   "system": "skeleton",
+   "file": "part-067.oob",
+   "tris": 530,
+   "center": [
+    71.69999694824219,
+    -67.4000015258789,
+    1101.5
+   ]
+  },
+  {
+   "name": "Left Eleventh Rib",
+   "system": "skeleton",
+   "file": "part-068.oob",
+   "tris": 562,
+   "center": [
+    65.5999984741211,
+    -60.599998474121094,
+    1076.699951171875
+   ]
+  },
+  {
+   "name": "Left Twelfth Rib",
+   "system": "skeleton",
+   "file": "part-069.oob",
+   "tris": 566,
+   "center": [
+    50.099998474121094,
+    -52.79999923706055,
+    1057.199951171875
+   ]
+  },
+  {
+   "name": "Manubrium (top of breastbone)",
+   "system": "skeleton",
+   "file": "part-070.oob",
+   "tris": 516,
+   "center": [
+    -0.6000000238418579,
+    -153.6999969482422,
+    1320.800048828125
+   ]
+  },
+  {
+   "name": "Body of sternum (breastbone)",
+   "system": "skeleton",
+   "file": "part-071.oob",
+   "tris": 648,
+   "center": [
+    -0.699999988079071,
+    -185.6999969482422,
+    1245.5999755859375
+   ]
+  },
+  {
+   "name": "Xiphoid process",
+   "system": "skeleton",
+   "file": "part-072.oob",
+   "tris": 700,
+   "center": [
+    -0.699999988079071,
+    -198.10000610351562,
+    1180.0999755859375
+   ]
+  },
+  {
+   "name": "Right Clavicle",
+   "system": "skeleton",
+   "file": "part-073.oob",
+   "tris": 586,
+   "center": [
+    -80.5,
+    -97.0999984741211,
+    1350.199951171875
+   ]
+  },
+  {
+   "name": "Right Scapula",
+   "system": "skeleton",
+   "file": "part-074.oob",
+   "tris": 572,
+   "center": [
+    -112.9000015258789,
+    -42.20000076293945,
+    1283.0
+   ]
+  },
+  {
+   "name": "Right Humerus",
+   "system": "skeleton",
+   "file": "part-075.oob",
+   "tris": 748,
+   "center": [
+    -190.1999969482422,
+    -71.19999694824219,
+    1194.5999755859375
+   ]
+  },
+  {
+   "name": "Right Radius",
+   "system": "skeleton",
+   "file": "part-076.oob",
+   "tris": 670,
+   "center": [
+    -250.10000610351562,
+    -90.19999694824219,
+    931.7000122070312
+   ]
+  },
+  {
+   "name": "Right Ulna",
+   "system": "skeleton",
+   "file": "part-077.oob",
+   "tris": 678,
+   "center": [
+    -222.60000610351562,
+    -79.80000305175781,
+    940.4000244140625
+   ]
+  },
+  {
+   "name": "Left Clavicle",
+   "system": "skeleton",
+   "file": "part-078.oob",
+   "tris": 576,
+   "center": [
+    79.30000305175781,
+    -96.9000015258789,
+    1350.199951171875
+   ]
+  },
+  {
+   "name": "Left Scapula",
+   "system": "skeleton",
+   "file": "part-079.oob",
+   "tris": 546,
+   "center": [
+    113.30000305175781,
+    -42.29999923706055,
+    1282.800048828125
+   ]
+  },
+  {
+   "name": "Left Humerus",
+   "system": "skeleton",
+   "file": "part-080.oob",
+   "tris": 754,
+   "center": [
+    189.3000030517578,
+    -71.5,
+    1194.5
+   ]
+  },
+  {
+   "name": "Left Radius",
+   "system": "skeleton",
+   "file": "part-081.oob",
+   "tris": 684,
+   "center": [
+    249.0,
+    -90.30000305175781,
+    931.7000122070312
+   ]
+  },
+  {
+   "name": "Left Ulna",
+   "system": "skeleton",
+   "file": "part-082.oob",
+   "tris": 696,
+   "center": [
+    221.39999389648438,
+    -79.5999984741211,
+    940.4000244140625
+   ]
+  },
+  {
+   "name": "Right Scaphoid",
+   "system": "skeleton",
+   "file": "part-083.oob",
+   "tris": 888,
+   "center": [
+    -261.79998779296875,
+    -115.30000305175781,
+    814.2999877929688
+   ]
+  },
+  {
+   "name": "Right Lunate",
+   "system": "skeleton",
+   "file": "part-084.oob",
+   "tris": 864,
+   "center": [
+    -245.1999969482422,
+    -115.19999694824219,
+    814.0
+   ]
+  },
+  {
+   "name": "Right Triquetral",
+   "system": "skeleton",
+   "file": "part-085.oob",
+   "tris": 704,
+   "center": [
+    -237.8000030517578,
+    -118.4000015258789,
+    806.0
+   ]
+  },
+  {
+   "name": "Right Pisiform",
+   "system": "skeleton",
+   "file": "part-086.oob",
+   "tris": 396,
+   "center": [
+    -236.60000610351562,
+    -128.6999969482422,
+    805.7999877929688
+   ]
+  },
+  {
+   "name": "Right Trapezium",
+   "system": "skeleton",
+   "file": "part-087.oob",
+   "tris": 888,
+   "center": [
+    -273.8999938964844,
+    -122.5,
+    806.0
+   ]
+  },
+  {
+   "name": "Right Trapezoid",
+   "system": "skeleton",
+   "file": "part-088.oob",
+   "tris": 616,
+   "center": [
+    -268.3999938964844,
+    -117.30000305175781,
+    799.2999877929688
+   ]
+  },
+  {
+   "name": "Right Capitate",
+   "system": "skeleton",
+   "file": "part-089.oob",
+   "tris": 898,
+   "center": [
+    -257.1000061035156,
+    -115.30000305175781,
+    803.7000122070312
+   ]
+  },
+  {
+   "name": "Right Hamate",
+   "system": "skeleton",
+   "file": "part-090.oob",
+   "tris": 790,
+   "center": [
+    -244.8000030517578,
+    -118.9000015258789,
+    801.2000122070312
+   ]
+  },
+  {
+   "name": "Right First Metacarpal Bone",
+   "system": "skeleton",
+   "file": "part-091.oob",
+   "tris": 664,
+   "center": [
+    -291.6000061035156,
+    -134.6999969482422,
+    789.2999877929688
+   ]
+  },
+  {
+   "name": "Right Second Metacarpal Bone",
+   "system": "skeleton",
+   "file": "part-092.oob",
+   "tris": 600,
+   "center": [
+    -277.79998779296875,
+    -126.0999984741211,
+    763.0999755859375
+   ]
+  },
+  {
+   "name": "Right Third Metacarpal Bone",
+   "system": "skeleton",
+   "file": "part-093.oob",
+   "tris": 584,
+   "center": [
+    -263.29998779296875,
+    -124.0999984741211,
+    763.2000122070312
+   ]
+  },
+  {
+   "name": "Right Fourth Metacarpal Bone",
+   "system": "skeleton",
+   "file": "part-094.oob",
+   "tris": 794,
+   "center": [
+    -248.1999969482422,
+    -125.4000015258789,
+    765.4000244140625
+   ]
+  },
+  {
+   "name": "Right Fifth Metacarpal Bone",
+   "system": "skeleton",
+   "file": "part-095.oob",
+   "tris": 810,
+   "center": [
+    -236.0,
+    -128.60000610351562,
+    769.7999877929688
+   ]
+  },
+  {
+   "name": "Proximal Phalanx Of Right Thumb",
+   "system": "skeleton",
+   "file": "part-096.oob",
+   "tris": 826,
+   "center": [
+    -309.29998779296875,
+    -149.89999389648438,
+    761.5999755859375
+   ]
+  },
+  {
+   "name": "Distal Phalanx Of Right Thumb",
+   "system": "skeleton",
+   "file": "part-097.oob",
+   "tris": 850,
+   "center": [
+    -317.70001220703125,
+    -161.5,
+    741.0
+   ]
+  },
+  {
+   "name": "Proximal Phalanx Of Right Index Finger",
+   "system": "skeleton",
+   "file": "part-098.oob",
+   "tris": 858,
+   "center": [
+    -292.3999938964844,
+    -141.8000030517578,
+    714.9000244140625
+   ]
+  },
+  {
+   "name": "Middle Phalanx Of Right Index Finger",
+   "system": "skeleton",
+   "file": "part-099.oob",
+   "tris": 830,
+   "center": [
+    -302.29998779296875,
+    -158.0,
+    691.4000244140625
+   ]
+  },
+  {
+   "name": "Distal Phalanx Of Right Index Finger",
+   "system": "skeleton",
+   "file": "part-100.oob",
+   "tris": 656,
+   "center": [
+    -306.8999938964844,
+    -174.5,
+    679.0
+   ]
+  },
+  {
+   "name": "Proximal Phalanx Of Right Middle Finger",
+   "system": "skeleton",
+   "file": "part-101.oob",
+   "tris": 732,
+   "center": [
+    -268.8999938964844,
+    -145.89999389648438,
+    715.0
+   ]
+  },
+  {
+   "name": "Middle Phalanx Of Right Middle Finger",
+   "system": "skeleton",
+   "file": "part-102.oob",
+   "tris": 760,
+   "center": [
+    -274.0,
+    -165.60000610351562,
+    685.4000244140625
+   ]
+  },
+  {
+   "name": "Distal Phalanx Of Right Middle Finger",
+   "system": "skeleton",
+   "file": "part-103.oob",
+   "tris": 640,
+   "center": [
+    -276.79998779296875,
+    -183.10000610351562,
+    670.0
+   ]
+  },
+  {
+   "name": "Proximal Phalanx Of Right Ring Finger",
+   "system": "skeleton",
+   "file": "part-104.oob",
+   "tris": 848,
+   "center": [
+    -247.8000030517578,
+    -145.0,
+    719.7999877929688
+   ]
+  },
+  {
+   "name": "Middle Phalanx Of Right Ring Finger",
+   "system": "skeleton",
+   "file": "part-105.oob",
+   "tris": 716,
+   "center": [
+    -249.1999969482422,
+    -164.8000030517578,
+    692.0
+   ]
+  },
+  {
+   "name": "Distal Phalanx Of Right Ring Finger",
+   "system": "skeleton",
+   "file": "part-106.oob",
+   "tris": 452,
+   "center": [
+    -250.1999969482422,
+    -182.89999389648438,
+    679.7000122070312
+   ]
+  },
+  {
+   "name": "Proximal Phalanx Of Right Little Finger",
+   "system": "skeleton",
+   "file": "part-107.oob",
+   "tris": 884,
+   "center": [
+    -230.10000610351562,
+    -145.3000030517578,
+    730.0
+   ]
+  },
+  {
+   "name": "Middle Phalanx Of Right Little Finger",
+   "system": "skeleton",
+   "file": "part-108.oob",
+   "tris": 900,
+   "center": [
+    -225.39999389648438,
+    -159.5,
+    707.5999755859375
+   ]
+  },
+  {
+   "name": "Distal Phalanx Of Right Little Finger",
+   "system": "skeleton",
+   "file": "part-109.oob",
+   "tris": 466,
+   "center": [
+    -223.6999969482422,
+    -171.60000610351562,
+    693.2000122070312
+   ]
+  },
+  {
+   "name": "Left Scaphoid",
+   "system": "skeleton",
+   "file": "part-110.oob",
+   "tris": 872,
+   "center": [
+    260.5,
+    -115.30000305175781,
+    814.2999877929688
+   ]
+  },
+  {
+   "name": "Left Lunate",
+   "system": "skeleton",
+   "file": "part-111.oob",
+   "tris": 866,
+   "center": [
+    243.89999389648438,
+    -115.19999694824219,
+    813.9000244140625
+   ]
+  },
+  {
+   "name": "Left Triquetral",
+   "system": "skeleton",
+   "file": "part-112.oob",
+   "tris": 698,
+   "center": [
+    236.5,
+    -118.4000015258789,
+    806.0999755859375
+   ]
+  },
+  {
+   "name": "Left Pisiform",
+   "system": "skeleton",
+   "file": "part-113.oob",
+   "tris": 396,
+   "center": [
+    235.3000030517578,
+    -128.60000610351562,
+    805.7999877929688
+   ]
+  },
+  {
+   "name": "Left Trapezium",
+   "system": "skeleton",
+   "file": "part-114.oob",
+   "tris": 788,
+   "center": [
+    272.6000061035156,
+    -122.4000015258789,
+    806.0
+   ]
+  },
+  {
+   "name": "Left Trapezoid",
+   "system": "skeleton",
+   "file": "part-115.oob",
+   "tris": 612,
+   "center": [
+    267.1000061035156,
+    -117.30000305175781,
+    799.2999877929688
+   ]
+  },
+  {
+   "name": "Left Capitate",
+   "system": "skeleton",
+   "file": "part-116.oob",
+   "tris": 766,
+   "center": [
+    255.6999969482422,
+    -115.30000305175781,
+    803.7000122070312
+   ]
+  },
+  {
+   "name": "Left Hamate",
+   "system": "skeleton",
+   "file": "part-117.oob",
+   "tris": 778,
+   "center": [
+    243.5,
+    -119.0,
+    801.2000122070312
+   ]
+  },
+  {
+   "name": "Left First Metacarpal Bone",
+   "system": "skeleton",
+   "file": "part-118.oob",
+   "tris": 664,
+   "center": [
+    290.5,
+    -134.60000610351562,
+    789.2999877929688
+   ]
+  },
+  {
+   "name": "Left Second Metacarpal Bone",
+   "system": "skeleton",
+   "file": "part-119.oob",
+   "tris": 602,
+   "center": [
+    276.70001220703125,
+    -126.0999984741211,
+    763.2000122070312
+   ]
+  },
+  {
+   "name": "Left Third Metacarpal Bone",
+   "system": "skeleton",
+   "file": "part-120.oob",
+   "tris": 610,
+   "center": [
+    261.8999938964844,
+    -124.0999984741211,
+    763.2000122070312
+   ]
+  },
+  {
+   "name": "Left Fourth Metacarpal Bone",
+   "system": "skeleton",
+   "file": "part-121.oob",
+   "tris": 740,
+   "center": [
+    247.10000610351562,
+    -125.4000015258789,
+    765.4000244140625
+   ]
+  },
+  {
+   "name": "Left Fifth Metacarpal Bone",
+   "system": "skeleton",
+   "file": "part-122.oob",
+   "tris": 810,
+   "center": [
+    234.6999969482422,
+    -128.60000610351562,
+    769.7000122070312
+   ]
+  },
+  {
+   "name": "Proximal Phalanx Of Left Thumb",
+   "system": "skeleton",
+   "file": "part-123.oob",
+   "tris": 834,
+   "center": [
+    308.0,
+    -149.89999389648438,
+    761.5999755859375
+   ]
+  },
+  {
+   "name": "Distal Phalanx Of Left Thumb",
+   "system": "skeleton",
+   "file": "part-124.oob",
+   "tris": 832,
+   "center": [
+    316.3999938964844,
+    -161.5,
+    741.0999755859375
+   ]
+  },
+  {
+   "name": "Proximal Phalanx Of Left Index Finger",
+   "system": "skeleton",
+   "file": "part-125.oob",
+   "tris": 704,
+   "center": [
+    291.1000061035156,
+    -141.8000030517578,
+    714.9000244140625
+   ]
+  },
+  {
+   "name": "Middle Phalanx Of Left Index Finger",
+   "system": "skeleton",
+   "file": "part-126.oob",
+   "tris": 838,
+   "center": [
+    301.0,
+    -158.0,
+    691.4000244140625
+   ]
+  },
+  {
+   "name": "Distal Phalanx Of Left Index Finger",
+   "system": "skeleton",
+   "file": "part-127.oob",
+   "tris": 650,
+   "center": [
+    305.6000061035156,
+    -174.5,
+    679.0
+   ]
+  },
+  {
+   "name": "Proximal Phalanx Of Left Middle Finger",
+   "system": "skeleton",
+   "file": "part-128.oob",
+   "tris": 704,
+   "center": [
+    267.6000061035156,
+    -145.89999389648438,
+    715.0
+   ]
+  },
+  {
+   "name": "Middle Phalanx Of Left Middle Finger",
+   "system": "skeleton",
+   "file": "part-129.oob",
+   "tris": 800,
+   "center": [
+    272.6000061035156,
+    -165.60000610351562,
+    685.4000244140625
+   ]
+  },
+  {
+   "name": "Distal Phalanx Of Left Middle Finger",
+   "system": "skeleton",
+   "file": "part-130.oob",
+   "tris": 634,
+   "center": [
+    275.5,
+    -183.10000610351562,
+    670.0999755859375
+   ]
+  },
+  {
+   "name": "Proximal Phalanx Of Left Ring Finger",
+   "system": "skeleton",
+   "file": "part-131.oob",
+   "tris": 874,
+   "center": [
+    246.5,
+    -145.10000610351562,
+    719.7999877929688
+   ]
+  },
+  {
+   "name": "Middle Phalanx Of Left Ring Finger",
+   "system": "skeleton",
+   "file": "part-132.oob",
+   "tris": 754,
+   "center": [
+    247.89999389648438,
+    -164.8000030517578,
+    692.0
+   ]
+  },
+  {
+   "name": "Distal Phalanx Of Left Ring Finger",
+   "system": "skeleton",
+   "file": "part-133.oob",
+   "tris": 448,
+   "center": [
+    248.8000030517578,
+    -182.6999969482422,
+    679.5999755859375
+   ]
+  },
+  {
+   "name": "Proximal Phalanx Of Left Little Finger",
+   "system": "skeleton",
+   "file": "part-134.oob",
+   "tris": 874,
+   "center": [
+    228.6999969482422,
+    -145.3000030517578,
+    730.0
+   ]
+  },
+  {
+   "name": "Middle Phalanx Of Left Little Finger",
+   "system": "skeleton",
+   "file": "part-135.oob",
+   "tris": 884,
+   "center": [
+    224.0,
+    -159.39999389648438,
+    707.5999755859375
+   ]
+  },
+  {
+   "name": "Distal Phalanx Of Left Little Finger",
+   "system": "skeleton",
+   "file": "part-136.oob",
+   "tris": 454,
+   "center": [
+    222.39999389648438,
+    -171.60000610351562,
+    693.2000122070312
+   ]
+  },
+  {
+   "name": "Right Hip Bone",
+   "system": "skeleton",
+   "file": "part-137.oob",
+   "tris": 832,
+   "center": [
+    -67.9000015258789,
+    -83.0,
+    863.7000122070312
+   ]
+  },
+  {
+   "name": "Right Femur",
+   "system": "skeleton",
+   "file": "part-138.oob",
+   "tris": 718,
+   "center": [
+    -88.9000015258789,
+    -77.30000305175781,
+    623.5
+   ]
+  },
+  {
+   "name": "Right Patella",
+   "system": "skeleton",
+   "file": "part-139.oob",
+   "tris": 854,
+   "center": [
+    -84.30000305175781,
+    -105.0999984741211,
+    416.8999938964844
+   ]
+  },
+  {
+   "name": "Right Tibia",
+   "system": "skeleton",
+   "file": "part-140.oob",
+   "tris": 698,
+   "center": [
+    -77.0,
+    -69.5999984741211,
+    234.0
+   ]
+  },
+  {
+   "name": "Right Fibula",
+   "system": "skeleton",
+   "file": "part-141.oob",
+   "tris": 532,
+   "center": [
+    -109.4000015258789,
+    -55.70000076293945,
+    217.60000610351562
+   ]
+  },
+  {
+   "name": "Left Hip Bone",
+   "system": "skeleton",
+   "file": "part-142.oob",
+   "tris": 828,
+   "center": [
+    68.19999694824219,
+    -82.80000305175781,
+    864.0999755859375
+   ]
+  },
+  {
+   "name": "Left Femur",
+   "system": "skeleton",
+   "file": "part-143.oob",
+   "tris": 712,
+   "center": [
+    87.30000305175781,
+    -77.5,
+    623.2000122070312
+   ]
+  },
+  {
+   "name": "Left Patella",
+   "system": "skeleton",
+   "file": "part-144.oob",
+   "tris": 864,
+   "center": [
+    82.9000015258789,
+    -105.0999984741211,
+    416.8999938964844
+   ]
+  },
+  {
+   "name": "Left Tibia",
+   "system": "skeleton",
+   "file": "part-145.oob",
+   "tris": 726,
+   "center": [
+    76.0,
+    -69.5999984741211,
+    233.3000030517578
+   ]
+  },
+  {
+   "name": "Left Fibula",
+   "system": "skeleton",
+   "file": "part-146.oob",
+   "tris": 528,
+   "center": [
+    108.0999984741211,
+    -55.5,
+    217.10000610351562
+   ]
+  },
+  {
+   "name": "Right Calcaneus",
+   "system": "skeleton",
+   "file": "part-147.oob",
+   "tris": 632,
+   "center": [
+    -80.0,
+    -45.20000076293945,
+    22.600000381469727
+   ]
+  },
+  {
+   "name": "Right Talus",
+   "system": "skeleton",
+   "file": "part-148.oob",
+   "tris": 662,
+   "center": [
+    -76.5999984741211,
+    -62.5,
+    52.599998474121094
+   ]
+  },
+  {
+   "name": "Right Navicular",
+   "system": "skeleton",
+   "file": "part-149.oob",
+   "tris": 810,
+   "center": [
+    -75.0,
+    -95.0,
+    47.70000076293945
+   ]
+  },
+  {
+   "name": "Right Cuboid Bone",
+   "system": "skeleton",
+   "file": "part-150.oob",
+   "tris": 864,
+   "center": [
+    -97.0999984741211,
+    -91.5,
+    29.700000762939453
+   ]
+  },
+  {
+   "name": "Right Medial Cuneiform Bone",
+   "system": "skeleton",
+   "file": "part-151.oob",
+   "tris": 796,
+   "center": [
+    -72.5999984741211,
+    -112.9000015258789,
+    36.70000076293945
+   ]
+  },
+  {
+   "name": "Right Intermediate Cuneiform Bone",
+   "system": "skeleton",
+   "file": "part-152.oob",
+   "tris": 844,
+   "center": [
+    -85.19999694824219,
+    -108.80000305175781,
+    43.599998474121094
+   ]
+  },
+  {
+   "name": "Right Lateral Cuneiform Bone",
+   "system": "skeleton",
+   "file": "part-153.oob",
+   "tris": 680,
+   "center": [
+    -94.80000305175781,
+    -104.4000015258789,
+    38.900001525878906
+   ]
+  },
+  {
+   "name": "Right First Metatarsal Bone",
+   "system": "skeleton",
+   "file": "part-154.oob",
+   "tris": 654,
+   "center": [
+    -73.5,
+    -148.89999389648438,
+    22.700000762939453
+   ]
+  },
+  {
+   "name": "Right Second Metatarsal Bone",
+   "system": "skeleton",
+   "file": "part-155.oob",
+   "tris": 882,
+   "center": [
+    -91.0,
+    -146.5,
+    24.100000381469727
+   ]
+  },
+  {
+   "name": "Right Third Metatarsal Bone",
+   "system": "skeleton",
+   "file": "part-156.oob",
+   "tris": 646,
+   "center": [
+    -101.9000015258789,
+    -143.89999389648438,
+    21.5
+   ]
+  },
+  {
+   "name": "Right Fourth Metatarsal Bone",
+   "system": "skeleton",
+   "file": "part-157.oob",
+   "tris": 612,
+   "center": [
+    -110.30000305175781,
+    -134.60000610351562,
+    16.700000762939453
+   ]
+  },
+  {
+   "name": "Right Fifth Metatarsal Bone",
+   "system": "skeleton",
+   "file": "part-158.oob",
+   "tris": 624,
+   "center": [
+    -120.0,
+    -120.0999984741211,
+    11.800000190734863
+   ]
+  },
+  {
+   "name": "Proximal Phalanx Of Right Big Toe",
+   "system": "skeleton",
+   "file": "part-159.oob",
+   "tris": 752,
+   "center": [
+    -76.0,
+    -191.8000030517578,
+    6.400000095367432
+   ]
+  },
+  {
+   "name": "Distal Phalanx Of Right Big Toe",
+   "system": "skeleton",
+   "file": "part-160.oob",
+   "tris": 888,
+   "center": [
+    -82.0999984741211,
+    -215.3000030517578,
+    1.7999999523162842
+   ]
+  },
+  {
+   "name": "Proximal Phalanx Of Right Second Toe",
+   "system": "skeleton",
+   "file": "part-161.oob",
+   "tris": 884,
+   "center": [
+    -97.0,
+    -191.89999389648438,
+    5.800000190734863
+   ]
+  },
+  {
+   "name": "Middle Phalanx Of Right Second Toe",
+   "system": "skeleton",
+   "file": "part-162.oob",
+   "tris": 652,
+   "center": [
+    -102.30000305175781,
+    -211.89999389648438,
+    2.799999952316284
+   ]
+  },
+  {
+   "name": "Distal Phalanx Of Right Second Toe",
+   "system": "skeleton",
+   "file": "part-163.oob",
+   "tris": 466,
+   "center": [
+    -104.9000015258789,
+    -224.1999969482422,
+    -0.30000001192092896
+   ]
+  },
+  {
+   "name": "Proximal Phalanx Of Right Third Toe",
+   "system": "skeleton",
+   "file": "part-164.oob",
+   "tris": 770,
+   "center": [
+    -111.69999694824219,
+    -186.10000610351562,
+    4.599999904632568
+   ]
+  },
+  {
+   "name": "Middle Phalanx Of Right Third Toe",
+   "system": "skeleton",
+   "file": "part-165.oob",
+   "tris": 634,
+   "center": [
+    -116.9000015258789,
+    -206.5,
+    1.5
+   ]
+  },
+  {
+   "name": "Distal Phalanx Of Right Third Toe",
+   "system": "skeleton",
+   "file": "part-166.oob",
+   "tris": 334,
+   "center": [
+    -119.5999984741211,
+    -218.1999969482422,
+    -0.8999999761581421
+   ]
+  },
+  {
+   "name": "Proximal Phalanx Of Right Fourth Toe",
+   "system": "skeleton",
+   "file": "part-167.oob",
+   "tris": 816,
+   "center": [
+    -123.80000305175781,
+    -176.6999969482422,
+    3.299999952316284
+   ]
+  },
+  {
+   "name": "Middle Phalanx Of Right Fourth Toe",
+   "system": "skeleton",
+   "file": "part-168.oob",
+   "tris": 520,
+   "center": [
+    -130.3000030517578,
+    -194.0,
+    0.5
+   ]
+  },
+  {
+   "name": "Distal Phalanx Of Right Fourth Toe",
+   "system": "skeleton",
+   "file": "part-169.oob",
+   "tris": 362,
+   "center": [
+    -132.5,
+    -204.0,
+    -0.6000000238418579
+   ]
+  },
+  {
+   "name": "Proximal Phalanx Of Right Little Toe",
+   "system": "skeleton",
+   "file": "part-170.oob",
+   "tris": 816,
+   "center": [
+    -135.6999969482422,
+    -164.10000610351562,
+    1.5
+   ]
+  },
+  {
+   "name": "Middle Phalanx Of Right Little Toe",
+   "system": "skeleton",
+   "file": "part-171.oob",
+   "tris": 294,
+   "center": [
+    -141.1999969482422,
+    -178.89999389648438,
+    -0.5
+   ]
+  },
+  {
+   "name": "Distal Phalanx Of Right Little Toe",
+   "system": "skeleton",
+   "file": "part-172.oob",
+   "tris": 274,
+   "center": [
+    -142.5,
+    -186.10000610351562,
+    -1.399999976158142
+   ]
+  },
+  {
+   "name": "Sesamoid Bone Of Right Foot",
+   "system": "skeleton",
+   "file": "part-173.oob",
+   "tris": 576,
+   "center": [
+    -74.9000015258789,
+    -166.10000610351562,
+    1.0
+   ]
+  },
+  {
+   "name": "Left Calcaneus",
+   "system": "skeleton",
+   "file": "part-174.oob",
+   "tris": 636,
+   "center": [
+    78.5999984741211,
+    -45.400001525878906,
+    22.600000381469727
+   ]
+  },
+  {
+   "name": "Left Talus",
+   "system": "skeleton",
+   "file": "part-175.oob",
+   "tris": 660,
+   "center": [
+    75.30000305175781,
+    -62.400001525878906,
+    52.599998474121094
+   ]
+  },
+  {
+   "name": "Left Navicular",
+   "system": "skeleton",
+   "file": "part-176.oob",
+   "tris": 824,
+   "center": [
+    73.80000305175781,
+    -94.80000305175781,
+    47.79999923706055
+   ]
+  },
+  {
+   "name": "Left Cuboid Bone",
+   "system": "skeleton",
+   "file": "part-177.oob",
+   "tris": 888,
+   "center": [
+    95.80000305175781,
+    -91.4000015258789,
+    29.600000381469727
+   ]
+  },
+  {
+   "name": "Left Medial Cuneiform Bone",
+   "system": "skeleton",
+   "file": "part-178.oob",
+   "tris": 798,
+   "center": [
+    71.5,
+    -112.9000015258789,
+    36.599998474121094
+   ]
+  },
+  {
+   "name": "Left Intermediate Cuneiform Bone",
+   "system": "skeleton",
+   "file": "part-179.oob",
+   "tris": 896,
+   "center": [
+    84.0,
+    -108.80000305175781,
+    43.599998474121094
+   ]
+  },
+  {
+   "name": "Left Lateral Cuneiform Bone",
+   "system": "skeleton",
+   "file": "part-180.oob",
+   "tris": 722,
+   "center": [
+    93.5,
+    -104.5,
+    38.79999923706055
+   ]
+  },
+  {
+   "name": "Left First Metatarsal Bone",
+   "system": "skeleton",
+   "file": "part-181.oob",
+   "tris": 658,
+   "center": [
+    72.19999694824219,
+    -149.0,
+    22.5
+   ]
+  },
+  {
+   "name": "Left Second Metatarsal Bone",
+   "system": "skeleton",
+   "file": "part-182.oob",
+   "tris": 630,
+   "center": [
+    89.9000015258789,
+    -146.1999969482422,
+    24.200000762939453
+   ]
+  },
+  {
+   "name": "Left Third Metatarsal Bone",
+   "system": "skeleton",
+   "file": "part-183.oob",
+   "tris": 658,
+   "center": [
+    100.69999694824219,
+    -143.89999389648438,
+    21.299999237060547
+   ]
+  },
+  {
+   "name": "Left Fourth Metatarsal Bone",
+   "system": "skeleton",
+   "file": "part-184.oob",
+   "tris": 900,
+   "center": [
+    108.9000015258789,
+    -134.6999969482422,
+    16.700000762939453
+   ]
+  },
+  {
+   "name": "Left Fifth Metatarsal Bone",
+   "system": "skeleton",
+   "file": "part-185.oob",
+   "tris": 642,
+   "center": [
+    119.0999984741211,
+    -120.0999984741211,
+    11.699999809265137
+   ]
+  },
+  {
+   "name": "Proximal Phalanx Of Left Big Toe",
+   "system": "skeleton",
+   "file": "part-186.oob",
+   "tris": 746,
+   "center": [
+    74.80000305175781,
+    -191.8000030517578,
+    6.400000095367432
+   ]
+  },
+  {
+   "name": "Distal Phalanx Of Left Big Toe",
+   "system": "skeleton",
+   "file": "part-187.oob",
+   "tris": 890,
+   "center": [
+    80.69999694824219,
+    -215.3000030517578,
+    1.7999999523162842
+   ]
+  },
+  {
+   "name": "Proximal Phalanx Of Left Second Toe",
+   "system": "skeleton",
+   "file": "part-188.oob",
+   "tris": 670,
+   "center": [
+    95.69999694824219,
+    -191.89999389648438,
+    5.800000190734863
+   ]
+  },
+  {
+   "name": "Middle Phalanx Of Left Second Toe",
+   "system": "skeleton",
+   "file": "part-189.oob",
+   "tris": 686,
+   "center": [
+    101.0,
+    -211.89999389648438,
+    2.799999952316284
+   ]
+  },
+  {
+   "name": "Distal Phalanx Of Left Second Toe",
+   "system": "skeleton",
+   "file": "part-190.oob",
+   "tris": 482,
+   "center": [
+    103.5999984741211,
+    -224.1999969482422,
+    -0.30000001192092896
+   ]
+  },
+  {
+   "name": "Proximal Phalanx Of Left Third Toe",
+   "system": "skeleton",
+   "file": "part-191.oob",
+   "tris": 822,
+   "center": [
+    110.4000015258789,
+    -186.1999969482422,
+    4.599999904632568
+   ]
+  },
+  {
+   "name": "Middle Phalanx Of Left Third Toe",
+   "system": "skeleton",
+   "file": "part-192.oob",
+   "tris": 638,
+   "center": [
+    115.5999984741211,
+    -206.5,
+    1.5
+   ]
+  },
+  {
+   "name": "Distal Phalanx Of Left Third Toe",
+   "system": "skeleton",
+   "file": "part-193.oob",
+   "tris": 354,
+   "center": [
+    118.30000305175781,
+    -218.1999969482422,
+    -0.8999999761581421
+   ]
+  },
+  {
+   "name": "Proximal Phalanx Of Left Fourth Toe",
+   "system": "skeleton",
+   "file": "part-194.oob",
+   "tris": 848,
+   "center": [
+    122.5,
+    -176.6999969482422,
+    3.299999952316284
+   ]
+  },
+  {
+   "name": "Middle Phalanx Of Left Fourth Toe",
+   "system": "skeleton",
+   "file": "part-195.oob",
+   "tris": 546,
+   "center": [
+    129.0,
+    -194.0,
+    0.5
+   ]
+  },
+  {
+   "name": "Distal Phalanx Of Left Fourth Toe",
+   "system": "skeleton",
+   "file": "part-196.oob",
+   "tris": 364,
+   "center": [
+    131.1999969482422,
+    -204.0,
+    -0.6000000238418579
+   ]
+  },
+  {
+   "name": "Proximal Phalanx Of Left Little Toe",
+   "system": "skeleton",
+   "file": "part-197.oob",
+   "tris": 866,
+   "center": [
+    134.39999389648438,
+    -164.10000610351562,
+    1.5
+   ]
+  },
+  {
+   "name": "Middle Phalanx Of Left Little Toe",
+   "system": "skeleton",
+   "file": "part-198.oob",
+   "tris": 302,
+   "center": [
+    139.89999389648438,
+    -178.89999389648438,
+    -0.5
+   ]
+  },
+  {
+   "name": "Distal Phalanx Of Left Little Toe",
+   "system": "skeleton",
+   "file": "part-199.oob",
+   "tris": 284,
+   "center": [
+    141.1999969482422,
+    -186.0,
+    -1.399999976158142
+   ]
+  },
+  {
+   "name": "Sesamoid Bone Of Left Foot",
+   "system": "skeleton",
+   "file": "part-200.oob",
+   "tris": 556,
+   "center": [
+    73.69999694824219,
+    -166.10000610351562,
+    0.8999999761581421
+   ]
+  },
+  {
+   "name": "Heart",
+   "system": "organs",
+   "file": "part-201.oob",
+   "tris": 2862,
+   "center": [
+    21.899999618530273,
+    -122.19999694824219,
+    1236.699951171875
+   ]
+  },
+  {
+   "name": "Right lung",
+   "system": "organs",
+   "file": "part-202.oob",
+   "tris": 1812,
+   "center": [
+    -64.19999694824219,
+    -106.0999984741211,
+    1246.4000244140625
+   ]
+  },
+  {
+   "name": "Left lung",
+   "system": "organs",
+   "file": "part-203.oob",
+   "tris": 1646,
+   "center": [
+    67.30000305175781,
+    -105.80000305175781,
+    1245.199951171875
+   ]
+  },
+  {
+   "name": "Liver",
+   "system": "organs",
+   "file": "part-204.oob",
+   "tris": 2452,
+   "center": [
+    -19.200000762939453,
+    -117.5,
+    1118.699951171875
+   ]
+  },
+  {
+   "name": "Stomach",
+   "system": "organs",
+   "file": "part-205.oob",
+   "tris": 1992,
+   "center": [
+    43.70000076293945,
+    -137.89999389648438,
+    1121.699951171875
+   ]
+  },
+  {
+   "name": "Spleen",
+   "system": "organs",
+   "file": "part-206.oob",
+   "tris": 2094,
+   "center": [
+    79.5,
+    -97.5999984741211,
+    1112.9000244140625
+   ]
+  },
+  {
+   "name": "Gallbladder",
+   "system": "organs",
+   "file": "part-207.oob",
+   "tris": 1916,
+   "center": [
+    -54.900001525878906,
+    -151.1999969482422,
+    1081.5
+   ]
+  },
+  {
+   "name": "Trachea",
+   "system": "organs",
+   "file": "part-208.oob",
+   "tris": 2186,
+   "center": [
+    -0.5,
+    -98.19999694824219,
+    1358.0999755859375
+   ]
+  },
+  {
+   "name": "Esophagus",
+   "system": "organs",
+   "file": "part-209.oob",
+   "tris": 684,
+   "center": [
+    3.0999999046325684,
+    -85.4000015258789,
+    1292.5
+   ]
+  },
+  {
+   "name": "Duodenum",
+   "system": "organs",
+   "file": "part-210.oob",
+   "tris": 2548,
+   "center": [
+    -4.300000190734863,
+    -132.39999389648438,
+    1052.300048828125
+   ]
+  },
+  {
+   "name": "Jejunum",
+   "system": "organs",
+   "file": "part-211.oob",
+   "tris": 2400,
+   "center": [
+    9.5,
+    -140.3000030517578,
+    989.2999877929688
+   ]
+  },
+  {
+   "name": "Ileum",
+   "system": "organs",
+   "file": "part-212.oob",
+   "tris": 2058,
+   "center": [
+    4.199999809265137,
+    -138.60000610351562,
+    898.7000122070312
+   ]
+  },
+  {
+   "name": "Rectum",
+   "system": "organs",
+   "file": "part-213.oob",
+   "tris": 1742,
+   "center": [
+    -0.800000011920929,
+    -55.29999923706055,
+    822.2000122070312
+   ]
+  },
+  {
+   "name": "Diaphragm",
+   "system": "organs",
+   "file": "part-214.oob",
+   "tris": 1626,
+   "center": [
+    1.5,
+    -114.0999984741211,
+    1102.199951171875
+   ]
+  },
+  {
+   "name": "Pancreas",
+   "system": "organs",
+   "file": "part-215.oob",
+   "tris": 1896,
+   "center": [
+    4.099999904632568,
+    -129.5,
+    1057.9000244140625
+   ]
+  },
+  {
+   "name": "Colon (large intestine)",
+   "system": "organs",
+   "file": "part-216.oob",
+   "tris": 1790,
+   "center": [
+    2.0999999046325684,
+    -125.5,
+    967.0
+   ]
+  },
+  {
+   "name": "Right Kidney",
+   "system": "organs",
+   "file": "part-217.oob",
+   "tris": 1614,
+   "center": [
+    -65.5,
+    -71.4000015258789,
+    1050.5999755859375
+   ]
+  },
+  {
+   "name": "Left Kidney",
+   "system": "organs",
+   "file": "part-218.oob",
+   "tris": 1604,
+   "center": [
+    55.0,
+    -74.5,
+    1066.0999755859375
+   ]
+  },
+  {
+   "name": "Urinary bladder",
+   "system": "organs",
+   "file": "part-219.oob",
+   "tris": 2560,
+   "center": [
+    -0.699999988079071,
+    -97.0,
+    815.2999877929688
+   ]
+  },
+  {
+   "name": "Cerebrum (the big thinking part)",
+   "system": "brain",
+   "file": "part-220.oob",
+   "tris": 3456,
+   "center": [
+    0.20000000298023224,
+    -89.69999694824219,
+    1579.300048828125
+   ]
+  },
+  {
+   "name": "Cerebellum (the little brain at the back)",
+   "system": "brain",
+   "file": "part-221.oob",
+   "tris": 2446,
+   "center": [
+    -0.6000000238418579,
+    -52.0,
+    1522.5999755859375
+   ]
+  },
+  {
+   "name": "Pons (bridge of the brain stem)",
+   "system": "brain",
+   "file": "part-222.oob",
+   "tris": 3548,
+   "center": [
+    -0.699999988079071,
+    -89.69999694824219,
+    1525.300048828125
+   ]
+  },
+  {
+   "name": "Medulla (bottom of the brain stem)",
+   "system": "brain",
+   "file": "part-223.oob",
+   "tris": 2692,
+   "center": [
+    -0.6000000238418579,
+    -78.5,
+    1495.800048828125
+   ]
+  },
+  {
+   "name": "Right Trapezius",
+   "system": "muscles",
+   "file": "part-224.oob",
+   "tris": 1594,
+   "center": [
+    -79.19999694824219,
+    -32.79999923706055,
+    1292.5999755859375
+   ]
+  },
+  {
+   "name": "Right Deltoid",
+   "system": "muscles",
+   "file": "part-225.oob",
+   "tris": 1202,
+   "center": [
+    -156.3000030517578,
+    -56.29999923706055,
+    1285.300048828125
+   ]
+  },
+  {
+   "name": "Right Biceps Brachii",
+   "system": "muscles",
+   "file": "part-226.oob",
+   "tris": 1804,
+   "center": [
+    -180.1999969482422,
+    -82.5999984741211,
+    1179.699951171875
+   ]
+  },
+  {
+   "name": "Right Triceps Brachii",
+   "system": "muscles",
+   "file": "part-227.oob",
+   "tris": 1448,
+   "center": [
+    -178.10000610351562,
+    -39.29999923706055,
+    1175.0
+   ]
+  },
+  {
+   "name": "Right Pectoralis Major",
+   "system": "muscles",
+   "file": "part-228.oob",
+   "tris": 1504,
+   "center": [
+    -97.30000305175781,
+    -152.5,
+    1240.0999755859375
+   ]
+  },
+  {
+   "name": "Right Masseter (chewing muscle)",
+   "system": "muscles",
+   "file": "part-229.oob",
+   "tris": 2162,
+   "center": [
+    -47.70000076293945,
+    -129.5,
+    1483.5999755859375
+   ]
+  },
+  {
+   "name": "Right Temporalis",
+   "system": "muscles",
+   "file": "part-230.oob",
+   "tris": 1914,
+   "center": [
+    -56.20000076293945,
+    -104.5999984741211,
+    1540.5999755859375
+   ]
+  },
+  {
+   "name": "Right Frontalis (forehead muscle)",
+   "system": "muscles",
+   "file": "part-231.oob",
+   "tris": 1742,
+   "center": [
+    -28.5,
+    -161.89999389648438,
+    1573.9000244140625
+   ]
+  },
+  {
+   "name": "Right Sternocleidomastoid",
+   "system": "muscles",
+   "file": "part-232.oob",
+   "tris": 1282,
+   "center": [
+    -32.70000076293945,
+    -105.0999984741211,
+    1418.5
+   ]
+  },
+  {
+   "name": "Right Latissimus Dorsi",
+   "system": "muscles",
+   "file": "part-233.oob",
+   "tris": 1682,
+   "center": [
+    -84.80000305175781,
+    -29.700000762939453,
+    1087.5
+   ]
+  },
+  {
+   "name": "Right External Oblique",
+   "system": "muscles",
+   "file": "part-234.oob",
+   "tris": 1320,
+   "center": [
+    -70.5,
+    -128.8000030517578,
+    1020.7000122070312
+   ]
+  },
+  {
+   "name": "Right Gluteus Maximus",
+   "system": "muscles",
+   "file": "part-235.oob",
+   "tris": 1326,
+   "center": [
+    -73.5,
+    -35.400001525878906,
+    806.0
+   ]
+  },
+  {
+   "name": "Right Rectus Femoris",
+   "system": "muscles",
+   "file": "part-236.oob",
+   "tris": 906,
+   "center": [
+    -105.30000305175781,
+    -122.69999694824219,
+    612.5
+   ]
+  },
+  {
+   "name": "Right Vastus Lateralis",
+   "system": "muscles",
+   "file": "part-237.oob",
+   "tris": 1554,
+   "center": [
+    -119.5,
+    -101.5999984741211,
+    582.0999755859375
+   ]
+  },
+  {
+   "name": "Right Vastus Medialis",
+   "system": "muscles",
+   "file": "part-238.oob",
+   "tris": 1348,
+   "center": [
+    -67.80000305175781,
+    -111.9000015258789,
+    559.0
+   ]
+  },
+  {
+   "name": "Right Soleus",
+   "system": "muscles",
+   "file": "part-239.oob",
+   "tris": 1630,
+   "center": [
+    -83.80000305175781,
+    -46.400001525878906,
+    250.10000610351562
+   ]
+  },
+  {
+   "name": "Right Gastrocnemius (calf)",
+   "system": "muscles",
+   "file": "part-240.oob",
+   "tris": 1296,
+   "center": [
+    -81.9000015258789,
+    -34.70000076293945,
+    332.29998779296875
+   ]
+  },
+  {
+   "name": "Right Tibialis Anterior",
+   "system": "muscles",
+   "file": "part-241.oob",
+   "tris": 832,
+   "center": [
+    -84.9000015258789,
+    -98.4000015258789,
+    208.39999389648438
+   ]
+  },
+  {
+   "name": "Right Sartorius",
+   "system": "muscles",
+   "file": "part-242.oob",
+   "tris": 516,
+   "center": [
+    -70.0999984741211,
+    -109.0,
+    617.5999755859375
+   ]
+  },
+  {
+   "name": "Right Gracilis",
+   "system": "muscles",
+   "file": "part-243.oob",
+   "tris": 706,
+   "center": [
+    -35.900001525878906,
+    -95.5,
+    560.0
+   ]
+  },
+  {
+   "name": "Left Trapezius",
+   "system": "muscles",
+   "file": "part-244.oob",
+   "tris": 1444,
+   "center": [
+    81.19999694824219,
+    -32.79999923706055,
+    1294.4000244140625
+   ]
+  },
+  {
+   "name": "Left Deltoid",
+   "system": "muscles",
+   "file": "part-245.oob",
+   "tris": 2110,
+   "center": [
+    155.6999969482422,
+    -57.0,
+    1283.800048828125
+   ]
+  },
+  {
+   "name": "Left Biceps Brachii",
+   "system": "muscles",
+   "file": "part-246.oob",
+   "tris": 1656,
+   "center": [
+    181.1999969482422,
+    -82.80000305175781,
+    1179.199951171875
+   ]
+  },
+  {
+   "name": "Left Triceps Brachii",
+   "system": "muscles",
+   "file": "part-247.oob",
+   "tris": 1426,
+   "center": [
+    179.6999969482422,
+    -40.099998474121094,
+    1175.199951171875
+   ]
+  },
+  {
+   "name": "Left Pectoralis Major",
+   "system": "muscles",
+   "file": "part-248.oob",
+   "tris": 1510,
+   "center": [
+    98.69999694824219,
+    -151.6999969482422,
+    1240.300048828125
+   ]
+  },
+  {
+   "name": "Left Masseter (chewing muscle)",
+   "system": "muscles",
+   "file": "part-249.oob",
+   "tris": 2180,
+   "center": [
+    46.900001525878906,
+    -129.39999389648438,
+    1483.9000244140625
+   ]
+  },
+  {
+   "name": "Left Temporalis",
+   "system": "muscles",
+   "file": "part-250.oob",
+   "tris": 1972,
+   "center": [
+    55.0,
+    -104.5999984741211,
+    1540.800048828125
+   ]
+  },
+  {
+   "name": "Left Frontalis (forehead muscle)",
+   "system": "muscles",
+   "file": "part-251.oob",
+   "tris": 1724,
+   "center": [
+    27.700000762939453,
+    -161.89999389648438,
+    1574.300048828125
+   ]
+  },
+  {
+   "name": "Left Sternocleidomastoid",
+   "system": "muscles",
+   "file": "part-252.oob",
+   "tris": 1278,
+   "center": [
+    31.5,
+    -105.19999694824219,
+    1418.5
+   ]
+  },
+  {
+   "name": "Left Latissimus Dorsi",
+   "system": "muscles",
+   "file": "part-253.oob",
+   "tris": 1684,
+   "center": [
+    86.4000015258789,
+    -30.0,
+    1087.300048828125
+   ]
+  },
+  {
+   "name": "Left External Oblique",
+   "system": "muscles",
+   "file": "part-254.oob",
+   "tris": 1328,
+   "center": [
+    70.30000305175781,
+    -128.6999969482422,
+    1021.0
+   ]
+  },
+  {
+   "name": "Left Gluteus Maximus",
+   "system": "muscles",
+   "file": "part-255.oob",
+   "tris": 1302,
+   "center": [
+    72.0999984741211,
+    -35.400001525878906,
+    805.7999877929688
+   ]
+  },
+  {
+   "name": "Left Rectus Femoris",
+   "system": "muscles",
+   "file": "part-256.oob",
+   "tris": 846,
+   "center": [
+    104.30000305175781,
+    -122.80000305175781,
+    612.5
+   ]
+  },
+  {
+   "name": "Left Vastus Lateralis",
+   "system": "muscles",
+   "file": "part-257.oob",
+   "tris": 1560,
+   "center": [
+    118.5999984741211,
+    -101.30000305175781,
+    582.4000244140625
+   ]
+  },
+  {
+   "name": "Left Vastus Medialis",
+   "system": "muscles",
+   "file": "part-258.oob",
+   "tris": 1316,
+   "center": [
+    67.0,
+    -112.0,
+    559.0999755859375
+   ]
+  },
+  {
+   "name": "Left Soleus",
+   "system": "muscles",
+   "file": "part-259.oob",
+   "tris": 1620,
+   "center": [
+    83.19999694824219,
+    -47.099998474121094,
+    250.3000030517578
+   ]
+  },
+  {
+   "name": "Left Gastrocnemius (calf)",
+   "system": "muscles",
+   "file": "part-260.oob",
+   "tris": 2170,
+   "center": [
+    81.19999694824219,
+    -35.400001525878906,
+    332.1000061035156
+   ]
+  },
+  {
+   "name": "Left Tibialis Anterior",
+   "system": "muscles",
+   "file": "part-261.oob",
+   "tris": 800,
+   "center": [
+    84.0,
+    -97.5,
+    208.39999389648438
+   ]
+  },
+  {
+   "name": "Left Sartorius",
+   "system": "muscles",
+   "file": "part-262.oob",
+   "tris": 480,
+   "center": [
+    68.4000015258789,
+    -109.0999984741211,
+    617.5999755859375
+   ]
+  },
+  {
+   "name": "Left Gracilis",
+   "system": "muscles",
+   "file": "part-263.oob",
+   "tris": 626,
+   "center": [
+    35.400001525878906,
+    -95.5999984741211,
+    561.0
+   ]
+  },
+  {
+   "name": "Rectus Abdominis (tummy muscle)",
+   "system": "muscles",
+   "file": "part-264.oob",
+   "tris": 1844,
+   "center": [
+    -0.20000000298023224,
+    -177.8000030517578,
+    1008.2000122070312
+   ]
+  }
+ ],
+ "bbox": [
+  [
+   -324.6,
+   -230.8,
+   -4.2
+  ],
+  [
+   323.3,
+   25.8,
+   1635.8
+  ]
+ ],
+ "credit": "BodyParts3D, \u00a9 The Database Center for Life Science (DBCLS), CC BY-SA 2.1 JP, via BodyParts3D mirror by Kevin-Mattheus Moerman (data unchanged in shape, decimated for the web)."
+}

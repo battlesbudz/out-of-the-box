@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Microscope · Out of the Box</title>
+<link rel="stylesheet" href="../assets/shell.css">
+<link rel="stylesheet" href="../assets/skin.css">
+<link rel="stylesheet" href="museum.css">
+<style>
+  #osd { height: 430px; background: #14100c; }
+  #osd .openseadragon-canvas { outline: none; }
+  .slide-view { position: relative; }
+  .slide-view .osd-img { width: 100%; height: 100%; object-fit: contain; background:#14100c; }
+</style>
+</head>
+<body>
+<main class="muz-wrap">
+  <a class="back-link" href="../explore.html">⬅ Explore</a>
+  <h1>🔬 The Microscope</h1>
+  <p class="lede">A real working microscope. Pick a slide, drag to look around, and use the big zoom buttons to dive in close — just like the deep-zoom microscopes scientists use. Turn the focus knob until the picture is sharp!</p>
+
+  <div class="chips" id="slide-chips"></div>
+
+  <div class="stage slide-view">
+    <div id="osd"></div>
+    <div class="stage-hud">
+      <span class="hud-pill" id="hud-mag">Lens: 4×</span>
+      <span class="hud-pill" id="hud-slide">Slide</span>
+    </div>
+  </div>
+  <div class="ctl-row">
+    <button class="ctl-btn" data-lens="4">Lens 4×</button>
+    <button class="ctl-btn on" data-lens="10">Lens 10×</button>
+    <button class="ctl-btn" data-lens="40">Lens 40×</button>
+    <button class="ctl-btn" id="zin">＋ Zoom in</button>
+    <button class="ctl-btn" id="zout">－ Zoom out</button>
+  </div>
+  <div class="ctl-row">
+    <label for="focus">🎯 Focus</label>
+    <input type="range" id="focus" min="0" max="100" value="34">
+    <label for="bright">💡 Lamp</label>
+    <input type="range" id="bright" min="45" max="140" value="100">
+  </div>
+  <div class="factbox">
+    <h2 id="slide-title">On this slide</h2>
+    <p id="slide-text"></p>
+    <p class="credit" id="slide-credit"></p>
+  </div>
+</main>
+
+<script src="data/slides.js"></script>
+<script src="vendor-osd/openseadragon.min.js"></script>
+<script>
+(function () {
+  "use strict";
+  var SLIDES = window.OOB_SLIDES || [];
+  var chips = document.getElementById("slide-chips");
+  var viewer = null, current = null, lens = 10;
+
+  function openSlide(s) {
+    current = s;
+    document.getElementById("hud-slide").textContent = s.name;
+    document.getElementById("slide-title").textContent = "On this slide: " + s.name;
+    document.getElementById("slide-text").textContent = s.text;
+    var c = s.credit || {};
+    document.getElementById("slide-credit").textContent =
+      (c.artist ? "Photo: " + c.artist + " · " : "") + (c.license || "") + " · via Wikimedia Commons";
+    if (viewer) { viewer.destroy(); }
+    viewer = OpenSeadragon({
+      id: "osd",
+      prefixUrl: "vendor-osd/images/",
+      tileSources: { type: "image", url: s.file },
+      showNavigationControl: false,
+      showNavigator: false,
+      gestureSettingsTouch: { pinchToZoom: true, flickEnabled: true },
+      minZoomLevel: 0.6,
+      maxZoomLevel: 30,
+      visibilityRatio: 0.6,
+      animationTime: 0.4
+    });
+    applyLens();
+    applyFx();
+  }
+
+  function applyLens() {
+    document.getElementById("hud-mag").textContent = "Lens: " + lens + "×";
+    document.querySelectorAll("[data-lens]").forEach(function (b) {
+      b.classList.toggle("on", parseInt(b.getAttribute("data-lens"), 10) === lens);
+    });
+    if (viewer && viewer.viewport) {
+      var target = lens === 4 ? 1.0 : (lens === 10 ? 2.6 : 7.5);
+      viewer.viewport.zoomTo(target, null, true);
+    }
+  }
+  document.querySelectorAll("[data-lens]").forEach(function (b) {
+    b.addEventListener("click", function () { lens = parseInt(b.getAttribute("data-lens"), 10); applyLens(); });
+  });
+  document.getElementById("zin").addEventListener("click", function () { if (viewer) viewer.viewport.zoomBy(1.5); });
+  document.getElementById("zout").addEventListener("click", function () { if (viewer) viewer.viewport.zoomBy(1 / 1.5); });
+
+  function applyFx() {
+    var f = parseInt(document.getElementById("focus").value, 10);
+    var b = parseInt(document.getElementById("bright").value, 10);
+    var blur = Math.abs(f - 50) / 9; // 0 at perfect focus
+    var el = document.querySelector("#osd .openseadragon-canvas") || document.getElementById("osd");
+    el.style.filter = "blur(" + blur.toFixed(1) + "px) brightness(" + (b / 100) + ")";
+  }
+  document.getElementById("focus").addEventListener("input", applyFx);
+  document.getElementById("bright").addEventListener("input", applyFx);
+
+  SLIDES.forEach(function (s, i) {
+    var b = document.createElement("button");
+    b.className = "chip" + (i === 0 ? " on" : "");
+    b.textContent = s.name;
+    b.addEventListener("click", function () {
+      chips.querySelectorAll(".chip").forEach(function (x) { x.classList.remove("on"); });
+      b.classList.add("on");
+      openSlide(s);
+    });
+    chips.appendChild(b);
+  });
+  if (SLIDES.length) openSlide(SLIDES[0]);
+})();
+</script>
+<script src="../assets/skin.js" defer></script>
+</body>
+</html>

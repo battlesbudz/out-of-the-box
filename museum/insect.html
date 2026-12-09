@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Specimen — Tiny Titans · Out of the Box</title>
+<link rel="stylesheet" href="../assets/shell.css">
+<link rel="stylesheet" href="../assets/skin.css">
+<link rel="stylesheet" href="museum.css">
+</head>
+<body>
+<main class="muz-wrap">
+  <a class="back-link" href="insects.html">⬅ Tiny Titans</a>
+  <h1 id="i-name">Insect</h1>
+
+  <div class="plate">
+    <img id="i-img" alt="">
+    <div class="plate-name" id="i-plate-name"></div>
+  </div>
+
+  <div class="factbox">
+    <p id="i-article"></p>
+    <p class="credit" id="i-credit"></p>
+  </div>
+
+  <div class="scalebar-wrap">
+    <h2 style="margin:0">📏 Real size, on your screen</h2>
+    <p class="note-line" id="i-sizetext" style="margin:6px 0 0"></p>
+    <div class="scalebar-stage" id="sb-stage">
+      <img id="sb-img" alt="">
+    </div>
+    <div class="scalebar-ruler" id="sb-ruler"></div>
+    <p class="note-line">The ruler below is true centimetres on most screens — hold a real ruler up to check!</p>
+  </div>
+
+  <div class="factbox">
+    <h2>👁️ What does a fly see?</h2>
+    <p>A fly's eyes are made of thousands of tiny lenses. Each lens sees one little piece of the world, and the fly's brain stitches the pieces together. Try it — this is the specimen photo through a fly's eyes:</p>
+    <div class="stage" style="background:#10240f">
+      <canvas id="fly-canvas" width="640" height="420"></canvas>
+    </div>
+    <div class="ctl-row">
+      <label for="facet">Tiny lenses</label>
+      <input type="range" id="facet" min="6" max="30" value="14" step="1">
+      <label for="bulge">Eye bulge</label>
+      <input type="range" id="bulge" min="0" max="100" value="35" step="1">
+    </div>
+    <p class="note-line">A real housefly has about 4,000 lenses in each eye. Flies see movement incredibly fast — that's why they're so hard to catch!</p>
+  </div>
+</main>
+
+<script src="data/insects.js"></script>
+<script>
+(function () {
+  "use strict";
+  var slug = new URLSearchParams(location.search).get("i") || "";
+  var list = window.OOB_INSECTS || [];
+  var a = null;
+  list.forEach(function (x) { if (x.slug === slug) a = x; });
+  if (!a) a = list[0];
+  if (!a) return;
+  document.title = a.name + " — Tiny Titans · Out of the Box";
+  document.getElementById("i-name").textContent = a.name;
+  var img = document.getElementById("i-img");
+  img.src = a.img; img.alt = a.name;
+  document.getElementById("i-plate-name").textContent = (a.sci || a.name);
+  document.getElementById("i-article").textContent = a.article;
+  var c = a.credit || {};
+  var parts = [];
+  if (c.artist) parts.push("Photo: " + c.artist);
+  if (c.license) parts.push(c.license);
+  if (c.page) parts.push('<a href="' + c.page + '">photo source</a>');
+  document.getElementById("i-credit").innerHTML = parts.join(" · ");
+
+  /* ---- real size on screen: CSS pixels are 96 to the inch ---- */
+  var PX_PER_MM = 96 / 25.4;
+  var stage = document.getElementById("sb-stage");
+  var sbImg = document.getElementById("sb-img");
+  var ruler = document.getElementById("sb-ruler");
+  sbImg.src = a.img; sbImg.alt = a.name;
+  var realPx = Math.round(a.mm * PX_PER_MM);
+  var kindWord = a.kind === "wingspan" ? "wingspan" : "long";
+  function sizeStage() {
+    var avail = stage.clientWidth || 320;
+    var showPx = Math.min(realPx, avail - 16);
+    sbImg.style.width = showPx + "px";
+    sbImg.style.height = "auto";
+    sbImg.style.maxHeight = "180px";
+    stage.style.height = "200px";
+    ruler.style.width = Math.min(realPx, avail - 16) + "px";
+    var cm = (a.mm / 10);
+    var cmText = cm >= 10 ? cm.toFixed(1) + " centimetres" : a.mm + " millimetres";
+    document.getElementById("i-sizetext").textContent =
+      "A real " + a.name.toLowerCase() + " is about " + cmText + " " + kindWord + "." +
+      (realPx > avail - 16 ? " That's wider than this screen — the picture below is squished to fit!" : " The picture below is shown at exactly that size.");
+  }
+  if (sbImg.complete) sizeStage(); else sbImg.addEventListener("load", sizeStage);
+  window.addEventListener("resize", sizeStage);
+
+  /* ---- what does a fly see? compound-eye mosaic ---- */
+  var canvas = document.getElementById("fly-canvas");
+  var ctx = canvas.getContext("2d");
+  var photo = new Image();
+  photo.src = a.img;
+  var facet = document.getElementById("facet");
+  var bulge = document.getElementById("bulge");
+
+  function drawFly() {
+    var W = canvas.width, H = canvas.height;
+    if (!photo.complete || !photo.naturalWidth) { ctx.fillStyle = "#10240f"; ctx.fillRect(0, 0, W, H); return; }
+    // cover-fit the photo into the canvas on an offscreen sampler
+    var sm = document.createElement("canvas"); sm.width = W; sm.height = H;
+    var sctx = sm.getContext("2d");
+    var scale = Math.max(W / photo.naturalWidth, H / photo.naturalHeight);
+    var dw = photo.naturalWidth * scale, dh = photo.naturalHeight * scale;
+    sctx.drawImage(photo, (W - dw) / 2, (H - dh) / 2, dw, dh);
+    var data;
+    try { data = sctx.getImageData(0, 0, W, H).data; } catch (e) { return; }
+    var size = parseInt(facet.value, 10);
+    var b = parseInt(bulge.value, 10) / 100;
+    ctx.fillStyle = "#0a1a08"; ctx.fillRect(0, 0, W, H);
+    var cx = W / 2, cy = H / 2, maxR = Math.sqrt(cx * cx + cy * cy);
+    var rowH = size * 0.87;
+    for (var y = 0, row = 0; y < H + size; y += rowH, row++) {
+      for (var x = (row % 2) * size * 0.5; x < W + size; x += size) {
+        // bulge: sample pulled toward the centre, like a curved eye
+        var dx = x - cx, dy = y - cy;
+        var r = Math.sqrt(dx * dx + dy * dy) / maxR;
+        var pull = 1 - b * 0.45 * (1 - r);
+        var sx = Math.max(0, Math.min(W - 1, Math.round(cx + dx * pull)));
+        var sy = Math.max(0, Math.min(H - 1, Math.round(cy + dy * pull)));
+        var idx = (sy * W + sx) * 4;
+        var rr = data[idx], gg = data[idx + 1], bb = data[idx + 2];
+        var grad = ctx.createRadialGradient(x - size * 0.18, y - size * 0.18, size * 0.05, x, y, size * 0.62);
+        grad.addColorStop(0, "rgb(" + Math.min(255, rr + 60) + "," + Math.min(255, gg + 60) + "," + Math.min(255, bb + 60) + ")");
+        grad.addColorStop(1, "rgb(" + (rr * 0.75 | 0) + "," + (gg * 0.75 | 0) + "," + (bb * 0.75 | 0) + ")");
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(x, y, size * 0.58, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+  photo.addEventListener("load", drawFly);
+  facet.addEventListener("input", drawFly);
+  bulge.addEventListener("input", drawFly);
+  drawFly();
+})();
+</script>
+<script src="../assets/skin.js" defer></script>
+</body>
+</html>
