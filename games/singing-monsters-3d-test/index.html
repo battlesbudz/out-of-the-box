@@ -505,18 +505,18 @@ for (const side of [1, -1]) {
 function makeArm(L1, L2) {
   const shoulderG = new THREE.Group(), elbowG = new THREE.Group(), pawG = new THREE.Group();
   const armMat = new THREE.MeshStandardMaterial({ color: 0x6f42c4, roughness: 0.95 });
-  const upper = new THREE.Mesh(new THREE.CapsuleGeometry(0.155, Math.max(L1 - 0.24, 0.1), 6, 12), armMat);
+  const upper = new THREE.Mesh(new THREE.CapsuleGeometry(0.175, Math.max(L1 - 0.24, 0.1), 6, 12), armMat);
   upper.position.y = -L1 / 2; upper.castShadow = true;
   shoulderG.add(upper);
   for (let i = 0; i < 9; i++) { // fur tufts along the upper arm
     const f = new THREE.Mesh(new THREE.ConeGeometry(0.042, 0.24, 5),
       new THREE.MeshStandardMaterial({ color: 0x5f36b4, roughness: 1 }));
     const a = rnd() * Math.PI * 2;
-    f.position.set(Math.cos(a) * 0.15, -rnd() * L1 * 0.8 - 0.05, Math.sin(a) * 0.15);
+    f.position.set(Math.cos(a) * 0.175, -rnd() * L1 * 0.8 - 0.05, Math.sin(a) * 0.175);
     f.rotation.set(Math.sin(a) * 1.2, 0, -Math.cos(a) * 1.2);
     shoulderG.add(f);
   }
-  const fore = new THREE.Mesh(new THREE.CapsuleGeometry(0.125, Math.max(L2 - 0.2, 0.1), 6, 12), armMat);
+  const fore = new THREE.Mesh(new THREE.CapsuleGeometry(0.16, Math.max(L2 - 0.2, 0.1), 6, 12), armMat);
   fore.position.y = -L2 / 2; fore.castShadow = true;
   elbowG.add(fore);
   const paw = new THREE.Mesh(new THREE.SphereGeometry(0.165, 18, 14),
@@ -540,7 +540,7 @@ function makeArm(L1, L2) {
   return { shoulderG, elbowG, pawG, L1, L2 };
 }
 const armNeck = makeArm(0.66, 0.58);   // bass side, high: up on the fingerboard
-const armPluck = makeArm(0.55, 0.52);  // bass side, low: plucks the strings by the bridge
+const armPluck = makeArm(0.60, 0.56);  // bass side, low: hooks the strings at the end of the fingerboard
 const SHOULDER_NECK = new THREE.Vector3(-0.80, 1.52, 0.08);
 const SHOULDER_PLUCK = new THREE.Vector3(-0.76, 1.04, 0.30);
 const DOWN = new THREE.Vector3(0, -1, 0);
@@ -563,6 +563,26 @@ function solveArm(arm, shoulder, target, bendDir) {
   arm.elbowG.position.copy(_e);
   arm.elbowG.quaternion.setFromUnitVectors(DOWN, _d2.subVectors(target, _e).normalize());
 }
+const _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion();
+const _bx = new THREE.Vector3(), _by = new THREE.Vector3(), _bz = new THREE.Vector3();
+const _bm = new THREE.Matrix4();
+// a direction given in the bass's own frame, re-expressed in bodyG space
+function bassDirToBody(x, y, z, out) {
+  out.set(x, y, z).normalize().applyQuaternion(bass.getWorldQuaternion(_q1));
+  return out.applyQuaternion(bodyG.getWorldQuaternion(_q2).invert()).normalize();
+}
+// aim a paw in body space: fingers (-Y) along fingerDir, back of the paw
+// (+Z) along faceNormal. The elbow quaternion is counter-rotated out, so
+// the aim holds whatever the forearm happens to be doing.
+function orientPaw(arm, fingerDir, faceNormal) {
+  _by.copy(fingerDir).multiplyScalar(-1);
+  _bz.copy(faceNormal).addScaledVector(_by, -faceNormal.dot(_by)).normalize();
+  _bx.crossVectors(_by, _bz);
+  _bm.makeBasis(_bx, _by, _bz);
+  _q1.setFromRotationMatrix(_bm);
+  arm.pawG.quaternion.copy(arm.elbowG.quaternion).invert().multiply(_q1);
+}
+const _fd = new THREE.Vector3(), _fn = new THREE.Vector3();
 
 /* ---------- audio: Humbo's own loop from the shipped game ---------- */
 const BEAT = 60 / 130;                    // Roller Fever: 130 BPM
@@ -607,10 +627,14 @@ let frameCount = 0, winCross = 0;
 let nextBlink = 2.5, blinkUntil = -1;
 let fpsFrames = 0, fpsTime = 0, fps = 0;
 const _grip = new THREE.Vector3(), _pluck = new THREE.Vector3(), _pull = new THREE.Vector3();
-const BEND_NECK = new THREE.Vector3(-0.45, -0.25, -0.85);
+// elbows bow FORWARD (+z in body space, out of the bass's face plane)
+// and out to his side, so the whole shoulder->elbow->paw chain stays in
+// front of the bass body and reads from every orbit angle — an elbow
+// tucked behind the bass is what left the paws looking grown out of it
+const BEND_NECK = new THREE.Vector3(-0.55, -0.30, 0.90);
 // RMS of humbo.ogg per 8th-note window (measured with ffmpeg + python)
 const ENV = [0.139, 0.093, 0.124, 0.129, 0.158, 0.142, 0.214, 0.228, 0.246, 0.242, 0.179, 0.154, 0.160, 0.194, 0.125, 0.141, 0.141, 0.095, 0.131, 0.129, 0.160, 0.142, 0.209, 0.227, 0.246, 0.240, 0.179, 0.149, 0.151, 0.177, 0.126, 0.135];
-const BEND_PLUCK = new THREE.Vector3(-0.30, -1.0, -0.35);
+const BEND_PLUCK = new THREE.Vector3(-0.20, -0.80, 0.80);
 
 let simT = null;   // proof hook: freeze the performance at a loop time
 function animate() {
@@ -680,17 +704,24 @@ function animate() {
   // arms: neck paw grips (slides a touch each bar), pluck paw pulls the strings
   humboRoot.updateMatrixWorld(true);
   bass.updateMatrixWorld(true);
-  _grip.set(0.03, 2.26 + Math.sin((playingNow ? phase : 0) / (BEAT * 4) * Math.PI * 2) * 0.04, 0.25);
+  _grip.set(0.03, 2.26 + Math.sin((playingNow ? phase : 0) / (BEAT * 4) * Math.PI * 2) * 0.04, 0.23);
   bass.localToWorld(_grip);
   bodyG.worldToLocal(_grip);
   solveArm(armNeck, SHOULDER_NECK, _grip, BEND_NECK);
-  armNeck.pawG.rotation.x = 0.4;   // tip the paw so the fingers wrap over the fingerboard
-  _pluck.set(0.10, 1.32, 0.30);
+  // fingers drape ACROSS the fingerboard from his side, tips curling out
+  bassDirToBody(-1, 0.10, 0.30, _fd); bassDirToBody(0, 0.15, 1, _fn);
+  orientPaw(armNeck, _fd, _fn);
+  // the pluck paw waits BESIDE the strings at the end of the fingerboard
+  // (the real pizzicato spot), ball on his side of the string plane,
+  // fingers reaching across the strings from the edge and hooking them
+  _pluck.set(0.20, 1.82, 0.28);
   bass.localToWorld(_pluck);
-  _pull.set(Math.sin(-0.35), 0, Math.cos(-0.35)).multiplyScalar(pluckEnv * 0.12);
+  _pull.set(0.55, 0, 0.85).normalize().multiplyScalar(pluckEnv * 0.10);
   _pluck.add(_pull); _pluck.y -= pluckEnv * 0.02;
   bodyG.worldToLocal(_pluck);
   solveArm(armPluck, SHOULDER_PLUCK, _pluck, BEND_PLUCK);
+  bassDirToBody(-1, -0.05, 0.35, _fd); bassDirToBody(0.1, 0, 1, _fn);
+  orientPaw(armPluck, _fd, _fn);
 
   for (let i = 0; i < clouds.length; i++) {
     clouds[i].position.x += dt * 0.07 * (i + 1);
@@ -729,6 +760,13 @@ window.__proof = {
     controls.autoRotate = false;
     camera.position.set(a.pos[0], a.pos[1], a.pos[2]);
     controls.target.set(a.tgt[0], a.tgt[1], a.tgt[2]);
+    controls.update();
+    return true;
+  },
+  setCam(pos, tgt) {
+    controls.autoRotate = false;
+    camera.position.set(pos[0], pos[1], pos[2]);
+    controls.target.set(tgt[0], tgt[1], tgt[2]);
     controls.update();
     return true;
   },
