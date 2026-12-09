@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Library — Out of the Box</title>
+<link rel="stylesheet" href="assets/shell.css">
+<link rel="stylesheet" href="assets/skin.css">
+<link rel="stylesheet" href="assets/library.css">
+</head>
+<body>
+
+<main class="skin-wrap">
+  <h1>📚 The Library</h1>
+  <p class="lede">A whole bookcase of real books. Pick one and read!</p>
+
+  <div class="lib-search">
+    <input id="lib-q" type="search" placeholder="🔍 Search for a book…" aria-label="Search for a book">
+  </div>
+
+  <div class="lib-tabs" id="lib-tabs" role="tablist">
+    <button type="button" class="lib-tab active" data-tab="picture">🌈 Picture Wing</button>
+    <button type="button" class="lib-tab" data-tab="story">🏰 Story Hall</button>
+    <button type="button" class="lib-tab" data-tab="study">🔭 Study Room</button>
+    <button type="button" class="lib-tab" data-tab="mine">⭐ My Stories</button>
+  </div>
+
+  <div class="lib-chips" id="lib-chips"></div>
+  <p class="lib-count" id="lib-count"></p>
+  <div id="lib-body">
+    <p class="lib-note">Loading the bookcase…</p>
+  </div>
+</main>
+
+<script src="assets/skin.js" defer></script>
+<script src="assets/mystuff.js"></script>
+<script>
+(function () {
+  "use strict";
+  var TAGS = ["Animals", "Bedtime", "Family", "Adventure", "Feelings",
+              "Friends", "Nature", "Food", "School", "Funny"];
+  var LEVELS = [
+    ["first", "📗 First Readers"],
+    ["just", "📘 Just Starting"],
+    ["growing", "📕 Growing Readers"]
+  ];
+  var state = { tab: "picture", chip: "All", q: "" };
+  var catalog = [];
+  var myStories = null; // null = not loaded yet
+
+  var body = document.getElementById("lib-body");
+  var countEl = document.getElementById("lib-count");
+  var chipsEl = document.getElementById("lib-chips");
+
+  /* ---------------- chips ---------------- */
+  var chipBtns = {};
+  ["All"].concat(TAGS).forEach(function (t) {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "lib-chip" + (t === "All" ? " active" : "");
+    b.textContent = t === "All" ? "⭐ All" : t;
+    b.addEventListener("click", function () {
+      state.chip = t;
+      Object.keys(chipBtns).forEach(function (k) {
+        chipBtns[k].classList.toggle("active", k === t);
+      });
+      render();
+    });
+    chipBtns[t] = b;
+    chipsEl.appendChild(b);
+  });
+
+  /* ---------------- tabs ---------------- */
+  document.getElementById("lib-tabs").addEventListener("click", function (e) {
+    var b = e.target.closest(".lib-tab");
+    if (!b) return;
+    state.tab = b.dataset.tab;
+    document.querySelectorAll(".lib-tab").forEach(function (t) {
+      t.classList.toggle("active", t === b);
+    });
+    chipsEl.style.display = state.tab === "mine" ? "none" : "";
+    render();
+  });
+
+  document.getElementById("lib-q").addEventListener("input", function (e) {
+    state.q = e.target.value.trim().toLowerCase();
+    render();
+  });
+
+  /* ---------------- helpers ---------------- */
+  function matches(book) {
+    if (state.chip !== "All" && (book.tags || []).indexOf(state.chip) < 0) {
+      return false;
+    }
+    if (state.q) {
+      var hay = (book.title + " " + (book.author || "")).toLowerCase();
+      if (hay.indexOf(state.q) < 0) return false;
+    }
+    return true;
+  }
+
+  function bookCard(book) {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "book-card";
+    b.setAttribute("aria-label", "Read " + book.title);
+    var cover = document.createElement("span");
+    cover.className = "cover";
+    var img = document.createElement("img");
+    img.src = book.cover;
+    img.alt = "";
+    img.loading = "lazy";
+    cover.appendChild(img);
+    b.appendChild(cover);
+    var t = document.createElement("span");
+    t.className = "btitle";
+    t.textContent = book.title;
+    b.appendChild(t);
+    var a = document.createElement("span");
+    a.className = "bauthor";
+    a.textContent = book.author || "";
+    b.appendChild(a);
+    b.addEventListener("click", function () {
+      location.href = "reader.html?book=" + encodeURIComponent(book.id);
+    });
+    return b;
+  }
+
+  function shelfEl(title, books) {
+    var s = document.createElement("section");
+    s.className = "shelf";
+    var h = document.createElement("h2");
+    h.textContent = title;
+    s.appendChild(h);
+    var row = document.createElement("div");
+    row.className = "shelf-books";
+    books.forEach(function (bk) { row.appendChild(bookCard(bk)); });
+    s.appendChild(row);
+    var plank = document.createElement("div");
+    plank.className = "shelf-plank";
+    s.appendChild(plank);
+    return s;
+  }
+
+  function noteEl(text) {
+    var p = document.createElement("p");
+    p.className = "lib-note";
+    p.textContent = text;
+    return p;
+  }
+
+  /* ---------------- render ---------------- */
+  function render() {
+    body.innerHTML = "";
+    if (state.tab === "mine") { renderMine(); return; }
+    var pool = catalog.filter(function (b) { return b.shelf === state.tab; });
+    var shown = 0;
+
+    if (state.q) {
+      var hits = catalog.filter(function (b) {
+        return b.shelf !== "mine" && matches(b);
+      });
+      if (hits.length) {
+        body.appendChild(shelfEl("🔍 Search results", hits));
+        shown = hits.length;
+      } else {
+        body.appendChild(noteEl("No books match that search yet. Try another word!"));
+      }
+      countEl.textContent = shown + (shown === 1 ? " book" : " books") + " found";
+      return;
+    }
+
+    function addShelf(title, books) {
+      var vis = books.filter(matches);
+      if (!vis.length) return;
+      body.appendChild(shelfEl(title, vis));
+      shown += vis.length;
+    }
+
+    if (state.tab === "picture") {
+      addShelf("🌈 Picture Books", pool);
+    } else if (state.tab === "story") {
+      LEVELS.forEach(function (lv) {
+        addShelf(lv[1], pool.filter(function (b) { return b.level === lv[0]; }));
+      });
+      // author shelves: any author with 3+ Story Hall books
+      var byAuthor = {};
+      pool.forEach(function (b) {
+        if (!b.author) return;
+        (byAuthor[b.author] = byAuthor[b.author] || []).push(b);
+      });
+      Object.keys(byAuthor).sort(function (a, b2) {
+        return byAuthor[b2].length - byAuthor[a].length;
+      }).forEach(function (a) {
+        if (byAuthor[a].length >= 3) {
+          addShelf("✍️ " + a, byAuthor[a]);
+        }
+      });
+    } else if (state.tab === "study") {
+      addShelf("🚀 NASA Shelf", pool.filter(function (b) {
+        return b.source === "NASA";
+      }));
+      addShelf("🌿 Nature & Science", pool.filter(function (b) {
+        return b.source !== "NASA";
+      }));
+    }
+    if (!shown) {
+      body.appendChild(noteEl("No books on this shelf match that chip yet. Try ⭐ All!"));
+    }
+    countEl.textContent = shown + (shown === 1 ? " book" : " books") + " on these shelves";
+  }
+
+  function renderMine() {
+    countEl.textContent = "";
+    if (myStories === null) {
+      body.appendChild(noteEl("Loading your stories…"));
+      MyStuff.all().then(function (items) {
+        myStories = items.filter(function (i) { return i.kind === "storybook"; });
+        if (state.tab === "mine") render();
+      }).catch(function () {
+        myStories = [];
+        if (state.tab === "mine") render();
+      });
+      return;
+    }
+    if (!myStories.length) {
+      var n = noteEl("No storybooks yet! Books made in the Storybook Maker " +
+        "(in the Create door) will land on this shelf and open in the same " +
+        "reader as all the library books.");
+      body.appendChild(n);
+      return;
+    }
+    var s = document.createElement("section");
+    s.className = "shelf";
+    var h = document.createElement("h2");
+    h.textContent = "⭐ Stories made on this box";
+    s.appendChild(h);
+    var row = document.createElement("div");
+    row.className = "shelf-books";
+    myStories.forEach(function (item) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "book-card";
+      var cover = document.createElement("span");
+      cover.className = "cover";
+      if (item.thumb && item.thumb.blob) {
+        var img = document.createElement("img");
+        img.src = URL.createObjectURL(item.thumb.blob);
+        img.alt = "";
+        cover.appendChild(img);
+      } else {
+        cover.textContent = "📖";
+        cover.style.fontSize = "54px";
+        cover.style.display = "flex";
+        cover.style.alignItems = "center";
+        cover.style.justifyContent = "center";
+        cover.style.background = "#fff";
+      }
+      b.appendChild(cover);
+      var t = document.createElement("span");
+      t.className = "btitle";
+      t.textContent = item.title;
+      b.appendChild(t);
+      var a = document.createElement("span");
+      a.className = "bauthor";
+      a.textContent = "Made by you!";
+      b.appendChild(a);
+      b.addEventListener("click", function () {
+        location.href = "reader.html?mystuff=" + encodeURIComponent(item.id);
+      });
+      row.appendChild(b);
+    });
+    s.appendChild(row);
+    var plank = document.createElement("div");
+    plank.className = "shelf-plank";
+    s.appendChild(plank);
+    body.appendChild(s);
+    countEl.textContent = myStories.length +
+      (myStories.length === 1 ? " story" : " stories") + " on this shelf";
+  }
+
+  /* ---------------- load ---------------- */
+  fetch("books/catalog.json").then(function (r) { return r.json(); })
+    .then(function (data) {
+      catalog = data.books || [];
+      render();
+    })
+    .catch(function () {
+      body.innerHTML = "";
+      body.appendChild(noteEl("The bookcase could not load. Try again in a moment!"));
+    });
+})();
+</script>
+</body>
+</html>

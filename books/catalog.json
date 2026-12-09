@@ -1,0 +1,1013 @@
+{
+ "books": [
+  {
+   "id": "ia1-rani-too-level-1-rani-too-english-level-1-barkha-series",
+   "title": "Rani Too - English - Level-1 - Barkha Series",
+   "author": "Ncert",
+   "shelf": "picture",
+   "level": null,
+   "tags": [],
+   "source": "StoryWeaver (Pratham Books)",
+   "licence": "CC BY 4.0",
+   "file": "books/ia1-rani-too-level-1-rani-too-english-level-1-barkha-series/book.html",
+   "cover": "books/ia1-rani-too-level-1-rani-too-english-level-1-barkha-series/cover.jpg",
+   "words": 702
+  },
+  {
+   "id": "ia1-gilli-danda-1815-gilli-danda-english-level-1-barkha-serie",
+   "title": "Gilli-Danda - English - Level-1 - Barkha Series",
+   "author": "Ncert",
+   "shelf": "picture",
+   "level": null,
+   "tags": [],
+   "source": "StoryWeaver (Pratham Books)",
+   "licence": "CC BY 4.0",
+   "file": "books/ia1-gilli-danda-1815-gilli-danda-english-level-1-barkha-serie/book.html",
+   "cover": "books/ia1-gilli-danda-1815-gilli-danda-english-level-1-barkha-serie/cover.jpg",
+   "words": 689
+  },
+  {
+   "id": "ia1-mithai-level-1-1-mithai-english-level-1-barkha-series",
+   "title": "Mithai - English - Level-1 - Barkha Series",
+   "author": "Ncert",
+   "shelf": "picture",
+   "level": null,
+   "tags": [],
+   "source": "StoryWeaver (Pratham Books)",
+   "licence": "CC BY 4.0",
+   "file": "books/ia1-mithai-level-1-1-mithai-english-level-1-barkha-series/book.html",
+   "cover": "books/ia1-mithai-level-1-1-mithai-english-level-1-barkha-series/cover.jpg",
+   "words": 701
+  },
+  {
+   "id": "ia1-puffed-rotis-lev-puffed-rotis-english-level-1-barkha-seri",
+   "title": "Puffed Rotis - English - Level-1 - Barkha Series",
+   "author": "Ncert",
+   "shelf": "picture",
+   "level": null,
+   "tags": [],
+   "source": "StoryWeaver (Pratham Books)",
+   "licence": "CC BY 4.0",
+   "file": "books/ia1-puffed-rotis-lev-puffed-rotis-english-level-1-barkha-seri/book.html",
+   "cover": "books/ia1-puffed-rotis-lev-puffed-rotis-english-level-1-barkha-seri/cover.jpg",
+   "words": 714
+  },
+  {
+   "id": "ia1-wow-thatwas-fun--wow-that-was-fun-english-level-1-barkha",
+   "title": "Wow! That was Fun - English - Level-1 - Barkha Series",
+   "author": "Ncert",
+   "shelf": "picture",
+   "level": null,
+   "tags": [],
+   "source": "StoryWeaver (Pratham Books)",
+   "licence": "CC BY 4.0",
+   "file": "books/ia1-wow-thatwas-fun--wow-that-was-fun-english-level-1-barkha/book.html",
+   "cover": "books/ia1-wow-thatwas-fun--wow-that-was-fun-english-level-1-barkha/cover.jpg",
+   "words": 726
+  },
+  {
+   "id": "ia1-munmun-munnu-lev-munmun-and-munnu-english-level-1-barkha",
+   "title": "Munmun and Munnu - English - Level-1 - Barkha Series",
+   "author": "Ncert",
+   "shelf": "picture",
+   "level": null,
+   "tags": [],
+   "source": "StoryWeaver (Pratham Books)",
+   "licence": "CC BY 4.0",
+   "file": "books/ia1-munmun-munnu-lev-munmun-and-munnu-english-level-1-barkha/book.html",
+   "cover": "books/ia1-munmun-munnu-lev-munmun-and-munnu-english-level-1-barkha/cover.jpg",
+   "words": 726
+  },
+  {
+   "id": "ia1-hideand-seek-181-hide-and-seek-english-level-1-barkha-ser",
+   "title": "Hide and Seek - English - Level-1 - Barkha Series",
+   "author": "Ncert",
+   "shelf": "picture",
+   "level": null,
+   "tags": [],
+   "source": "StoryWeaver (Pratham Books)",
+   "licence": "CC BY 4.0",
+   "file": "books/ia1-hideand-seek-181-hide-and-seek-english-level-1-barkha-ser/book.html",
+   "cover": "books/ia1-hideand-seek-181-hide-and-seek-english-level-1-barkha-ser/cover.jpg",
+   "words": 726
+  },
+  {
+   "id": "ia1-the-parrot-level-the-parrot-english-level-1-barkha-series",
+   "title": "The Parrot - English - Level-1 - Barkha Series",
+   "author": "Ncert",
+   "shelf": "picture",
+   "level": null,
+   "tags": [],
+   "source": "StoryWeaver (Pratham Books)",
+   "licence": "CC BY 4.0",
+   "file": "books/ia1-the-parrot-level-the-parrot-english-level-1-barkha-series/book.html",
+   "cover": "books/ia1-the-parrot-level-the-parrot-english-level-1-barkha-series/cover.jpg",
+   "words": 733
+  },
+  {
+   "id": "ia1-mili-balloon-lev-mili-s-balloon-english-level-1-barkha-se",
+   "title": "Mili's Balloon - English - Level-1 - Barkha Series",
+   "author": "Ncert",
+   "shelf": "picture",
+   "level": null,
+   "tags": [],
+   "source": "StoryWeaver (Pratham Books)",
+   "licence": "CC BY 4.0",
+   "file": "books/ia1-mili-balloon-lev-mili-s-balloon-english-level-1-barkha-se/book.html",
+   "cover": "books/ia1-mili-balloon-lev-mili-s-balloon-english-level-1-barkha-se/cover.jpg",
+   "words": 730
+  },
+  {
+   "id": "ia2-out-level-2-1816-out-english-level-2-barkha-series",
+   "title": "Out - English - Level-2 - Barkha Series",
+   "author": "Ncert",
+   "shelf": "picture",
+   "level": null,
+   "tags": [],
+   "source": "StoryWeaver (Pratham Books)",
+   "licence": "CC BY 4.0",
+   "file": "books/ia2-out-level-2-1816-out-english-level-2-barkha-series/book.html",
+   "cover": "books/ia2-out-level-2-1816-out-english-level-2-barkha-series/cover.jpg",
+   "words": 800
+  },
+  {
+   "id": "ia2-aballof-wool-lev-a-ball-of-wool-english-level-2-barkha-se",
+   "title": "A Ball of Wool - English - Level-2 - Barkha Series",
+   "author": "Ncert",
+   "shelf": "picture",
+   "level": null,
+   "tags": [],
+   "source": "StoryWeaver (Pratham Books)",
+   "licence": "CC BY 4.0",
+   "file": "books/ia2-aballof-wool-lev-a-ball-of-wool-english-level-2-barkha-se/book.html",
+   "cover": "books/ia2-aballof-wool-lev-a-ball-of-wool-english-level-2-barkha-se/cover.jpg",
+   "words": 821
+  },
+  {
+   "id": "ia2-our-kite-level-2-our-kite-english-level-2-barkha-series",
+   "title": "Our Kite - English - Level-2 - Barkha Series",
+   "author": "Ncert",
+   "shelf": "picture",
+   "level": null,
+   "tags": [],
+   "source": "StoryWeaver (Pratham Books)",
+   "licence": "CC BY 4.0",
+   "file": "books/ia2-our-kite-level-2-our-kite-english-level-2-barkha-series/book.html",
+   "cover": "books/ia2-our-kite-level-2-our-kite-english-level-2-barkha-series/cover.jpg",
+   "words": 840
+  },
+  {
+   "id": "ia2-jeets-whistle-le-jeet-s-whistle-english-level-2-barkha-se",
+   "title": "Jeet's Whistle - English - Level-2 - Barkha Series",
+   "author": "Ncert",
+   "shelf": "picture",
+   "level": null,
+   "tags": [],
+   "source": "StoryWeaver (Pratham Books)",
+   "licence": "CC BY 4.0",
+   "file": "books/ia2-jeets-whistle-le-jeet-s-whistle-english-level-2-barkha-se/book.html",
+   "cover": "books/ia2-jeets-whistle-le-jeet-s-whistle-english-level-2-barkha-se/cover.jpg",
+   "words": 826
+  },
+  {
+   "id": "ia2-floral-hairclip--floral-hair-clip-english-level-2-barkha",
+   "title": "Floral Hair Clip - English - Level-2 - Barkha Series",
+   "author": "Ncert",
+   "shelf": "picture",
+   "level": null,
+   "tags": [],
+   "source": "StoryWeaver (Pratham Books)",
+   "licence": "CC BY 4.0",
+   "file": "books/ia2-floral-hairclip--floral-hair-clip-english-level-2-barkha/book.html",
+   "cover": "books/ia2-floral-hairclip--floral-hair-clip-english-level-2-barkha/cover.jpg",
+   "words": 825
+  },
+  {
+   "id": "iai-will-fix-anthony-i-will-fix-anthony",
+   "title": "I Will Fix Anthony",
+   "author": "Judith Voisrst",
+   "shelf": "picture",
+   "level": null,
+   "tags": [],
+   "source": "Internet Archive open collection",
+   "licence": "Open licence (see credits)",
+   "file": "books/iai-will-fix-anthony-i-will-fix-anthony/book.html",
+   "cover": "books/iai-will-fix-anthony-i-will-fix-anthony/cover.jpg",
+   "words": 853
+  },
+  {
+   "id": "iaunicef-safety-e-have-fun-be-safe",
+   "title": "Have Fun, Be Safe!",
+   "author": "Unicef, Who",
+   "shelf": "picture",
+   "level": null,
+   "tags": [],
+   "source": "Internet Archive open collection",
+   "licence": "Open licence (see credits)",
+   "file": "books/iaunicef-safety-e-have-fun-be-safe/book.html",
+   "cover": "books/iaunicef-safety-e-have-fun-be-safe/cover.jpg",
+   "words": 8864
+  },
+  {
+   "id": "iathakavat-english-fatigue",
+   "title": "Fatigue",
+   "author": "Gurbachan Singh Bhullar",
+   "shelf": "picture",
+   "level": null,
+   "tags": [],
+   "source": "Internet Archive open collection",
+   "licence": "Open licence (see credits)",
+   "file": "books/iathakavat-english-fatigue/book.html",
+   "cover": "books/iathakavat-english-fatigue/cover.jpg",
+   "words": 664
+  },
+  {
+   "id": "ia122989-shruthi-flo-shruthi-floats-an-idea",
+   "title": "Shruthi Floats An Idea",
+   "author": "Navin Dorairaju",
+   "shelf": "picture",
+   "level": null,
+   "tags": [],
+   "source": "StoryWeaver (Pratham Books)",
+   "licence": "CC BY 4.0",
+   "file": "books/ia122989-shruthi-flo-shruthi-floats-an-idea/book.html",
+   "cover": "books/ia122989-shruthi-flo-shruthi-floats-an-idea/cover.jpg",
+   "words": 646
+  },
+  {
+   "id": "iastree-ka-patra-eng-a-woman-s-letter",
+   "title": "A Woman'S Letter",
+   "author": "Rabindranath Tagore",
+   "shelf": "picture",
+   "level": null,
+   "tags": [],
+   "source": "Internet Archive open collection",
+   "licence": "Open licence (see credits)",
+   "file": "books/iastree-ka-patra-eng-a-woman-s-letter/book.html",
+   "cover": "books/iastree-ka-patra-eng-a-woman-s-letter/cover.jpg",
+   "words": 1194
+  },
+  {
+   "id": "ia352108-shiro-s-fri-shiro-s-friends-save-the-day",
+   "title": "Shiro'S Friends Save The Day",
+   "author": "Niranjana Hariharanandanan",
+   "shelf": "picture",
+   "level": null,
+   "tags": [
+    "Friends"
+   ],
+   "source": "StoryWeaver (Pratham Books)",
+   "licence": "CC BY 4.0",
+   "file": "books/ia352108-shiro-s-fri-shiro-s-friends-save-the-day/book.html",
+   "cover": "books/ia352108-shiro-s-fri-shiro-s-friends-save-the-day/cover.jpg",
+   "words": 433
+  },
+  {
+   "id": "ia363202-every-minut-every-minute-counts",
+   "title": "Every Minute Counts",
+   "author": "Shabnam Minwalla",
+   "shelf": "picture",
+   "level": null,
+   "tags": [],
+   "source": "StoryWeaver (Pratham Books)",
+   "licence": "CC BY 4.0",
+   "file": "books/ia363202-every-minut-every-minute-counts/book.html",
+   "cover": "books/ia363202-every-minut-every-minute-counts/cover.jpg",
+   "words": 507
+  },
+  {
+   "id": "iakumbh-english-kumbh",
+   "title": "Kumbh",
+   "author": "Anita Bhatnagar Jain",
+   "shelf": "picture",
+   "level": null,
+   "tags": [],
+   "source": "Internet Archive open collection",
+   "licence": "Open licence (see credits)",
+   "file": "books/iakumbh-english-kumbh/book.html",
+   "cover": "books/iakumbh-english-kumbh/cover.jpg",
+   "words": 2013
+  },
+  {
+   "id": "ia27121-when-will-am-when-will-amma-be-back",
+   "title": "When Will Amma Be Back?",
+   "author": "Pratibha Swaminathan",
+   "shelf": "picture",
+   "level": null,
+   "tags": [
+    "Animals"
+   ],
+   "source": "StoryWeaver (Pratham Books)",
+   "licence": "CC BY 4.0",
+   "file": "books/ia27121-when-will-am-when-will-amma-be-back/book.html",
+   "cover": "books/ia27121-when-will-am-when-will-amma-be-back/cover.jpg",
+   "words": 583
+  },
+  {
+   "id": "iaabhishap-english-curse",
+   "title": "Curse",
+   "author": "Pudhuvai R. Rajini,",
+   "shelf": "picture",
+   "level": null,
+   "tags": [],
+   "source": "Internet Archive open collection",
+   "licence": "Open licence (see credits)",
+   "file": "books/iaabhishap-english-curse/book.html",
+   "cover": "books/iaabhishap-english-curse/cover.jpg",
+   "words": 1488
+  },
+  {
+   "id": "iasamudra-tat-par-en-on-the-beach",
+   "title": "On The Beach...",
+   "author": "O. V. Vijayan",
+   "shelf": "picture",
+   "level": null,
+   "tags": [],
+   "source": "Internet Archive open collection",
+   "licence": "Open licence (see credits)",
+   "file": "books/iasamudra-tat-par-en-on-the-beach/book.html",
+   "cover": "books/iasamudra-tat-par-en-on-the-beach/cover.jpg",
+   "words": 1191
+  },
+  {
+   "id": "ia01.ElephantsNoseIO-elephant-s-nose-ioetieuhoc-net",
+   "title": "Elephant's Nose IOEtieuhoc. NET",
+   "author": "African Storybook",
+   "shelf": "picture",
+   "level": null,
+   "tags": [
+    "Animals"
+   ],
+   "source": "Internet Archive open collection",
+   "licence": "Open licence (see credits)",
+   "file": "books/ia01.ElephantsNoseIO-elephant-s-nose-ioetieuhoc-net/book.html",
+   "cover": "books/ia01.ElephantsNoseIO-elephant-s-nose-ioetieuhoc-net/cover.jpg",
+   "words": 339
+  },
+  {
+   "id": "pg14304-the-tale-of-peter-rabbit",
+   "title": "The Tale Of Peter Rabbit",
+   "author": "Beatrix Potter",
+   "shelf": "story",
+   "level": "first",
+   "tags": [
+    "Animals"
+   ],
+   "source": "Project Gutenberg",
+   "licence": "Public domain",
+   "file": "books/pg14304-the-tale-of-peter-rabbit/book.html",
+   "cover": "books/pg14304-the-tale-of-peter-rabbit/cover.jpg",
+   "words": 944
+  },
+  {
+   "id": "pg45265-the-story-of-a-fierce-bad-rabbit",
+   "title": "The Story of a Fierce Bad Rabbit",
+   "author": "Beatrix Potter",
+   "shelf": "story",
+   "level": "first",
+   "tags": [
+    "Animals"
+   ],
+   "source": "Project Gutenberg",
+   "licence": "Public domain",
+   "file": "books/pg45265-the-story-of-a-fierce-bad-rabbit/book.html",
+   "cover": "books/pg45265-the-story-of-a-fierce-bad-rabbit/cover.jpg",
+   "words": 210
+  },
+  {
+   "id": "pg23350-cecily-parsley-s-nursery-rhymes",
+   "title": "Cecily Parsley's Nursery Rhymes",
+   "author": "Beatrix Potter",
+   "shelf": "story",
+   "level": "first",
+   "tags": [
+    "Bedtime"
+   ],
+   "source": "Project Gutenberg",
+   "licence": "Public domain",
+   "file": "books/pg23350-cecily-parsley-s-nursery-rhymes/book.html",
+   "cover": "books/pg23350-cecily-parsley-s-nursery-rhymes/cover.jpg",
+   "words": 298
+  },
+  {
+   "id": "pg12227-child-s-first-picture-book",
+   "title": "Child's First Picture Book",
+   "author": "Anonymous",
+   "shelf": "story",
+   "level": "first",
+   "tags": [],
+   "source": "Project Gutenberg",
+   "licence": "Public domain",
+   "file": "books/pg12227-child-s-first-picture-book/book.html",
+   "cover": "books/pg12227-child-s-first-picture-book/cover.jpg",
+   "words": 575
+  },
+  {
+   "id": "pg15077-the-tale-of-mr-jeremy-fisher",
+   "title": "The Tale of Mr. Jeremy Fisher",
+   "author": "Beatrix Potter",
+   "shelf": "story",
+   "level": "first",
+   "tags": [
+    "Animals"
+   ],
+   "source": "Project Gutenberg",
+   "licence": "Public domain",
+   "file": "books/pg15077-the-tale-of-mr-jeremy-fisher/book.html",
+   "cover": "books/pg15077-the-tale-of-mr-jeremy-fisher/cover.jpg",
+   "words": 849
+  },
+  {
+   "id": "pg45264-the-tale-of-two-bad-mice",
+   "title": "The Tale of Two Bad Mice",
+   "author": "Beatrix Potter",
+   "shelf": "story",
+   "level": "first",
+   "tags": [
+    "Animals"
+   ],
+   "source": "Project Gutenberg",
+   "licence": "Public domain",
+   "file": "books/pg45264-the-tale-of-two-bad-mice/book.html",
+   "cover": "books/pg45264-the-tale-of-two-bad-mice/cover.jpg",
+   "words": 956
+  },
+  {
+   "id": "pg14220-the-tale-of-the-flopsy-bunnies",
+   "title": "The Tale of the Flopsy Bunnies",
+   "author": "Beatrix Potter",
+   "shelf": "story",
+   "level": "first",
+   "tags": [
+    "Animals"
+   ],
+   "source": "Project Gutenberg",
+   "licence": "Public domain",
+   "file": "books/pg14220-the-tale-of-the-flopsy-bunnies/book.html",
+   "cover": "books/pg14220-the-tale-of-the-flopsy-bunnies/cover.jpg",
+   "words": 1051
+  },
+  {
+   "id": "pg14407-the-tale-of-benjamin-bunny",
+   "title": "The Tale Of Benjamin Bunny",
+   "author": "Beatrix Potter",
+   "shelf": "story",
+   "level": "first",
+   "tags": [
+    "Animals",
+    "Food"
+   ],
+   "source": "Project Gutenberg",
+   "licence": "Public domain",
+   "file": "books/pg14407-the-tale-of-benjamin-bunny/book.html",
+   "cover": "books/pg14407-the-tale-of-benjamin-bunny/cover.jpg",
+   "words": 1164
+  },
+  {
+   "id": "pg14814-the-tale-of-jemima-puddle-duck",
+   "title": "The Tale of Jemima Puddle-Duck",
+   "author": "Beatrix Potter",
+   "shelf": "story",
+   "level": "first",
+   "tags": [
+    "Animals"
+   ],
+   "source": "Project Gutenberg",
+   "licence": "Public domain",
+   "file": "books/pg14814-the-tale-of-jemima-puddle-duck/book.html",
+   "cover": "books/pg14814-the-tale-of-jemima-puddle-duck/cover.jpg",
+   "words": 1294
+  },
+  {
+   "id": "pg12103-the-tale-of-mrs-tiggy-winkle",
+   "title": "The Tale of Mrs. Tiggy-Winkle",
+   "author": "Beatrix Potter",
+   "shelf": "story",
+   "level": "first",
+   "tags": [],
+   "source": "Project Gutenberg",
+   "licence": "Public domain",
+   "file": "books/pg12103-the-tale-of-mrs-tiggy-winkle/book.html",
+   "cover": "books/pg12103-the-tale-of-mrs-tiggy-winkle/cover.jpg",
+   "words": 1327
+  },
+  {
+   "id": "pg14797-the-tale-of-timmy-tiptoes",
+   "title": "The Tale of Timmy Tiptoes",
+   "author": "Beatrix Potter",
+   "shelf": "story",
+   "level": "first",
+   "tags": [
+    "Animals"
+   ],
+   "source": "Project Gutenberg",
+   "licence": "Public domain",
+   "file": "books/pg14797-the-tale-of-timmy-tiptoes/book.html",
+   "cover": "books/pg14797-the-tale-of-timmy-tiptoes/cover.jpg",
+   "words": 1358
+  },
+  {
+   "id": "pg72746-uncle-wiggily-s-rolling-hoop",
+   "title": "Uncle Wiggily's rolling hoop",
+   "author": "Howard R. Garis",
+   "shelf": "story",
+   "level": "first",
+   "tags": [
+    "Animals",
+    "Funny"
+   ],
+   "source": "Project Gutenberg",
+   "licence": "Public domain",
+   "file": "books/pg72746-uncle-wiggily-s-rolling-hoop/book.html",
+   "cover": "books/pg72746-uncle-wiggily-s-rolling-hoop/cover.jpg",
+   "words": 2302
+  },
+  {
+   "id": "pg72607-uncle-wiggily-s-silk-hat",
+   "title": "Uncle Wiggily's silk hat",
+   "author": "Howard R. Garis",
+   "shelf": "story",
+   "level": "first",
+   "tags": [
+    "Animals",
+    "Funny"
+   ],
+   "source": "Project Gutenberg",
+   "licence": "Public domain",
+   "file": "books/pg72607-uncle-wiggily-s-silk-hat/book.html",
+   "cover": "books/pg72607-uncle-wiggily-s-silk-hat/cover.jpg",
+   "words": 2487
+  },
+  {
+   "id": "pg13494-fables-for-the-times",
+   "title": "Fables For The Times",
+   "author": "H. W. Phillips",
+   "shelf": "story",
+   "level": "first",
+   "tags": [],
+   "source": "Project Gutenberg",
+   "licence": "Public domain",
+   "file": "books/pg13494-fables-for-the-times/book.html",
+   "cover": "books/pg13494-fables-for-the-times/cover.jpg",
+   "words": 2941
+  },
+  {
+   "id": "pg72612-uncle-wiggily-s-fishing-trip",
+   "title": "Uncle Wiggily's fishing trip",
+   "author": "Howard R. Garis",
+   "shelf": "story",
+   "level": "first",
+   "tags": [
+    "Animals",
+    "Funny"
+   ],
+   "source": "Project Gutenberg",
+   "licence": "Public domain",
+   "file": "books/pg72612-uncle-wiggily-s-fishing-trip/book.html",
+   "cover": "books/pg72612-uncle-wiggily-s-fishing-trip/cover.jpg",
+   "words": 2967
+  },
+  {
+   "id": "pg70627-uncle-wiggily-s-june-bug-friends",
+   "title": "Uncle Wiggily's June Bug Friends",
+   "author": "Howard R. Garis",
+   "shelf": "story",
+   "level": "first",
+   "tags": [
+    "Animals",
+    "Friends",
+    "Nature",
+    "Funny"
+   ],
+   "source": "Project Gutenberg",
+   "licence": "Public domain",
+   "file": "books/pg70627-uncle-wiggily-s-june-bug-friends/book.html",
+   "cover": "books/pg70627-uncle-wiggily-s-june-bug-friends/cover.jpg",
+   "words": 3021
+  },
+  {
+   "id": "pg14848-the-story-of-miss-moppet",
+   "title": "The Story of Miss Moppet",
+   "author": "Beatrix Potter",
+   "shelf": "story",
+   "level": "first",
+   "tags": [
+    "Animals"
+   ],
+   "source": "Project Gutenberg",
+   "licence": "Public domain",
+   "file": "books/pg14848-the-story-of-miss-moppet/book.html",
+   "cover": "books/pg14848-the-story-of-miss-moppet/cover.jpg",
+   "words": 3210
+  },
+  {
+   "id": "pg17365-child-s-book-of-water-birds",
+   "title": "Child's Book of Water Birds",
+   "author": "Anonymous",
+   "shelf": "story",
+   "level": "first",
+   "tags": [
+    "Animals"
+   ],
+   "source": "Project Gutenberg",
+   "licence": "Public domain",
+   "file": "books/pg17365-child-s-book-of-water-birds/book.html",
+   "cover": "books/pg17365-child-s-book-of-water-birds/cover.jpg",
+   "words": 3347
+  },
+  {
+   "id": "pg4921-young-canada-s-nursery-rhymes",
+   "title": "Young Canada's Nursery Rhymes",
+   "author": "Various",
+   "shelf": "story",
+   "level": "first",
+   "tags": [
+    "Bedtime"
+   ],
+   "source": "Project Gutenberg",
+   "licence": "Public domain",
+   "file": "books/pg4921-young-canada-s-nursery-rhymes/book.html",
+   "cover": "books/pg4921-young-canada-s-nursery-rhymes/cover.jpg",
+   "words": 3462
+  },
+  {
+   "id": "pg13344-the-moral-picture-book",
+   "title": "The Moral Picture Book",
+   "author": "Anonymous",
+   "shelf": "story",
+   "level": "first",
+   "tags": [],
+   "source": "Project Gutenberg",
+   "licence": "Public domain",
+   "file": "books/pg13344-the-moral-picture-book/book.html",
+   "cover": "books/pg13344-the-moral-picture-book/cover.jpg",
+   "words": 3503
+  },
+  {
+   "id": "pg64225-the-story-of-mrs-tubbs",
+   "title": "The Story of Mrs. Tubbs",
+   "author": "Hugh Lofting\u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2 \u00c2",
+   "shelf": "story",
+   "level": "first",
+   "tags": [
+    "Animals"
+   ],
+   "source": "Project Gutenberg",
+   "licence": "Public domain",
+   "file": "books/pg64225-the-story-of-mrs-tubbs/book.html",
+   "cover": "books/pg64225-the-story-of-mrs-tubbs/cover.jpg",
+   "words": 3565
+  },
+  {
+   "id": "pg14837-the-tale-of-tom-kitten",
+   "title": "The Tale of Tom Kitten",
+   "author": "Beatrix Potter",
+   "shelf": "story",
+   "level": "first",
+   "tags": [],
+   "source": "Project Gutenberg",
+   "licence": "Public domain",
+   "file": "books/pg14837-the-tale-of-tom-kitten/book.html",
+   "cover": "books/pg14837-the-tale-of-tom-kitten/cover.jpg",
+   "words": 3687
+  },
+  {
+   "id": "pg5791-mrs-peter-rabbit",
+   "title": "Mrs. Peter Rabbit",
+   "author": "Thornton W. Burgess",
+   "shelf": "story",
+   "level": "just",
+   "tags": [
+    "Animals"
+   ],
+   "source": "Project Gutenberg",
+   "licence": "Public domain",
+   "file": "books/pg5791-mrs-peter-rabbit/book.html",
+   "cover": "books/pg5791-mrs-peter-rabbit/cover.jpg",
+   "words": 24942
+  },
+  {
+   "id": "pg19033-alice-s-adventures-in-wonderland",
+   "title": "Alice's Adventures in Wonderland",
+   "author": "Lewis Carroll",
+   "shelf": "story",
+   "level": "just",
+   "tags": [
+    "Adventure"
+   ],
+   "source": "Project Gutenberg",
+   "licence": "Public domain",
+   "file": "books/pg19033-alice-s-adventures-in-wonderland/book.html",
+   "cover": "books/pg19033-alice-s-adventures-in-wonderland/cover.jpg",
+   "words": 9782
+  },
+  {
+   "id": "pg67098-winnie-the-pooh",
+   "title": "Winnie-the-Pooh",
+   "author": "A. A. Milne",
+   "shelf": "story",
+   "level": "just",
+   "tags": [
+    "Animals"
+   ],
+   "source": "Project Gutenberg",
+   "licence": "Public domain",
+   "file": "books/pg67098-winnie-the-pooh/book.html",
+   "cover": "books/pg67098-winnie-the-pooh/cover.jpg",
+   "words": 22940
+  },
+  {
+   "id": "pg19722-a-child-s-garden-of-verses",
+   "title": "A Child's Garden of Verses",
+   "author": "Robert Louis Stevenson",
+   "shelf": "story",
+   "level": "just",
+   "tags": [
+    "Bedtime",
+    "Nature"
+   ],
+   "source": "Project Gutenberg",
+   "licence": "Public domain",
+   "file": "books/pg19722-a-child-s-garden-of-verses/book.html",
+   "cover": "books/pg19722-a-child-s-garden-of-verses/cover.jpg",
+   "words": 9674
+  },
+  {
+   "id": "pg4901-the-only-true-mother-goose-melodies",
+   "title": "The Only True Mother Goose Melodies",
+   "author": "Anonymous",
+   "shelf": "story",
+   "level": "just",
+   "tags": [
+    "Bedtime",
+    "Family"
+   ],
+   "source": "Project Gutenberg",
+   "licence": "Public domain",
+   "file": "books/pg4901-the-only-true-mother-goose-melodies/book.html",
+   "cover": "books/pg4901-the-only-true-mother-goose-melodies/cover.jpg",
+   "words": 10002
+  },
+  {
+   "id": "pg19409-tom-dot-and-talking-mouse-and-other-bedt",
+   "title": "Tom, Dot and Talking Mouse and Other Bedtime Stories,",
+   "author": "",
+   "shelf": "story",
+   "level": "just",
+   "tags": [
+    "Animals",
+    "Bedtime"
+   ],
+   "source": "Project Gutenberg",
+   "licence": "Public domain",
+   "file": "books/pg19409-tom-dot-and-talking-mouse-and-other-bedt/book.html",
+   "cover": "books/pg19409-tom-dot-and-talking-mouse-and-other-bedt/cover.jpg",
+   "words": 10126
+  },
+  {
+   "id": "pg21914-the-woggle-bug-book",
+   "title": "The Woggle-Bug Book",
+   "author": "L. Frank Baum",
+   "shelf": "story",
+   "level": "just",
+   "tags": [
+    "Animals",
+    "Funny"
+   ],
+   "source": "Project Gutenberg",
+   "licence": "Public domain",
+   "file": "books/pg21914-the-woggle-bug-book/book.html",
+   "cover": "books/pg21914-the-woggle-bug-book/cover.jpg",
+   "words": 10503
+  },
+  {
+   "id": "pg1746-new-collected-rhymes",
+   "title": "New Collected Rhymes",
+   "author": "Andrew Lang",
+   "shelf": "story",
+   "level": "just",
+   "tags": [
+    "Bedtime"
+   ],
+   "source": "Project Gutenberg",
+   "licence": "Public domain",
+   "file": "books/pg1746-new-collected-rhymes/book.html",
+   "cover": "books/pg1746-new-collected-rhymes/cover.jpg",
+   "words": 12137
+  },
+  {
+   "id": "pg74069-the-tale-of-mistah-mule",
+   "title": "The tale of Mistah Mule",
+   "author": "Arthur Scott Bailey",
+   "shelf": "story",
+   "level": "just",
+   "tags": [
+    "Animals"
+   ],
+   "source": "Project Gutenberg",
+   "licence": "Public domain",
+   "file": "books/pg74069-the-tale-of-mistah-mule/book.html",
+   "cover": "books/pg74069-the-tale-of-mistah-mule/cover.jpg",
+   "words": 12188
+  },
+  {
+   "id": "pg51160-xxxii-ballades-in-blue-china-1885",
+   "title": "XXXII Ballades in Blue China [1885]",
+   "author": "Andrew Lang",
+   "shelf": "story",
+   "level": "just",
+   "tags": [],
+   "source": "Project Gutenberg",
+   "licence": "Public domain",
+   "file": "books/pg51160-xxxii-ballades-in-blue-china-1885/book.html",
+   "cover": "books/pg51160-xxxii-ballades-in-blue-china-1885/cover.jpg",
+   "words": 12386
+  },
+  {
+   "id": "pg43936-the-wonderful-wizard-of-oz",
+   "title": "The Wonderful Wizard of Oz",
+   "author": "L. Frank Baum",
+   "shelf": "story",
+   "level": "growing",
+   "tags": [
+    "Animals",
+    "Bedtime",
+    "Family",
+    "Feelings"
+   ],
+   "source": "Project Gutenberg",
+   "licence": "Public domain",
+   "file": "books/pg43936-the-wonderful-wizard-of-oz/book.html",
+   "cover": "books/pg43936-the-wonderful-wizard-of-oz/cover.jpg",
+   "words": 39696
+  },
+  {
+   "id": "pg27805-the-wind-in-the-willows",
+   "title": "The Wind in the Willows",
+   "author": "Kenneth Grahame",
+   "shelf": "story",
+   "level": "growing",
+   "tags": [
+    "Animals",
+    "Friends",
+    "Nature",
+    "Funny"
+   ],
+   "source": "Project Gutenberg",
+   "licence": "Public domain",
+   "file": "books/pg27805-the-wind-in-the-willows/book.html",
+   "cover": "books/pg27805-the-wind-in-the-willows/cover.jpg",
+   "words": 58481
+  },
+  {
+   "id": "pg11339-aesop-s-fables",
+   "title": "Aesop's Fables",
+   "author": "Aesop",
+   "shelf": "story",
+   "level": "growing",
+   "tags": [],
+   "source": "Project Gutenberg",
+   "licence": "Public domain",
+   "file": "books/pg11339-aesop-s-fables/book.html",
+   "cover": "books/pg11339-aesop-s-fables/cover.jpg",
+   "words": 39628
+  },
+  {
+   "id": "pg17396-the-secret-garden",
+   "title": "The Secret Garden",
+   "author": "Frances Hodgson Burnett",
+   "shelf": "story",
+   "level": "growing",
+   "tags": [
+    "Nature"
+   ],
+   "source": "Project Gutenberg",
+   "licence": "Public domain",
+   "file": "books/pg17396-the-secret-garden/book.html",
+   "cover": "books/pg17396-the-secret-garden/cover.jpg",
+   "words": 83756
+  },
+  {
+   "id": "pg64365-anne-of-green-gables",
+   "title": "Anne of Green Gables",
+   "author": "L. M. Montgomery",
+   "shelf": "story",
+   "level": "growing",
+   "tags": [
+    "Adventure",
+    "Friends"
+   ],
+   "source": "Project Gutenberg",
+   "licence": "Public domain",
+   "file": "books/pg64365-anne-of-green-gables/book.html",
+   "cover": "books/pg64365-anne-of-green-gables/cover.jpg",
+   "words": 102837
+  },
+  {
+   "id": "nasa-earth",
+   "title": "Earth",
+   "author": "NASA",
+   "shelf": "study",
+   "level": null,
+   "tags": [],
+   "source": "NASA",
+   "licence": "NASA public domain",
+   "file": "books/nasa-earth/book.html",
+   "cover": "books/nasa-earth/cover.jpg",
+   "words": 11993
+  },
+  {
+   "id": "nasa-saturn-through-cassini",
+   "title": "The Saturn System Through the Eyes of Cassini",
+   "author": "NASA",
+   "shelf": "study",
+   "level": null,
+   "tags": [],
+   "source": "NASA",
+   "licence": "NASA public domain",
+   "file": "books/nasa-saturn-through-cassini/book.html",
+   "cover": "books/nasa-saturn-through-cassini/cover.jpg",
+   "words": 13171
+  },
+  {
+   "id": "pg34943-among-the-meadow-people",
+   "title": "Among the Meadow People",
+   "author": "Clara Dillingham Pierson",
+   "shelf": "study",
+   "level": null,
+   "tags": [
+    "Animals",
+    "Nature"
+   ],
+   "source": "Project Gutenberg",
+   "licence": "Public domain",
+   "file": "books/pg34943-among-the-meadow-people/book.html",
+   "cover": "books/pg34943-among-the-meadow-people/cover.jpg",
+   "words": 30835
+  },
+  {
+   "id": "pg34971-among-the-forest-people",
+   "title": "Among the Forest People",
+   "author": "Clara Dillingham Pierson",
+   "shelf": "study",
+   "level": null,
+   "tags": [
+    "Animals",
+    "Nature"
+   ],
+   "source": "Project Gutenberg",
+   "licence": "Public domain",
+   "file": "books/pg34971-among-the-forest-people/book.html",
+   "cover": "books/pg34971-among-the-forest-people/cover.jpg",
+   "words": 34261
+  },
+  {
+   "id": "pg19381-among-the-farmyard-people",
+   "title": "Among the Farmyard People",
+   "author": "Clara Dillingham Pierson",
+   "shelf": "study",
+   "level": null,
+   "tags": [
+    "Animals",
+    "Nature"
+   ],
+   "source": "Project Gutenberg",
+   "licence": "Public domain",
+   "file": "books/pg19381-among-the-farmyard-people/book.html",
+   "cover": "books/pg19381-among-the-farmyard-people/cover.jpg",
+   "words": 42332
+  },
+  {
+   "id": "pg47021-the-story-of-the-solar-system",
+   "title": "The Story of the Solar System",
+   "author": "George F. Chambers",
+   "shelf": "study",
+   "level": null,
+   "tags": [
+    "Nature"
+   ],
+   "source": "Project Gutenberg",
+   "licence": "Public domain",
+   "file": "books/pg47021-the-story-of-the-solar-system/book.html",
+   "cover": "books/pg47021-the-story-of-the-solar-system/cover.jpg",
+   "words": 46964
+  },
+  {
+   "id": "pg13290-martin-rattler",
+   "title": "Martin Rattler",
+   "author": "Robert Michael Ballantyne",
+   "shelf": "study",
+   "level": null,
+   "tags": [
+    "Adventure",
+    "Friends",
+    "Nature"
+   ],
+   "source": "Project Gutenberg",
+   "licence": "Public domain",
+   "file": "books/pg13290-martin-rattler/book.html",
+   "cover": "books/pg13290-martin-rattler/cover.jpg",
+   "words": 61101
+  }
+ ]
+}

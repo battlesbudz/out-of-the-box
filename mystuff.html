@@ -256,6 +256,15 @@
 
   // How an item gets back into its tool, where the tool supports it.
   function openConfig(item) {
+    if (item.kind === "storybook") {
+      return {
+        label: "📖 Read it in the Library reader",
+        go: function (it) {
+          location.href = "reader.html?mystuff=" +
+            encodeURIComponent(it.id);
+        }
+      };
+    }
     if (item.kind === "pixel-art") {
       return {
         label: "🎨 Keep colouring it",
