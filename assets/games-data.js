@@ -87,6 +87,13 @@
               "Tap the left or right side of the table (or the arrow keys) to flip.",
               "Bonk the round bumpers and light all three stars for big points.",
               "You get 3 balls. When the last one drains, your score joins the household table."] },
+    { id: "skyhook", world: "player-one", name: "Skyhook", icon: "🧗",
+      sub: "Climb the cliff — 100 metres earns a prize", url: "games/skyhook/index.html", scores: true,
+      about: "A little climber, a grappling hook, and a cliff that never ends. Fire the hook from ledge to ledge and climb as high as you can — and if you reach 100 metres, something special joins your My Board…",
+      howto: ["Tap the cliff (or the big red button) to fire the hook at the next ledge.",
+              "Cracked orange ledges are wobbly: they only catch when the rope swing is in the green.",
+              "Slipped? No falling here — just wait for the swing to settle and fire again.",
+              "Reach 100 m to earn the Skyhook Climber widget, and Finish climb puts your height on the household table."] },
 
     /* ---------------- Grab Bag ---------------- */
     { id: "dumplings", world: "grab-bag", name: "Dumplings", icon: "🥟",

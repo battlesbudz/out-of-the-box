@@ -76,6 +76,9 @@
 </footer>
 
 <script src="assets/skin.js" defer></script>
+<script src="assets/widgets.js"></script>
+<script src="assets/retro-computer.js"></script>
+<script src="assets/climber.js"></script>
 <script>
 (function () {
   "use strict";
@@ -126,6 +129,12 @@
   var DOODLE_KEY = "oob-doodle-v1";
   var NOTES_KEY = "oob-notes-v1";
   var STICKER_KEY = "oob-stickers-v1";
+
+  /* Stage 8: the earnable widgets. Ownership lives in the shared box
+     store (assets/widgets.js); an earnable joins this Board only
+     once it is owned. earnedSet is filled in by syncEarned() below. */
+  var EARNABLE = { "retro-computer": true, "skyhook": true, "magic-wand": true };
+  var earnedSet = {};
 
   function store(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function read(k, dflt) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : dflt; } catch (e) { return dflt; } }
@@ -374,6 +383,72 @@
       ta.addEventListener("input", function () { store(NOTES_KEY, ta.value); });
       w.appendChild(ta);
       return w;
+    },
+    /* ---------------- Stage 8: the earnable widgets ---------------- */
+    "retro-computer": function () {
+      var w = el("div", "widget");
+      w.style.gridColumn = "1 / -1";
+      w.appendChild(el("h3", null, "💾 Retro Computer"));
+      var slot = el("div", "rc-slot");
+      w.appendChild(slot);
+      w.appendChild(el("p", null, "Earned in the Portal's Computer Room — and the whole box runs inside it!"));
+      requestAnimationFrame(function () {
+        if (window.RetroComputer) { RetroComputer.mount(slot); }
+      });
+      return w;
+    },
+    "skyhook": function () {
+      var w = el("div", "widget");
+      w.appendChild(el("h3", null, "🧗 Skyhook Climber"));
+      var face = el("div", null, "🧗");
+      face.style.cssText = "font-size:44px;line-height:1.1;text-align:center;";
+      w.appendChild(face);
+      var sign = el("p", "sky-sign", "");
+      w.appendChild(sign);
+      var b = el("button", "mini sky-btn", "Let him climb!");
+      b.type = "button";
+      function sync() {
+        var out = !!(window.Climber && Climber.isOut());
+        sign.textContent = out
+          ? "He's off climbing the furniture! Tap him to call him back."
+          : "He lives here. Let him loose and he will climb all over this page!";
+        b.textContent = out ? "Call him back" : "Let him climb!";
+      }
+      b.addEventListener("click", function () {
+        if (!window.Climber) { return; }
+        if (Climber.isOut()) { Climber.recall(); } else { Climber.release(); }
+        sync();
+      });
+      // One page-level listener (rebuilt widgets would otherwise pile
+      // them up): when he comes home by being clicked out there, the
+      // live slot's sign and button catch up.
+      if (!window.__oobSkyListening) {
+        window.__oobSkyListening = true;
+        document.addEventListener("oob-climber", function () {
+          var out = !!(window.Climber && Climber.isOut());
+          document.querySelectorAll(".sky-sign").forEach(function (n) {
+            n.textContent = out
+              ? "He's off climbing the furniture! Tap him to call him back."
+              : "He lives here. Let him loose and he will climb all over this page!";
+          });
+          document.querySelectorAll(".sky-btn").forEach(function (n) {
+            n.textContent = out ? "Call him back" : "Let him climb!";
+          });
+        });
+      }
+      sync();
+      w.appendChild(b);
+      return w;
+    },
+    "magic-wand": function () {
+      var w = el("div", "widget");
+      w.appendChild(el("h3", null, "🪄 Magic Wand"));
+      w.appendChild(el("p", null, "Wave it and the home page goes gloriously wonky — cards tilted, shuffled and scattered. Wave it again to tidy everything back exactly as it was!"));
+      var b = el("button", "mini", wandIsWrecked() ? "🧹 Tidy up!" : "🪄 Make a mess!");
+      b.type = "button";
+      b.addEventListener("click", function () { window.OOBWandToggle(); });
+      w.appendChild(b);
+      return w;
     }
   };
   var LIBRARY = [
@@ -383,7 +458,10 @@
     { id: "doodle", name: "Doodle Pad" },
     { id: "calculator", name: "Calculator" },
     { id: "timer", name: "Timer" },
-    { id: "notes", name: "Notes" }
+    { id: "notes", name: "Notes" },
+    { id: "retro-computer", name: "Retro Computer" },
+    { id: "skyhook", name: "Skyhook Climber" },
+    { id: "magic-wand", name: "Magic Wand" }
   ];
   var DEFAULT_ORDER = ["clock", "fact", "stickers", "doodle", "calculator"];
 
@@ -392,7 +470,10 @@
     if (!s || !Array.isArray(s.order)) { return { order: DEFAULT_ORDER.slice() }; }
     // Saved order is the truth. Defaults only seed a first visit with no
     // saved state at all — removing a widget must stick, even a default.
-    var order = s.order.filter(function (id) { return BUILDERS[id]; });
+    // Earnable widgets (Stage 8) only count once they are owned.
+    var order = s.order.filter(function (id) {
+      return BUILDERS[id] && (!EARNABLE[id] || earnedSet[id]);
+    });
     return { order: order };
   }
   function saveBoard(order) { store(BOARD_KEY, { order: order }); }
@@ -434,8 +515,11 @@
       widgetsEl.appendChild(w);
     });
 
-    // Add-a-widget slot: offers every library widget not on the board.
-    var missing = LIBRARY.filter(function (l) { return state.order.indexOf(l.id) === -1; });
+    // Add-a-widget slot: offers every library widget not on the board
+    // (earnable ones only once they have been earned).
+    var missing = LIBRARY.filter(function (l) {
+      return state.order.indexOf(l.id) === -1 && (!EARNABLE[l.id] || earnedSet[l.id]);
+    });
     var slot = el("div", "widget add-slot");
     slot.appendChild(el("div", "plus", "+"));
     slot.appendChild(el("div", null, "Add a widget"));
@@ -460,6 +544,10 @@
       slot.appendChild(el("div", null, "All widgets are on the Board!"));
     }
     widgetsEl.appendChild(slot);
+    // If the Magic Wand has wrecked the page, a re-render must not
+    // quietly tidy the widgets it rebuilt — the mess stays until the
+    // wand itself is waved again.
+    if (wandIsWrecked()) { wandApply(); }
   }
 
   document.getElementById("board-edit").addEventListener("click", function () {
@@ -470,6 +558,106 @@
   });
 
   renderBoard();
+
+  /* ---------- Stage 8: earnable widgets + the Magic Wand ---------- */
+  var WAND_KEY = "oob-wand-wreck";
+  var WAND_SAVED = "oob-wand-saved";
+  function wandIsWrecked() {
+    try { return localStorage.getItem(WAND_KEY) === "1"; } catch (e) { return false; }
+  }
+  function wandTargets() {
+    var list = [];
+    document.querySelectorAll(".doors .door").forEach(function (d) { list.push(d); });
+    document.querySelectorAll("#widgets .widget").forEach(function (w) { list.push(w); });
+    return list;
+  }
+  function wandApply() {
+    // A fresh scatter of tilts and nudges over doors + Board widgets.
+    wandTargets().forEach(function (elm) {
+      var rot = Math.round(Math.random() * 14 - 7);
+      var dx = Math.round(Math.random() * 18 - 9);
+      var dy = Math.round(Math.random() * 12 - 6);
+      elm.style.transform = "rotate(" + rot + "deg) translate(" + dx + "px," + dy + "px)";
+    });
+  }
+  function wandShuffleDoors() {
+    var doorsEl = document.querySelector(".doors");
+    if (!doorsEl) { return; }
+    var kids = Array.prototype.slice.call(doorsEl.querySelectorAll(".door"));
+    for (var i = kids.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = kids[i]; kids[i] = kids[j]; kids[j] = t;
+    }
+    kids.forEach(function (k) { doorsEl.appendChild(k); });
+  }
+  function wandWreck() {
+    if (wandIsWrecked()) { return; }
+    // Remember the true door order so Tidy can put it back exactly.
+    var doors = [];
+    document.querySelectorAll(".doors .door").forEach(function (d) {
+      doors.push(d.getAttribute("href"));
+    });
+    try {
+      localStorage.setItem(WAND_SAVED, JSON.stringify({ doors: doors }));
+      localStorage.setItem(WAND_KEY, "1");
+    } catch (e) {}
+    wandShuffleDoors();
+    wandApply();
+  }
+  function wandTidy() {
+    if (!wandIsWrecked()) { return; }
+    var saved = null;
+    try { saved = JSON.parse(localStorage.getItem(WAND_SAVED) || "null"); } catch (e) {}
+    if (saved && saved.doors) {
+      var doorsEl = document.querySelector(".doors");
+      saved.doors.forEach(function (href) {
+        var d = doorsEl.querySelector('.door[href="' + href + '"]');
+        if (d) { doorsEl.appendChild(d); }
+      });
+    }
+    wandTargets().forEach(function (elm) { elm.style.transform = ""; });
+    try {
+      localStorage.removeItem(WAND_KEY);
+      localStorage.removeItem(WAND_SAVED);
+    } catch (e) {}
+  }
+  window.OOBWandToggle = function () {
+    if (wandIsWrecked()) { wandTidy(); } else { wandWreck(); }
+    renderBoard();
+  };
+
+  function syncEarned() {
+    if (!window.BoxWidgets) { return; }
+    BoxWidgets.getState().then(function (state) {
+      earnedSet = {};
+      state.owned.forEach(function (id) { earnedSet[id] = true; });
+      var order = boardState().order;
+      var changed = false;
+      BoxWidgets.ORDER.forEach(function (id) {
+        if (earnedSet[id] && order.indexOf(id) === -1) {
+          order.push(id);
+          changed = true;
+        }
+      });
+      if (changed) { saveBoard(order); }
+      renderBoard();
+      // A Magic Wand tap in the Backpack on another page sends you
+      // home with one job to do; a mess left standing stays standing.
+      var go = null;
+      try {
+        go = sessionStorage.getItem("oob-wand-go");
+        sessionStorage.removeItem("oob-wand-go");
+      } catch (e) {}
+      if (go === "1" && earnedSet["magic-wand"]) {
+        window.OOBWandToggle();
+      } else if (wandIsWrecked()) {
+        wandShuffleDoors();
+        wandApply();
+      }
+    });
+  }
+  window.OOBWidgetsRefresh = syncEarned;
+  syncEarned();
 })();
 </script>
 </body>

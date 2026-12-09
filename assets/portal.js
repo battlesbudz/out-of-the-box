@@ -72,7 +72,12 @@
       blurb: "Haeckel's jewel-like drawings of sea creatures, over 120 years old.",
       star: { x: 13, y: 81 },
       pet: { id: "pearly", name: "Pearly the Oyster", emoji: "🦪",
-             line: "Pearly was tucked inside the gallery, growing a pearl. Pearly is following you!" } }
+             line: "Pearly was tucked inside the gallery, growing a pearl. Pearly is following you!" } },
+    { id: "computer", name: "The Computer Room", emoji: "💻", file: "computer.html",
+      blurb: "Old computers, floppy disks — and one very mysterious file called gift.exe.",
+      star: { x: 50, y: 64 },
+      pet: { id: "pixel", name: "Pixel the Mouse", emoji: "🐭",
+             line: "Pixel was living inside the computer mouse, of course. Pixel is following you!" } }
   ];
 
   var VISITED_KEY = "portal:visited";

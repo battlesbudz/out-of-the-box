@@ -99,11 +99,71 @@
     return true;
   }
 
-  function bookCard(book) {
+  /* ---------------- Backpack checkouts (Stage 8) ----------------
+     Up to 5 books ride in the Backpack (shared store key
+     "backpack:books"); from there they open in the overlay reader
+     on any page in the box. */
+  var BP_KEY = "backpack:books";
+  var BP_MAX = 5;
+  var bpBooks = null;
+  function bpHas(kind, id) {
+    return (bpBooks || []).some(function (e) {
+      return e.kind === kind && e.id === id;
+    });
+  }
+  function checkoutButton(kind, id) {
     var b = document.createElement("button");
     b.type = "button";
+    b.className = "bp-checkout";
+    b.dataset.bookKey = kind + ":" + id;
+    b.textContent = "🎒 Check out";
+    b.addEventListener("click", function () { toggleCheckout(kind, id); });
+    return b;
+  }
+  function refreshCheckouts() {
+    document.querySelectorAll(".bp-checkout").forEach(function (b) {
+      var parts = b.dataset.bookKey.split(":");
+      var kind = parts[0];
+      var id = parts.slice(1).join(":");
+      if (bpHas(kind, id)) {
+        b.textContent = "✓ In your Backpack";
+        b.classList.add("in");
+      } else if (bpBooks && bpBooks.length >= BP_MAX) {
+        b.textContent = "🎒 Backpack is full";
+        b.classList.remove("in");
+      } else {
+        b.textContent = "🎒 Check out";
+        b.classList.remove("in");
+      }
+    });
+  }
+  function toggleCheckout(kind, id) {
+    if (!bpBooks) return;
+    if (bpHas(kind, id)) {
+      bpBooks = bpBooks.filter(function (e) {
+        return !(e.kind === kind && e.id === id);
+      });
+    } else if (bpBooks.length >= BP_MAX) {
+      countEl.textContent = "🎒 Your Backpack is full — 5 books is a full load! " +
+        "Open the Backpack and return one to make room.";
+      return;
+    } else {
+      bpBooks = bpBooks.concat([{ kind: kind, id: id }]);
+    }
+    MyStuff.stateSet(BP_KEY, bpBooks).then(refreshCheckouts);
+  }
+  MyStuff.stateGet(BP_KEY).then(function (v) {
+    bpBooks = Array.isArray(v) ? v : [];
+    refreshCheckouts();
+  }).catch(function () { bpBooks = []; });
+
+  function bookCard(book) {
+    var b = document.createElement("div");
     b.className = "book-card";
-    b.setAttribute("aria-label", "Read " + book.title);
+    var open = document.createElement("button");
+    open.type = "button";
+    open.className = "book-open";
+    open.setAttribute("aria-label", "Read " + book.title);
     var cover = document.createElement("span");
     cover.className = "cover";
     var img = document.createElement("img");
@@ -111,18 +171,20 @@
     img.alt = "";
     img.loading = "lazy";
     cover.appendChild(img);
-    b.appendChild(cover);
+    open.appendChild(cover);
     var t = document.createElement("span");
     t.className = "btitle";
     t.textContent = book.title;
-    b.appendChild(t);
+    open.appendChild(t);
     var a = document.createElement("span");
     a.className = "bauthor";
     a.textContent = book.author || "";
-    b.appendChild(a);
-    b.addEventListener("click", function () {
+    open.appendChild(a);
+    open.addEventListener("click", function () {
       location.href = "reader.html?book=" + encodeURIComponent(book.id);
     });
+    b.appendChild(open);
+    b.appendChild(checkoutButton("catalog", book.id));
     return b;
   }
 
@@ -167,6 +229,7 @@
         body.appendChild(noteEl("No books match that search yet. Try another word!"));
       }
       countEl.textContent = shown + (shown === 1 ? " book" : " books") + " found";
+      refreshCheckouts();
       return;
     }
 
@@ -208,6 +271,7 @@
       body.appendChild(noteEl("No books on this shelf match that chip yet. Try ⭐ All!"));
     }
     countEl.textContent = shown + (shown === 1 ? " book" : " books") + " on these shelves";
+    refreshCheckouts();
   }
 
   function renderMine() {
@@ -238,9 +302,12 @@
     var row = document.createElement("div");
     row.className = "shelf-books";
     myStories.forEach(function (item) {
-      var b = document.createElement("button");
-      b.type = "button";
+      var b = document.createElement("div");
       b.className = "book-card";
+      var open = document.createElement("button");
+      open.type = "button";
+      open.className = "book-open";
+      open.setAttribute("aria-label", "Read " + item.title);
       var cover = document.createElement("span");
       cover.className = "cover";
       if (item.thumb && item.thumb.blob) {
@@ -256,20 +323,23 @@
         cover.style.justifyContent = "center";
         cover.style.background = "#fff";
       }
-      b.appendChild(cover);
+      open.appendChild(cover);
       var t = document.createElement("span");
       t.className = "btitle";
       t.textContent = item.title;
-      b.appendChild(t);
+      open.appendChild(t);
       var a = document.createElement("span");
       a.className = "bauthor";
       a.textContent = "Made by you!";
-      b.appendChild(a);
-      b.addEventListener("click", function () {
+      open.appendChild(a);
+      open.addEventListener("click", function () {
         location.href = "reader.html?mystuff=" + encodeURIComponent(item.id);
       });
+      b.appendChild(open);
+      b.appendChild(checkoutButton("mystuff", item.id));
       row.appendChild(b);
     });
+    refreshCheckouts();
     s.appendChild(row);
     var plank = document.createElement("div");
     plank.className = "shelf-plank";

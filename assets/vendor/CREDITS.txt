@@ -1,0 +1,9 @@
+Vendored libraries — Out of the Box, assets/vendor/
+
+html2canvas.min.js — html2canvas 1.4.1
+  https://html2canvas.hertzen.com — Copyright (c) 2022 Niklas von
+  Hertzen. MIT License. Fetched from jsDelivr
+  (cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js)
+  on 2026-12-09 and vendored so the box never touches a network.
+  Used by Stage 8's Snip tool (in the Backpack): it renders the page
+  you are looking at into a picture you can keep in My Stuff.

@@ -89,6 +89,11 @@
 }
 .book-card {
   width: 106px;
+  text-align: center;
+}
+.book-card .book-open {
+  display: block;
+  width: 100%;
   background: none;
   border: none;
   font: inherit;
@@ -96,6 +101,23 @@
   cursor: pointer;
   text-align: center;
 }
+/* Stage 8: check a book out into the Backpack (up to 5 ride along) */
+.book-card .bp-checkout {
+  margin-top: 7px;
+  width: 100%;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 800;
+  line-height: 1.2;
+  padding: 6px 2px;
+  border: 3px solid #1e3f8f;
+  border-radius: 999px;
+  background: #ff8c1a;
+  color: #fff;
+  cursor: pointer;
+}
+.book-card .bp-checkout.in { background: #58b368; }
+.book-card .bp-checkout:active { transform: scale(.95); }
 .book-card .cover {
   display: block;
   width: 106px;

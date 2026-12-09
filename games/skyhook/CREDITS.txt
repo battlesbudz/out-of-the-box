@@ -1,0 +1,11 @@
+Skyhook — Out of the Box (Stage 8)
+
+An original game built for the box: no code, art or assets were
+taken from any other game. Fire a grappling hook from ledge to
+ledge up an endless cliff; cracked orange ledges are wobbly and
+only catch when the rope swing is in the green. Reaching 100 m
+earns the Skyhook Climber widget (assets/climber.js) and posts
+the height to the household high-score table like the box's other
+score games. The climber, cliff and confetti are drawn in code on
+a canvas; the only libraries on the page are the box's own
+My Stuff store and widget modules.

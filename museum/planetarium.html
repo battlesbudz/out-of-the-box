@@ -7,6 +7,25 @@
 <link rel="stylesheet" href="../assets/shell.css">
 <link rel="stylesheet" href="../assets/skin.css">
 <link rel="stylesheet" href="museum.css">
+<style>
+  /* Stage 8: something earnable hides among the stars. */
+  .wand-spot { text-align: center; margin: 20px 0 6px; }
+  .wand-spot p { font-size: 14px; color: rgba(43,33,24,.55); margin-top: 6px; }
+  #wand-btn {
+    width: 64px; height: 64px;
+    border-radius: 50%;
+    border: 4px solid #1e3f8f;
+    background: #fff8dc;
+    font-size: 36px;
+    cursor: pointer;
+    padding: 0;
+    animation: wandtwinkle 2.2s ease-in-out infinite;
+  }
+  @keyframes wandtwinkle {
+    0%, 100% { transform: rotate(-6deg) scale(1); }
+    50% { transform: rotate(6deg) scale(1.08); }
+  }
+</style>
 </head>
 <body>
 <main class="muz-wrap">
@@ -41,6 +60,11 @@
     <h2>How to use this sky</h2>
     <p>Hold your screen over your head with the top pointing north. The stars in the middle are straight up; the circle's edge is the horizon all around you. The star pictures — the constellations — are the same ones people have told stories about for thousands of years.</p>
     <p class="credit">Star positions from the Yale Bright Star Catalogue via the HYG database, shared in the open d3-celestial data set (BSD licence, by Olaf Frohn). Constellation lines and names from the same set. Everything is computed on this device from the date and time — no internet needed. Our own little planetarium, built for the box in the spirit of the open-source Stellarium project.</p>
+  </div>
+
+  <div class="wand-spot">
+    <button id="wand-btn" type="button" aria-label="Something sparkly behind the telescope">🪄</button>
+    <p>Something sparkly is tucked behind the telescope…</p>
   </div>
 </main>
 
@@ -218,5 +242,15 @@
 })();
 </script>
 <script src="../assets/skin.js" defer></script>
+<script src="../assets/widgets.js"></script>
+<script>
+  // Stage 8: the sparkly thing behind the telescope is the Magic
+  // Wand, earned by exploring — exactly as the earnable widgets are
+  // meant to be found. BoxWidgets keeps the ownership in the shared
+  // box store and throws the celebration.
+  document.getElementById("wand-btn").addEventListener("click", function () {
+    BoxWidgets.unlock("magic-wand");
+  });
+</script>
 </body>
 </html>

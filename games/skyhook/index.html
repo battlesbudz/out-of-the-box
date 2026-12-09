@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Skyhook — Out of the Box</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Baloo 2", ui-rounded, system-ui, sans-serif;
+    background: #fdf1d7;
+    color: #2b2118;
+    text-align: center;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  #wrap { max-width: 440px; margin: 0 auto; padding: 6px 8px 16px; }
+  h1 { font-size: 26px; margin: 2px 0 0; color: #5b4632; }
+  #hud {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 2px 6px 4px;
+  }
+  #alt-box { font-size: 17px; font-weight: 700; color: #5b4632; }
+  #alt { font-size: 32px; font-weight: 800; color: #1e3f8f; }
+  #best { font-size: 15px; font-weight: 700; color: #5b4632; }
+  #msg { min-height: 26px; font-size: 18px; font-weight: 700; color: #b3541e; padding: 0 4px; }
+  #cv {
+    display: block;
+    width: min(100%, calc(58vh * 0.714));
+    height: auto;
+    margin: 0 auto;
+    border: 4px solid #1e3f8f;
+    border-radius: 18px;
+    background: #8a6a4a;
+    touch-action: none;
+  }
+  #meter-wrap { max-width: 320px; margin: 8px auto 0; }
+  #meter-label { font-size: 14px; font-weight: 700; color: #5b4632; }
+  #meter {
+    position: relative;
+    height: 18px;
+    border: 3px solid #1e3f8f;
+    border-radius: 999px;
+    background: #fff;
+    overflow: hidden;
+  }
+  #meter .zone {
+    position: absolute;
+    top: 0; bottom: 0;
+    left: 32.5%; width: 35%;
+    background: #58b368;
+  }
+  #meter .dot {
+    position: absolute;
+    top: 1px;
+    width: 12px; height: 12px;
+    border-radius: 50%;
+    background: #ef5350;
+    border: 2px solid #1e3f8f;
+    margin-left: -7px;
+  }
+  .row { display: flex; gap: 10px; justify-content: center; margin-top: 10px; flex-wrap: wrap; }
+  .big-btn {
+    font: inherit;
+    font-size: 22px;
+    font-weight: 800;
+    color: #fff;
+    background: #ef5350;
+    border: 4px solid #1e3f8f;
+    border-radius: 999px;
+    padding: 12px 26px;
+    cursor: pointer;
+  }
+  .big-btn:active { transform: scale(.96); }
+  .small-btn {
+    font: inherit;
+    font-size: 16px;
+    font-weight: 800;
+    color: #1e3f8f;
+    background: #fff;
+    border: 3px solid #1e3f8f;
+    border-radius: 999px;
+    padding: 10px 18px;
+    cursor: pointer;
+  }
+  .small-btn:active { transform: scale(.96); }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <h1>🧗 Skyhook</h1>
+  <div id="hud">
+    <div id="alt-box">Altitude <span id="alt">0</span> m</div>
+    <div id="best">Best: 0 m · Goal: 100 m</div>
+  </div>
+  <div id="msg">Tap the cliff (or the big button) to fire your hook at the next ledge!</div>
+  <canvas id="cv" width="400" height="560"></canvas>
+  <div id="meter-wrap">
+    <div id="meter-label">⛓️ Rope swing — wobbly ledges (the cracked orange ones) only catch in the green!</div>
+    <div id="meter"><div class="zone"></div><div class="dot" id="meter-dot"></div></div>
+  </div>
+  <div class="row">
+    <button class="big-btn" id="fire" type="button">🪝 Fire the hook!</button>
+  </div>
+  <div class="row">
+    <button class="small-btn" id="finish" type="button">Finish climb</button>
+    <button class="small-btn" id="again" type="button">↩ Start over</button>
+  </div>
+</div>
+
+<script src="../../assets/mystuff.js"></script>
+<script src="../../assets/widgets.js"></script>
+<script>
+(function () {
+  "use strict";
+  var W = 400, H = 560;
+  var PPM = 13;              // pixels per metre
+  var STEP_M = 4;            // each ledge is 4 m above the last
+  var GOAL = 100;
+  var cv = document.getElementById("cv");
+  var ctx = cv.getContext("2d");
+  var altEl = document.getElementById("alt");
+  var bestEl = document.getElementById("best");
+  var msgEl = document.getElementById("msg");
+  var dotEl = document.getElementById("meter-dot");
+
+  var best = 0;
+  try { best = Number(localStorage.getItem("oob-skyhook-best") || 0) || 0; } catch (e) {}
+
+  /* --- the cliff: ledges generated upward forever ------------------ */
+  function hash(n) {
+    var x = Math.sin(n * 127.1) * 43758.5453;
+    return x - Math.floor(x);
+  }
+  var ledges = [];
+  function ledge(i) {
+    while (ledges.length <= i) {
+      var n = ledges.length;
+      var w = Math.max(64, 128 - n * 1.6) + hash(n * 3 + 1) * 26;
+      var x = 24 + hash(n * 7 + 2) * (W - w - 48);
+      ledges.push({
+        i: n,
+        x: x,
+        w: w,
+        m: n * STEP_M,
+        wobbly: n > 0 && n % 4 === 3
+      });
+    }
+    return ledges[i];
+  }
+  ledge(30);
+
+  /* --- climber state ------------------------------------------------- */
+  var cur = 0;               // current ledge index
+  var camM = 0;              // camera: metres at the bottom of the screen
+  var state = "idle";        // idle | firing | hoist | slip
+  var anim = 0;              // animation progress 0..1
+  var fromPos = null, toPos = null;
+  var goalDone = false;
+  var particles = [];
+  var startedAt = performance.now();
+
+  function climberPos() {
+    var L = ledge(cur);
+    return { x: L.x + L.w / 2, m: L.m };
+  }
+  function screenY(m) { return H - (m - camM) * PPM; }
+  function meterValue(t) { return Math.sin(t / 520); }
+
+  function say(t) { msgEl.textContent = t; }
+  function altitude() { return ledge(cur).m; }
+  function showAlt() {
+    altEl.textContent = altitude();
+    bestEl.textContent = "Best: " + best + " m · Goal: " + GOAL + " m";
+  }
+  function postScore() {
+    var a = altitude();
+    if (a <= 0) { return; }
+    try {
+      window.parent.postMessage({ type: "ootb-score", game: "skyhook", score: a }, "*");
+    } catch (e) {}
+  }
+  function noteBest() {
+    var a = altitude();
+    if (a > best) {
+      best = a;
+      try { localStorage.setItem("oob-skyhook-best", String(best)); } catch (e) {}
+    }
+    showAlt();
+  }
+
+  function fire() {
+    if (state !== "idle") { return; }
+    var target = ledge(cur + 1);
+    var mv = meterValue(performance.now() - startedAt);
+    var c = climberPos();
+    fromPos = { x: c.x, m: c.m };
+    toPos = { x: target.x + target.w / 2, m: target.m };
+    anim = 0;
+    if (target.wobbly && Math.abs(mv) > 0.35) {
+      state = "slip";
+      say("The hook slipped off the wobbly ledge! Wait for the swing to settle in the green, then fire again.");
+    } else {
+      state = "firing";
+      say(target.wobbly ? "Caught the wobbly ledge — nice timing!" : "Hook away…");
+    }
+  }
+
+  function burst(x, m) {
+    for (var i = 0; i < 42; i++) {
+      particles.push({
+        x: x, y: screenY(m) - 30,
+        vx: (Math.random() - 0.5) * 3.4,
+        vy: -Math.random() * 3.4 - 1,
+        life: 1,
+        col: ["#ef5350", "#f59e1b", "#58b368", "#3f8fd2", "#ffd76a"][i % 5]
+      });
+    }
+  }
+
+  function landed() {
+    noteBest();
+    var a = altitude();
+    if (a >= GOAL && !goalDone) {
+      goalDone = true;
+      burst(climberPos().x, a);
+      say("🎉 100 METRES! You reached the goal — the Skyhook Climber widget is yours! It is waiting on your My Board.");
+      postScore();
+      if (window.BoxWidgets) { BoxWidgets.unlock("skyhook"); }
+    } else if (a >= GOAL) {
+      say("Still climbing past the goal — " + a + " m! Tap Finish climb to put your height on the table.");
+    } else {
+      say(a + " metres! " + (GOAL - a) + " to go — fire the hook again!");
+    }
+  }
+
+  /* --- drawing -------------------------------------------------------- */
+  function drawClimber(x, m, hoistT) {
+    var y = screenY(m);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.lineCap = "round";
+    // legs
+    ctx.strokeStyle = "#37474f";
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(0, -14); ctx.lineTo(-6, 0);
+    ctx.moveTo(0, -14); ctx.lineTo(6, 0);
+    ctx.stroke();
+    // body
+    ctx.strokeStyle = "#ef5350";
+    ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.moveTo(0, -30); ctx.lineTo(0, -14); ctx.stroke();
+    // arms: one up to the rope when hoisting, both down when standing
+    ctx.strokeStyle = "#f2b183";
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    if (hoistT != null) {
+      ctx.moveTo(0, -27); ctx.lineTo(4, -42);
+      ctx.moveTo(0, -27); ctx.lineTo(-5, -18);
+    } else {
+      ctx.moveTo(0, -27); ctx.lineTo(-7, -17);
+      ctx.moveTo(0, -27); ctx.lineTo(7, -17);
+    }
+    ctx.stroke();
+    // head + helmet
+    ctx.fillStyle = "#f2b183";
+    ctx.beginPath(); ctx.arc(0, -38, 7, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#f59e1b";
+    ctx.beginPath(); ctx.arc(0, -39, 7.6, Math.PI, Math.PI * 2); ctx.fill();
+    ctx.fillRect(-8, -40, 16, 3);
+    ctx.restore();
+  }
+
+  function draw() {
+    // rock wall: strata bands + speckles, deterministic by world row
+    var grad = ctx.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, "#96755a");
+    grad.addColorStop(1, "#7d5f45");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+    var rowH = STEP_M * PPM;
+    var firstRow = Math.floor(camM / STEP_M);
+    for (var r = firstRow; r < firstRow + H / rowH + 2; r++) {
+      var yTop = screenY((r + 1) * STEP_M);
+      ctx.fillStyle = r % 2 ? "rgba(0,0,0,0.05)" : "rgba(255,255,255,0.045)";
+      ctx.fillRect(0, yTop, W, rowH);
+      for (var s = 0; s < 9; s++) {
+        var sx = hash(r * 31 + s * 7) * W;
+        var sy = yTop + hash(r * 17 + s * 3) * rowH;
+        ctx.fillStyle = "rgba(60,40,20,0.25)";
+        ctx.fillRect(sx, sy, 3, 3);
+      }
+      // painted altitude markers every 20 m
+      if (r > 0 && (r * STEP_M) % 20 === 0) {
+        ctx.fillStyle = "rgba(255,248,220,0.85)";
+        ctx.font = "800 15px 'Baloo 2', system-ui, sans-serif";
+        ctx.fillText((r * STEP_M) + " m", 10, yTop + 20);
+      }
+    }
+    // goal flag at 100 m
+    var gy = screenY(GOAL);
+    if (gy > -30 && gy < H + 30) {
+      ctx.strokeStyle = "#1e3f8f";
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(W - 34, gy); ctx.lineTo(W - 34, gy - 34); ctx.stroke();
+      ctx.fillStyle = "#58b368";
+      ctx.beginPath();
+      ctx.moveTo(W - 34, gy - 34); ctx.lineTo(W - 8, gy - 27); ctx.lineTo(W - 34, gy - 20);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#fff8dc";
+      ctx.font = "800 14px 'Baloo 2', system-ui, sans-serif";
+      ctx.fillText("GOAL", W - 62, gy - 38);
+    }
+    // ledges
+    var top = camM + H / PPM;
+    for (var i = 0; i * STEP_M < top + STEP_M; i++) {
+      var L = ledge(i);
+      var ly = screenY(L.m);
+      if (ly < -20 || ly > H + 20) { continue; }
+      ctx.fillStyle = L.wobbly ? "#d98a3d" : "#c9a877";
+      ctx.beginPath();
+      ctx.moveTo(L.x, ly);
+      ctx.lineTo(L.x + L.w, ly);
+      ctx.lineTo(L.x + L.w - 7, ly + 13);
+      ctx.lineTo(L.x + 7, ly + 13);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#58b368";
+      ctx.fillRect(L.x, ly - 4, L.w, 5);
+      if (L.wobbly) {
+        ctx.strokeStyle = "rgba(90,50,10,0.7)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(L.x + L.w * 0.3, ly + 1); ctx.lineTo(L.x + L.w * 0.42, ly + 11);
+        ctx.moveTo(L.x + L.w * 0.62, ly + 1); ctx.lineTo(L.x + L.w * 0.55, ly + 12);
+        ctx.stroke();
+      }
+    }
+    // rope + climber
+    var c = climberPos();
+    if (state === "idle") {
+      drawClimber(c.x, c.m, null);
+    } else {
+      var t = anim;
+      var hx = fromPos.x + (toPos.x - fromPos.x) * Math.min(1, t * 1.6);
+      var hm = fromPos.m + (toPos.m - fromPos.m) * Math.min(1, t * 1.6);
+      if (state === "firing" || state === "slip") {
+        ctx.strokeStyle = "#263238";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(fromPos.x, screenY(fromPos.m) - 40);
+        ctx.lineTo(hx, screenY(hm) - 2);
+        ctx.stroke();
+        ctx.fillStyle = "#90a4ae";
+        ctx.beginPath(); ctx.arc(hx, screenY(hm) - 2, 4.5, 0, Math.PI * 2); ctx.fill();
+        drawClimber(fromPos.x, fromPos.m, 0);
+      } else if (state === "hoist") {
+        var ht = Math.max(0, (t - 0.35) / 0.65);
+        var cx = fromPos.x + (toPos.x - fromPos.x) * ht;
+        var cm = fromPos.m + (toPos.m - fromPos.m) * ht;
+        ctx.strokeStyle = "#263238";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(toPos.x, screenY(toPos.m) - 2);
+        ctx.lineTo(cx, screenY(cm) - 42);
+        ctx.stroke();
+        drawClimber(cx, cm, ht);
+      }
+    }
+    // confetti
+    particles = particles.filter(function (p) { return p.life > 0; });
+    particles.forEach(function (p) {
+      p.x += p.vx; p.y += p.vy; p.vy += 0.09; p.life -= 0.014;
+      ctx.fillStyle = p.col;
+      ctx.globalAlpha = Math.max(0, p.life);
+      ctx.fillRect(p.x, p.y, 6, 4);
+      ctx.globalAlpha = 1;
+    });
+  }
+
+  var lastTs = 0;
+  function frame(ts) {
+    var now = performance.now();
+    dotEl.style.left = ((meterValue(now - startedAt) * 0.5 + 0.5) * 100) + "%";
+    if (state === "firing" || state === "slip") {
+      anim += 1 / 22;
+      if (anim >= 1) {
+        if (state === "firing") { state = "hoist"; anim = 0; }
+        else { state = "idle"; }
+      }
+    } else if (state === "hoist") {
+      anim += 1 / 34;
+      if (anim >= 1) {
+        cur += 1;
+        state = "idle";
+        landed();
+      }
+    }
+    // camera eases toward the climber
+    var targetCam = Math.max(0, altitude() - 8);
+    camM += (targetCam - camM) * 0.08;
+    draw();
+    requestAnimationFrame(frame);
+  }
+
+  cv.addEventListener("pointerdown", function (e) {
+    e.preventDefault();
+    fire();
+  });
+  document.getElementById("fire").addEventListener("click", fire);
+  document.addEventListener("keydown", function (e) {
+    if (e.code === "Space" || e.code === "ArrowUp") {
+      e.preventDefault();
+      fire();
+    }
+  });
+  document.getElementById("finish").addEventListener("click", function () {
+    if (altitude() <= 0) {
+      say("Climb a little first — fire the hook to get going!");
+      return;
+    }
+    postScore();
+    say("Climb finished at " + altitude() + " m! Your height is on the household table (tap Save on the game page). Start over whenever you like.");
+  });
+  document.getElementById("again").addEventListener("click", function () {
+    cur = 0;
+    goalDone = false;
+    state = "idle";
+    say("Back at the bottom. Fresh cliff, fresh climb — fire the hook!");
+    showAlt();
+  });
+
+  showAlt();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

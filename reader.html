@@ -7,6 +7,20 @@
 <link rel="stylesheet" href="assets/shell.css">
 <link rel="stylesheet" href="assets/skin.css">
 <link rel="stylesheet" href="assets/library.css">
+<script>
+  // Stage 8: ?embed=1 — the reader is riding inside the Backpack's
+  // overlay on another page, so the box's own top bar and the
+  // back-to-Library link hide (the overlay brings its own buttons).
+  if (new URLSearchParams(location.search).get("embed") === "1") {
+    document.documentElement.classList.add("rd-embed");
+  }
+</script>
+<style>
+  html.rd-embed body { padding-top: 4px !important; padding-bottom: 6px !important; }
+  html.rd-embed .topbar,
+  html.rd-embed #pet-perch,
+  html.rd-embed .rd-back { display: none !important; }
+</style>
 </head>
 <body>
 

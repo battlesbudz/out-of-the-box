@@ -1,6 +1,14 @@
 Out of the Box — The Portal (Stage 7) — Credits
 ============================================================
 
+STAGE 8 ADDITION — The Computer Room (portal/computer.html)
+All text and the desk scene are original to Out of the Box; no
+assets were fetched for this site. Its gift.exe unlocks the Retro
+Computer earnable widget (assets/retro-computer.js, original).
+Its hidden pet is Pixel the Mouse. The Snip tool elsewhere in the
+box uses html2canvas 1.4.1 (MIT) — see assets/vendor/CREDITS.txt.
+
+
 BIRD CALLS — What's That Bird? (portal/audio/)
 Real field recordings from Wikimedia Commons. Bird by bird:
 

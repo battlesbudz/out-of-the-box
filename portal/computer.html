@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Computer Room — The Portal — Out of the Box</title>
+<link rel="stylesheet" href="../assets/shell.css">
+<link rel="stylesheet" href="../assets/skin.css">
+<link rel="stylesheet" href="../assets/portal.css">
+<style>
+  .desk {
+    background: #00807f;
+    border: 4px solid var(--ink);
+    border-radius: 22px;
+    padding: 16px 14px;
+    margin-top: 14px;
+  }
+  .desk h2 { color: #fff; margin: 0 0 4px; text-shadow: 0 2px 0 rgba(0,0,0,.2); }
+  .desk .desk-sub { color: #eafffd; font-size: 16.5px; margin: 0 0 12px; }
+  .desk-files { display: flex; gap: 10px; flex-wrap: wrap; }
+  .desk-file {
+    flex: 1 1 120px;
+    font: inherit;
+    font-weight: 800;
+    font-size: 16.5px;
+    color: #10243e;
+    background: #c3c7cb;
+    border: 3px solid #1e3f8f;
+    border-radius: 14px;
+    padding: 12px 8px;
+    cursor: pointer;
+  }
+  .desk-file .df-emoji { display: block; font-size: 38px; line-height: 1.15; }
+  .desk-file:active { transform: scale(.96); }
+  .desk-file.gift { background: #ffd76a; }
+  .file-window {
+    display: none;
+    background: #fff;
+    border: 3px solid #1e3f8f;
+    border-radius: 14px;
+    margin-top: 12px;
+    padding: 12px 14px;
+    font-size: 17px;
+    line-height: 1.5;
+    color: #2b2118;
+  }
+  .file-window.open { display: block; }
+  .file-window .fw-title { font-weight: 800; color: #1e3f8f; margin-bottom: 4px; }
+</style>
+</head>
+<body data-site="computer">
+
+<main class="pt-wrap">
+  <a class="back-link" href="../portal.html">← Back to the Portal</a>
+  <div class="pt-hero" style="background:#00695c">
+    <span class="pt-emoji">💻</span>
+    <h1>The Computer Room</h1>
+    <p class="lede">Computers used to fill whole rooms, clatter like
+    typewriters, and remember less than a single photograph does today.
+    Come and meet them — and poke around on one old desktop…</p>
+  </div>
+
+  <h2>Computers through the ages</h2>
+  <div class="pt-cards" id="ages"></div>
+
+  <div class="desk">
+    <h2>🖥️ The old desk</h2>
+    <p class="desk-sub">This computer has been switched off since 1998, but its
+    files are still here. Tap one to open it. One of these files is not like
+    the others — one of them is a present.</p>
+    <div class="desk-files">
+      <button class="desk-file" type="button" data-file="diary">
+        <span class="df-emoji">📄</span>my-diary.txt
+      </button>
+      <button class="desk-file" type="button" data-file="homework">
+        <span class="df-emoji">📄</span>homework.doc
+      </button>
+      <button class="desk-file" type="button" data-file="game">
+        <span class="df-emoji">🕹️</span>snake.bat
+      </button>
+      <button class="desk-file gift" type="button" data-file="gift">
+        <span class="df-emoji">🎁</span>gift.exe
+      </button>
+    </div>
+    <div class="file-window" id="file-window" aria-live="polite">
+      <div class="fw-title" id="fw-title"></div>
+      <div id="fw-body"></div>
+    </div>
+  </div>
+
+  <h2 class="doors-title">Keep exploring</h2>
+  <div class="doors">
+    <a class="door-link" href="how-it-works.html">
+      <span class="d-emoji">🔧</span>
+      <span><span class="d-name">How It Works</span>
+      <span class="d-sub">Everyday machines cut open — see what is inside things.</span></span>
+    </a>
+    <a class="door-link" href="big-ideas.html">
+      <span class="d-emoji">💡</span>
+      <span><span class="d-name">The Big Ideas</span>
+      <span class="d-sub">57 inventions — the computer stands on a lot of shoulders.</span></span>
+    </a>
+    <a class="door-link" href="../museum/globe.html?lat=37.41&lon=-122.03&place=Silicon%20Valley%2C%20California">
+      <span class="d-emoji">🌍</span>
+      <span><span class="d-name">See where computers grew up</span>
+      <span class="d-sub">Silicon Valley, California — spin the globe to the valley of gadgets.</span></span>
+    </a>
+  </div>
+
+  <div class="pet-spot">
+    <button class="portal-pet" data-pet="pixel" type="button" aria-label="Something inside the computer mouse"></button>
+    <p class="pet-hint">Something is squeaking inside the computer mouse…</p>
+  </div>
+</main>
+
+<script src="../assets/skin.js" defer></script>
+<script src="../assets/mystuff.js"></script>
+<script src="../assets/portal.js"></script>
+<script src="../assets/widgets.js"></script>
+<script>
+(function () {
+  "use strict";
+  var AGES = [
+    { emoji: "🧮", name: "The Abacus", when: "Thousands of years ago",
+      text: "Beads on rods — the first computer was a toy-like frame of beads, and people computed with it for centuries. No batteries. Ever." },
+    { emoji: "⚙️", name: "The Difference Engine", when: "1822 · Charles Babbage",
+      text: "A giant brass machine of gears that could calculate tables of numbers all by itself. Babbage designed it; the world needed another hundred years to catch up." },
+    { emoji: "💡", name: "ENIAC", when: "1945 · Philadelphia, USA",
+      text: "The first great electronic computer filled a whole room, weighed 30 tonnes, and glowed with 18,000 glass tubes. Programming it meant plugging in cables by hand." },
+    { emoji: "🍎", name: "Home computers arrive", when: "1977 · Apple II, Commodore PET, TRS-80",
+      text: "Computers shrank onto desks and into homes. They showed chunky coloured squares, beeped cheerfully, and loaded games from cassette tapes — slowly, with screeching." },
+    { emoji: "👾", name: "Commodore 64", when: "1982 · the best-seller",
+      text: "The best-selling computer of the whole century: 64 kilobytes of memory (less than one photo today!) and a generation's first games, songs and programs." },
+    { emoji: "🖱️", name: "The Macintosh", when: "1984 · Apple",
+      text: "A friendly little box with a mouse and pictures on the screen instead of typed commands — the grandparent of every tap and swipe you know." },
+    { emoji: "🎮", name: "Game Boy", when: "1989 · Nintendo",
+      text: "A computer that fit in a pocket and ran for weeks on four batteries. Its greenish screen carried a whole generation's adventures." },
+    { emoji: "🌐", name: "The first website", when: "1991 · CERN, Switzerland",
+      text: "One page, explaining what a website was. There are billions now — and this box carries its own little web of Portal places, no internet needed." },
+    { emoji: "💾", name: "The floppy disk", when: "1971–2000s · the save icon",
+      text: "The bendy square that stored your work — 1.44 megabytes on the late ones. The save button in almost every app is still shaped like it. Ask a grown-up; they will sigh happily." }
+  ];
+  var grid = document.getElementById("ages");
+  AGES.forEach(function (a) {
+    var d = document.createElement("div");
+    d.className = "pt-card";
+    d.innerHTML = '<span class="pc-emoji">' + a.emoji + "</span>" +
+      '<div class="pc-body"><div class="pc-name">' + a.name + "</div>" +
+      '<div class="pc-sub">' + a.when + "</div>" +
+      '<p class="pc-text">' + a.text + "</p></div>";
+    grid.appendChild(d);
+  });
+  window.__oobAges = AGES.length;
+
+  var FILES = {
+    diary: { title: "📄 my-diary.txt",
+      body: "Dear diary. Today the human fed me electricity for breakfast and I showed them a poem on the screen. They called it a \"screensaver\". It was a picture of pipes. I have seen the pipes 40,000 times. I love the pipes." },
+    homework: { title: "📄 homework.doc",
+      body: "2 + 2 = 4. 3 + 3 = 6. 12 × 12 = 144. 1,000,000 + 1 = 1,000,001. (Computers are VERY good at this bit. Checking your homework is what they were born for.)" },
+    game: { title: "🕹️ snake.bat",
+      body: "This file started a game about a snake that eats apples and grows longer and longer. The snake is not here any more — it slithered off to the Play door, where the box keeps its games now. The desk keeps its memory fondly." }
+  };
+  var fw = document.getElementById("file-window");
+  var fwTitle = document.getElementById("fw-title");
+  var fwBody = document.getElementById("fw-body");
+  document.querySelectorAll(".desk-file").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var which = btn.getAttribute("data-file");
+      if (which === "gift") {
+        // The present! Unwrapping it earns the Retro Computer widget.
+        BoxWidgets.unlock("retro-computer");
+        return;
+      }
+      var f = FILES[which];
+      if (!f) { return; }
+      fwTitle.textContent = f.title;
+      fwBody.textContent = f.body;
+      fw.classList.add("open");
+    });
+  });
+})();
+</script>
+</body>
+</html>
