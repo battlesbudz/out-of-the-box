@@ -160,8 +160,8 @@
     max-width: 100%;
     box-sizing: border-box;
   }
-  /* stages 2-3: the sparkly purple unwrapping room */
-  #panelBasket, #panelUnwrap {
+  /* stage 2: the sparkly purple unwrapping room */
+  #panelBasket {
     background: radial-gradient(circle at 50% 30%, #cdb4ff 0%, #a678e8 52%, #7d4fc4 100%);
   }
   .bgStar {
@@ -227,64 +227,6 @@
       rgba(255,255,255,.20) 0 16px, rgba(255,255,255,0) 16px 44px);
     border-radius: 6px;
   }
-  /* stage 3: the big wrapped package, torn in two */
-  #unwrapWrap {
-    flex: 1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 100%;
-  }
-  #bigPkg {
-    position: relative;
-    width: min(72vw, 300px);
-    aspect-ratio: 1 / 1;
-    touch-action: none;
-    cursor: pointer;
-    -webkit-tap-highlight-color: transparent;
-  }
-  #bigPkg .half {
-    position: absolute;
-    top: 0; bottom: 0;
-    width: 50%;
-    overflow: hidden;
-    transition: transform .55s ease-in, opacity .55s ease-in;
-  }
-  #bigPkg .half img {
-    position: absolute;
-    top: 0;
-    width: 200%;
-    height: 100%;
-    max-width: none;
-    pointer-events: none;
-    -webkit-user-drag: none;
-    user-select: none;
-  }
-  #bigPkg .half.left { left: 0; }
-  #bigPkg .half.right { right: 0; }
-  #bigPkg .half.right img { right: 0; }
-  #bigPkg.torn .half.left { transform: translate(-78%, 12%) rotate(-16deg); opacity: 0; }
-  #bigPkg.torn .half.right { transform: translate(78%, 12%) rotate(16deg); opacity: 0; }
-  #unwrapHint {
-    position: absolute;
-    left: 50%;
-    bottom: -54px;
-    transform: translateX(-50%);
-    white-space: nowrap;
-    font-size: 21px;
-    font-weight: 800;
-    color: #fff;
-    background: rgba(90, 50, 140, .55);
-    padding: 6px 18px;
-    border-radius: 999px;
-    pointer-events: none;
-  }
-  #bigPkg .whole {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-  }
   .sparkle {
     position: absolute;
     color: #fff6a8;
@@ -305,11 +247,11 @@
 <div id="stage">
   <div id="words">
     <h1>🥟 Dumplings</h1>
-    <p id="hint">Tap the steamer to open it!</p>
+    <p id="hint">Slide across the band to slice it open!</p>
   </div>
   <div id="flow">
     <div class="panel on" id="panelPackages">
-      <div class="flowTitle">Choose a Package!</div>
+      <div class="flowTitle">Choose a Steamer!</div>
       <div id="pkgGrid"></div>
     </div>
     <div class="panel" id="panelBasket">
@@ -317,12 +259,6 @@
       <div id="basketWrap">
         <div id="basketRow"></div>
         <div id="basketBox"></div>
-      </div>
-    </div>
-    <div class="panel" id="panelUnwrap">
-      <div class="flowTitle">Swipe to open!</div>
-      <div id="unwrapWrap">
-        <div id="bigPkg"></div>
       </div>
     </div>
   </div>
@@ -333,9 +269,11 @@
 <script src="../../assets/homebar.js"></script>
 <script src="three.min.js"></script>
 <script>
-  // Dumplings — the unwrap game. Pick a themed package from the shelf,
-  // pick one of its four wrapped dumplings, tear the paper off, tap the
-  // bamboo steamer open, and out comes a dumpling to squish. The
+  // Dumplings — the unwrap game. Pick a themed steamer from the shelf,
+  // pick one of its four banded steamers, slide a finger across the
+  // paper band to slice it open (or tap the band three times), the
+  // band falls away, the lid lifts, and out comes a dumpling to
+  // squish. The
   // dumplings are round bao buns with big centred faces, each one
   // itself: sparkly ones, see-through ones with little things inside,
   // and dressed-up ones (Santa, snowman, unicorn, shark...). There is
@@ -1880,6 +1818,54 @@
       });
     }
 
+    // Nothing of the hidden dumpling may show through or above the
+    // closed steamer, ever: measure every vertex of the seated
+    // dumpling in steamer space, and if any point would cross the
+    // lid's inner dome (or the basket wall), shrink the SEATED
+    // dumpling until it all fits, with margin. Tall props (the
+    // witch's hat, the unicorn's horn) used to poke clean through
+    // the dome. The play size never changes — only the seat.
+    function fitInsideSteamer(d) {
+      heroSteamer.updateMatrixWorld(true);
+      d.group.updateMatrixWorld(true);
+      var pts = [];
+      var v = new THREE.Vector3();
+      d.group.traverse(function (o) {
+        if (!o.isMesh || !o.geometry || !o.geometry.attributes.position) return;
+        var pos = o.geometry.attributes.position;
+        for (var i = 0; i < pos.count; i++) {
+          v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld);
+          heroSteamer.worldToLocal(v);
+          pts.push(v.x, v.y, v.z);
+        }
+      });
+      var f0 = d.group.scale.x;
+      function violates(f) {
+        for (var i = 0; i < pts.length; i += 3) {
+          // group-local point, re-seated at scale f about the
+          // group's steamer-space origin (0, SEAT, 0)
+          var x = pts[i] / f0 * f;
+          var y = SEAT + (pts[i + 1] - SEAT) / f0 * f;
+          var z = pts[i + 2] / f0 * f;
+          var r = Math.sqrt(x * x + z * z);
+          // the dome's underside at this radius (lid pivot y=0.43,
+          // sphere r=1.10 squashed 0.8), less a safety margin; past
+          // the dome's edge a point must stay below the lid's rim
+          var domeY = r >= 1.10 ? 0.32
+            : 0.43 + 0.8 * Math.sqrt(Math.max(0.0004, 1.21 - r * r)) - 0.05;
+          if (y > domeY) return true;
+          if (y < 0.42 && r > 1.04) return true; // through the wall
+        }
+        return false;
+      }
+      var f = f0, guard = 0;
+      while (violates(f) && guard++ < 16) f *= 0.96;
+      if (f < f0) {
+        d.group.scale.setScalar(f);
+        d.home.scale = f;
+      }
+    }
+
     function buildDumpling(p) {
       var mat = new THREE.MeshStandardMaterial({
         map: makeFaceTexture(p),
@@ -1949,6 +1935,7 @@
         if (o.isMesh) { o.userData.dumplingIndex = 0; d.pickMeshes.push(o); }
       });
       d.pickMeshes.push(d.body);
+      fitInsideSteamer(d);
       return d;
     }
 
@@ -2717,16 +2704,18 @@
       tween(0.32, function () {}, function () {
         animateLid(d, false, 0.5, function () { closed = true; finish(); });
       });
-      hint.textContent = "Tap the steamer to open it!";
+      hint.textContent = "Pick a steamer!";
       backBtn.classList.remove("show");
     }
     backBtn.addEventListener("click", backToSteamer);
 
-    // one entry point for "she tapped the steamer", used by real taps
+    // one entry point for "she tapped the steamer", used by checks:
+    // at the slice stage a tap means slice the band; at play it
+    // means put the dumpling back
     function tapSteamer() {
-      if (flow !== "steamer" || !hero) return;
-      if (mode === "shelf") pickDumpling(hero);
-      else if (mode === "play" && active === hero) backToSteamer();
+      if (!hero) return;
+      if (flow === "slice") { cutBand(); return; }
+      if (flow === "play" && mode === "play" && active === hero) backToSteamer();
     }
 
     // ---------- touch / pointer play ----------
@@ -2924,18 +2913,16 @@
       renderer.render(scene, camera);
     }
 
-    // ---------- the game flow: packages, basket, paper, steamer ----------
+    // ---------- the game flow: shelf, basket, slice the band, play ----------
     var flowEl = document.getElementById("flow");
     var panelPackages = document.getElementById("panelPackages");
     var panelBasket = document.getElementById("panelBasket");
-    var panelUnwrap = document.getElementById("panelUnwrap");
     var pkgGrid = document.getElementById("pkgGrid");
     var basketRow = document.getElementById("basketRow");
     var basketTitle = document.getElementById("basketTitle");
     var basketBox = document.getElementById("basketBox");
-    var bigPkg = document.getElementById("bigPkg");
 
-    var flow = "packages"; // packages | basket | unwrap | steamer | play
+    var flow = "packages"; // packages | basket | slice | play
     var flowTheme = 0;     // index into THEMES for this round
     var basketOrder = [0, 1, 2, 3]; // the current basket's shuffled design indices
     var baskets = {};      // ti -> { order: [di x4], taken: [bool x4] }
@@ -2944,7 +2931,6 @@
     function showPanel(which) {
       panelPackages.classList.toggle("on", which === "packages");
       panelBasket.classList.toggle("on", which === "basket");
-      panelUnwrap.classList.toggle("on", which === "unwrap");
     }
     function showFlowStage() {
       flowEl.classList.remove("hidden");
@@ -2989,77 +2975,161 @@
       c.beginPath(); c.ellipse(x + r * 0.58, y + r * 0.22, r * 0.16, r * 0.10, 0, 0, Math.PI * 2); c.fill();
       c.restore();
     }
-    function drawPackageArt(c, theme, wrapped, big) {
+    // a four-point sparkle, drawn as a path so it stays a star on
+    // every screen (no emoji glyphs)
+    function star4(c, x, y, r, color) {
+      c.save();
+      c.fillStyle = color;
+      c.beginPath();
+      c.moveTo(x, y - r);
+      c.quadraticCurveTo(x + r * 0.16, y - r * 0.16, x + r, y);
+      c.quadraticCurveTo(x + r * 0.16, y + r * 0.16, x, y + r);
+      c.quadraticCurveTo(x - r * 0.16, y + r * 0.16, x - r, y);
+      c.quadraticCurveTo(x - r * 0.16, y - r * 0.16, x, y - r);
+      c.fill();
+      c.restore();
+    }
+    // The package, the way the real toy comes: a round bamboo steamer
+    // basket with a woven dome lid and a paper band around its middle.
+    // The band is our own design — the set's colour, a cute dumpling
+    // face and stars — and its tint is what tells the six sets apart.
+    function drawPackageArt(c, theme) {
       var S = c.canvas.width;
       var cx = S / 2;
-      // the tin
-      c.fillStyle = theme.band;
-      roundRectPath(c, S * 0.10, S * 0.26, S * 0.80, S * 0.66, S * 0.06);
+      // soft ground shadow
+      c.fillStyle = "rgba(120, 70, 20, 0.20)";
+      c.beginPath();
+      c.ellipse(cx, S * 0.905, S * 0.36, S * 0.045, 0, 0, Math.PI * 2);
       c.fill();
-      c.fillStyle = theme.bandDark;
-      roundRectPath(c, S * 0.10, S * 0.80, S * 0.80, S * 0.12, S * 0.06);
+      // ----- the basket base: woven bamboo slats -----
+      var baseGrad = c.createLinearGradient(0, S * 0.48, 0, S * 0.90);
+      baseGrad.addColorStop(0, "#eec27f");
+      baseGrad.addColorStop(1, "#d29c4c");
+      c.fillStyle = baseGrad;
+      roundRectPath(c, S * 0.14, S * 0.50, S * 0.72, S * 0.39, S * 0.045);
       c.fill();
-      // the lid
-      c.fillStyle = theme.lid;
-      roundRectPath(c, S * 0.06, S * 0.14, S * 0.88, S * 0.20, S * 0.07);
-      c.fill();
-      c.strokeStyle = "rgba(0,0,0,0.14)";
-      c.lineWidth = S * 0.012;
-      for (var i = 1; i <= 3; i++) {
+      c.save();
+      roundRectPath(c, S * 0.14, S * 0.50, S * 0.72, S * 0.39, S * 0.045);
+      c.clip();
+      c.strokeStyle = "rgba(146, 96, 32, 0.35)";
+      c.lineWidth = S * 0.010;
+      for (var i = 1; i <= 4; i++) {
         c.beginPath();
-        c.moveTo(S * 0.10, S * 0.14 + S * 0.05 * i);
-        c.lineTo(S * 0.90, S * 0.14 + S * 0.05 * i);
+        c.moveTo(S * 0.14, S * (0.50 + i * 0.078));
+        c.lineTo(S * 0.86, S * (0.50 + i * 0.078));
         c.stroke();
       }
-      // pattern dots on the tin
-      c.fillStyle = "rgba(255,255,255,0.35)";
-      var rng = mulberry32(theme.name.length * 77 + 3);
-      for (var j = 0; j < 10; j++) {
+      c.strokeStyle = "rgba(146, 96, 32, 0.22)";
+      for (var j = 0; j < 9; j++) {
+        var vx = S * (0.185 + j * 0.079);
+        var off = (j % 2) * S * 0.039;
         c.beginPath();
-        c.arc(S * (0.16 + rng() * 0.68), S * (0.36 + rng() * 0.36), S * 0.016, 0, Math.PI * 2);
-        c.fill();
+        c.moveTo(vx, S * 0.50 + off);
+        c.lineTo(vx, S * 0.50 + off + S * 0.078);
+        c.moveTo(vx, S * 0.50 + off + S * 0.156);
+        c.lineTo(vx, S * 0.50 + off + S * 0.234);
+        c.moveTo(vx, S * 0.50 + off + S * 0.312);
+        c.lineTo(vx, S * 0.89);
+        c.stroke();
       }
-      if (wrapped) {
-        // paper wrap: a ribbon cross and a bow — the contents stay a
-        // surprise until the paper comes off
-        c.fillStyle = theme.bandDark;
-        c.fillRect(cx - S * 0.055, S * 0.12, S * 0.11, S * 0.82);
-        c.fillRect(S * 0.06, S * 0.50, S * 0.88, S * 0.11);
-        c.fillStyle = theme.lid;
-        c.beginPath(); c.ellipse(cx - S * 0.10, S * 0.16, S * 0.10, S * 0.055, -0.5, 0, Math.PI * 2); c.fill();
-        c.beginPath(); c.ellipse(cx + S * 0.10, S * 0.16, S * 0.10, S * 0.055, 0.5, 0, Math.PI * 2); c.fill();
-        c.beginPath(); c.arc(cx, S * 0.16, S * 0.045, 0, Math.PI * 2); c.fill();
-      } else {
-        // the four dumplings in this set, peeking from the tin
-        var d = theme.designs;
-        drawMiniBao(c, S * 0.32, S * 0.52, S * (big ? 0.115 : 0.105), d[0]);
-        drawMiniBao(c, S * 0.68, S * 0.52, S * (big ? 0.115 : 0.105), d[1]);
-        drawMiniBao(c, S * 0.32, S * 0.78, S * (big ? 0.115 : 0.105), d[2]);
-        drawMiniBao(c, S * 0.68, S * 0.78, S * (big ? 0.115 : 0.105), d[3]);
+      c.restore();
+      // basket rings, top and bottom
+      c.fillStyle = "#b57f36";
+      roundRectPath(c, S * 0.125, S * 0.478, S * 0.75, S * 0.048, S * 0.02);
+      c.fill();
+      roundRectPath(c, S * 0.135, S * 0.848, S * 0.73, S * 0.042, S * 0.02);
+      c.fill();
+      // ----- the woven dome lid -----
+      var lidGrad = c.createLinearGradient(0, S * 0.14, 0, S * 0.52);
+      lidGrad.addColorStop(0, "#f6d491");
+      lidGrad.addColorStop(1, "#e3b264");
+      c.beginPath();
+      c.moveTo(S * 0.13, S * 0.50);
+      c.quadraticCurveTo(cx, S * 0.015, S * 0.87, S * 0.50);
+      c.closePath();
+      c.fillStyle = lidGrad;
+      c.fill();
+      c.save();
+      c.clip();
+      // weave: curved horizontal bands across the dome
+      c.strokeStyle = "rgba(150, 100, 40, 0.32)";
+      c.lineWidth = S * 0.011;
+      [0.235, 0.315, 0.395].forEach(function (fy) {
+        c.beginPath();
+        c.moveTo(S * 0.10, S * (fy + 0.075));
+        c.quadraticCurveTo(cx, S * (fy - 0.055), S * 0.90, S * (fy + 0.075));
+        c.stroke();
+      });
+      // and short vertical ticks between the bands, alternating
+      c.strokeStyle = "rgba(150, 100, 40, 0.20)";
+      for (var k = 0; k < 12; k++) {
+        var tx = S * (0.20 + k * 0.052);
+        c.beginPath();
+        c.moveTo(tx, S * (0.30 + (k % 2) * 0.075));
+        c.lineTo(tx, S * (0.375 + (k % 2) * 0.075));
+        c.stroke();
       }
+      c.restore();
+      // the lid's two dark rings and its rim
+      c.strokeStyle = "#b57f36";
+      c.lineWidth = S * 0.016;
+      c.beginPath();
+      c.moveTo(S * 0.155, S * 0.415);
+      c.quadraticCurveTo(cx, S * 0.27, S * 0.845, S * 0.415);
+      c.stroke();
+      c.lineWidth = S * 0.02;
+      c.beginPath();
+      c.moveTo(S * 0.125, S * 0.50);
+      c.quadraticCurveTo(cx, S * 0.435, S * 0.875, S * 0.50);
+      c.stroke();
+      // the little knob handle, sitting on the dome's apex
+      c.fillStyle = "#b57f36";
+      c.beginPath();
+      c.ellipse(cx, S * 0.240, S * 0.052, S * 0.030, 0, 0, Math.PI * 2);
+      c.fill();
+      c.fillStyle = "rgba(255,255,255,0.35)";
+      c.beginPath();
+      c.ellipse(cx - S * 0.016, S * 0.232, S * 0.018, S * 0.010, -0.4, 0, Math.PI * 2);
+      c.fill();
+      // ----- the paper band around the middle -----
+      var bandY = S * 0.435, bandH = S * 0.235;
+      c.fillStyle = "rgba(90, 50, 10, 0.20)";
+      c.fillRect(S * 0.115, bandY + bandH, S * 0.77, S * 0.018); // its shadow on the basket
+      var bandGrad = c.createLinearGradient(0, bandY, 0, bandY + bandH);
+      bandGrad.addColorStop(0, theme.band);
+      bandGrad.addColorStop(0.8, theme.band);
+      bandGrad.addColorStop(1, theme.bandDark);
+      c.fillStyle = bandGrad;
+      c.fillRect(S * 0.115, bandY, S * 0.77, bandH);
+      c.fillStyle = theme.bandDark;
+      c.fillRect(S * 0.115, bandY, S * 0.77, S * 0.026);
+      c.fillRect(S * 0.115, bandY + bandH - S * 0.026, S * 0.77, S * 0.026);
+      c.strokeStyle = "rgba(255,255,255,0.55)";
+      c.lineWidth = Math.max(1.2, S * 0.004);
+      c.setLineDash([S * 0.018, S * 0.013]);
+      c.beginPath();
+      c.moveTo(S * 0.125, bandY + S * 0.045);
+      c.lineTo(S * 0.875, bandY + S * 0.045);
+      c.moveTo(S * 0.125, bandY + bandH - S * 0.045);
+      c.lineTo(S * 0.875, bandY + bandH - S * 0.045);
+      c.stroke();
+      c.setLineDash([]);
+      // sparkles on the band, kept clear of the face in the middle
+      var rng = mulberry32(theme.name.length * 77 + 3);
+      for (var s2 = 0; s2 < 12; s2++) {
+        var sx = S * (0.15 + rng() * 0.70);
+        if (Math.abs(sx - cx) < S * 0.13) continue;
+        var sy = bandY + S * (0.05 + rng() * 0.135);
+        star4(c, sx, sy, S * (0.012 + rng() * 0.010), s2 % 3 ? "rgba(255,255,255,0.9)" : "#ffe066");
+      }
+      // the band's cute dumpling, front and centre
+      drawMiniBao(c, cx, bandY + bandH * 0.52, S * 0.082, { tint: "#fff6ea" });
     }
-    function artCanvas(theme, wrapped, size) {
+    function artCanvas(theme, size) {
       var cv = document.createElement("canvas");
       cv.width = size; cv.height = size;
-      drawPackageArt(cv.getContext("2d"), theme, wrapped, size > 340);
+      drawPackageArt(cv.getContext("2d"), theme);
       return cv;
-    }
-
-    function sparkleBurst(host) {
-      var cols = ["#ffd94d", "#ff8fb8", "#8ec9ff", "#b8f28d", "#ffffff"];
-      for (var i = 0; i < 16; i++) {
-        var s = document.createElement("span");
-        s.className = "sparkle";
-        s.textContent = "✦";
-        s.style.color = cols[i % cols.length];
-        s.style.left = (30 + Math.random() * 40) + "%";
-        s.style.top = (30 + Math.random() * 40) + "%";
-        s.style.setProperty("--dx", ((Math.random() - 0.5) * 220) + "px");
-        s.style.setProperty("--dy", ((Math.random() - 0.7) * 220) + "px");
-        s.style.fontSize = (16 + Math.random() * 22) + "px";
-        host.appendChild(s);
-        (function (el) { setTimeout(function () { el.remove(); }, 950); })(s);
-      }
     }
 
     function buildShelf() {
@@ -3068,7 +3138,7 @@
         var b = document.createElement("button");
         b.className = "pkgCard";
         b.setAttribute("aria-label", theme.name + " dumplings");
-        b.appendChild(artCanvas(theme, false, 300));
+        b.appendChild(artCanvas(theme, 300));
         var nm = document.createElement("span");
         nm.className = "pkgName";
         nm.textContent = theme.name;
@@ -3091,13 +3161,13 @@
       if (flow !== "packages") return;
       flowTheme = ti;
       // One basket per set, dealt once: it holds all four of the
-      // set's dumplings, one in each wrapped package, shuffled. A
-      // package she has opened stays opened, so working through a
+      // set's dumplings, one in each banded steamer, shuffled. A
+      // steamer she has opened stays opened, so working through a
       // basket reveals each of the four exactly once — never the
       // same one twice; when all four are out, the next visit deals
       // a fresh basket. The basket lives in this page's memory only:
       // nothing is saved between page visits, and there are still
-      // no counts, labels or collecting — the opened packages are
+      // no counts, labels or collecting — the opened steamers are
       // simply gone from the basket, like real ones would be.
       var bk = baskets[ti];
       if (!bk || bk.taken.every(function (x) { return x; })) {
@@ -3110,9 +3180,9 @@
         if (bk.taken[slot]) return; // already opened — not in this basket any more
         var b = document.createElement("button");
         b.className = "basketPkg";
-        b.setAttribute("aria-label", "Wrapped package " + (slot + 1));
+        b.setAttribute("aria-label", "Steamer " + (slot + 1));
         b.style.transform = "rotate(" + ((slot % 2 ? -1 : 1) * (3 + slot)) + "deg)";
-        b.appendChild(artCanvas(THEMES[ti], true, 260));
+        b.appendChild(artCanvas(THEMES[ti], 260));
         b.addEventListener("click", function () { choosePackage(slot); });
         basketRow.appendChild(b);
       });
@@ -3125,101 +3195,216 @@
       if (flow !== "basket") return;
       var bk = baskets[flowTheme];
       if (!bk || bk.taken[slot]) return;
-      bk.taken[slot] = true; // this package is opened now, for good
+      bk.taken[slot] = true; // this steamer is opened now, for good
       chosenDesign = THEMES[flowTheme].designs[bk.order[slot]];
-      buildBigPackage();
-      flow = "unwrap";
-      showPanel("unwrap");
+      enterSliceStage();
       squeak(520, 0.12);
     }
 
-    // ----- stage 3: tear the paper (swipe across, or tap three times) -----
-    var unwrapState = { down: false, x: 0, y: 0, sx: 0, sy: 0, dist: 0, taps: 0, torn: false };
-    function buildBigPackage() {
-      bigPkg.classList.remove("torn");
-      bigPkg.innerHTML = "";
-      unwrapState = { down: false, x: 0, y: 0, sx: 0, sy: 0, dist: 0, taps: 0, torn: false };
-      var cv = artCanvas(THEMES[flowTheme], true, 480);
-      var url = cv.toDataURL();
-      ["left", "right"].forEach(function (side) {
-        var half = document.createElement("div");
-        half.className = "half " + side;
-        var img = document.createElement("img");
-        img.src = url;
-        img.alt = "";
-        img.draggable = false; // a native image drag would cancel the swipe
-        half.appendChild(img);
-        bigPkg.appendChild(half);
-      });
-      var hintEl = document.createElement("div");
-      hintEl.id = "unwrapHint";
-      hintEl.textContent = "Swipe to open!";
-      bigPkg.appendChild(hintEl);
-    }
-    bigPkg.addEventListener("pointerdown", function (ev) {
-      ev.preventDefault(); // no text selection / native drag stealing the swipe
-      unwrapState.down = true;
-      unwrapState.x = ev.clientX;
-      unwrapState.y = ev.clientY;
-      unwrapState.sx = ev.clientX;
-      unwrapState.sy = ev.clientY;
-    });
-    bigPkg.addEventListener("pointermove", function (ev) {
-      if (!unwrapState.down || unwrapState.torn) return;
-      unwrapState.dist += Math.abs(ev.clientX - unwrapState.x) + Math.abs(ev.clientY - unwrapState.y);
-      unwrapState.x = ev.clientX;
-      unwrapState.y = ev.clientY;
-      // Tear on travel OR on plain displacement from where the swipe
-      // started: a busy screen can drop individual move events, but
-      // the ones that do arrive still carry true positions, so a real
-      // swipe always ends far from its start.
-      var disp = Math.sqrt(Math.pow(ev.clientX - unwrapState.sx, 2) + Math.pow(ev.clientY - unwrapState.sy, 2));
-      if (unwrapState.dist > 150 || disp > 120) tearOpen();
-    });
-    bigPkg.addEventListener("pointerup", function (ev) {
-      if (unwrapState.torn) return;
-      unwrapState.down = false;
-      var dispUp = Math.sqrt(Math.pow(ev.clientX - unwrapState.sx, 2) + Math.pow(ev.clientY - unwrapState.sy, 2));
-      if (dispUp > 120) { tearOpen(); return; }
-      if (unwrapState.dist <= 12) {
-        unwrapState.taps++;
-        bigPkg.style.transform = "scale(" + (1 - unwrapState.taps * 0.02) + ")";
-        squeak(440 + unwrapState.taps * 60, 0.1);
-        if (unwrapState.taps >= 3) tearOpen();
+    // ----- stage 3: slice the paper band (slide across it, or tap
+    // the band three times) — the band falls away, the lid lifts,
+    // and the dumpling comes out, all in the 3D scene -----
+    var bandGroup = null;   // the paper band around the hero steamer
+    var bandHalves = [];    // its two half-pivots, split at the front
+    var bandCut = false;
+
+    function makeBandCanvas(theme) {
+      var cv = document.createElement("canvas");
+      cv.width = 1024; cv.height = 288;
+      var c = cv.getContext("2d");
+      var grad = c.createLinearGradient(0, 0, 0, 288);
+      grad.addColorStop(0, theme.band);
+      grad.addColorStop(0.78, theme.band);
+      grad.addColorStop(1, theme.bandDark);
+      c.fillStyle = grad;
+      c.fillRect(0, 0, 1024, 288);
+      // folded paper edges, top and bottom, with a stitched line
+      c.fillStyle = theme.bandDark;
+      c.fillRect(0, 0, 1024, 30);
+      c.fillRect(0, 258, 1024, 30);
+      c.strokeStyle = "rgba(255,255,255,0.55)";
+      c.lineWidth = 4;
+      c.setLineDash([18, 13]);
+      c.beginPath();
+      c.moveTo(6, 52); c.lineTo(1018, 52);
+      c.moveTo(6, 236); c.lineTo(1018, 236);
+      c.stroke();
+      c.setLineDash([]);
+      // The band is short and wide, so art drawn round on the canvas
+      // would render squashed flat around the steamer. Draw the art
+      // pre-stretched vertically (in "art space", where one unit is
+      // one canvas pixel wide and `stretch` pixels tall) so faces and
+      // sparkles come out round on the real band.
+      var stretch = (288 / 0.50) / (512 / (Math.PI * 1.15));
+      var artH = 288 / stretch; // ~71 art units of usable height
+      c.save();
+      c.scale(1, stretch);
+      var rng = mulberry32(theme.name.length * 131 + 7);
+      for (var i = 0; i < 30; i++) {
+        var sx = rng() * 1024;
+        if (Math.min(sx, 1024 - sx) < 64) continue; // the face lives at u=0
+        star4(c, sx, 10 + rng() * (artH - 20), 4 + rng() * 3,
+          i % 3 ? "rgba(255,255,255,0.9)" : "#ffe066");
       }
-      unwrapState.dist = 0;
-    });
-
-    function tearOpen() {
-      if (unwrapState.torn || flow !== "unwrap") return;
-      unwrapState.torn = true;
-      bigPkg.style.transform = "";
-      bigPkg.classList.add("torn");
-      sparkleBurst(bigPkg);
-      popSound();
-      setTimeout(finishUnwrap, 700);
+      c.fillStyle = "rgba(255,255,255,0.5)";
+      for (var j = 0; j < 22; j++) {
+        var dx = rng() * 1024;
+        if (Math.min(dx, 1024 - dx) < 64) continue;
+        c.beginPath();
+        c.arc(dx, 10 + rng() * (artH - 20), 2, 0, Math.PI * 2);
+        c.fill();
+      }
+      // the cute dumpling, centred on the front (drawn at both canvas
+      // edges so it wraps whole around the seam)
+      drawMiniBao(c, 0, artH / 2, 24, { tint: "#fff6ea" });
+      drawMiniBao(c, 1024, artH / 2, 24, { tint: "#fff6ea" });
+      // and a smaller friend on the back
+      drawMiniBao(c, 512, artH / 2, 15, { tint: "#fff6ea" });
+      c.restore();
+      return cv;
     }
 
-    function finishUnwrap() {
-      if (flow !== "unwrap") return;
+    function buildBand(theme) {
+      removeBand();
+      bandCut = false;
+      sliceState.taps = 0;
+      var cv = makeBandCanvas(theme);
+      bandGroup = new THREE.Group();
+      bandGroup.position.y = 0.43;
+      bandHalves = [];
+      [0, Math.PI].forEach(function (thetaStart, hi) {
+        var tex = new THREE.CanvasTexture(cv);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.repeat.x = 0.5;
+        tex.offset.x = hi * 0.5;
+        tex.anisotropy = 4;
+        var mat = new THREE.MeshStandardMaterial({
+          map: tex, roughness: 0.6, side: THREE.DoubleSide, transparent: true
+        });
+        var mesh = new THREE.Mesh(
+          new THREE.CylinderGeometry(1.15, 1.15, 0.50, 24, 1, true, thetaStart, Math.PI), mat);
+        var pivot = new THREE.Group();
+        pivot.add(mesh);
+        bandGroup.add(pivot);
+        bandHalves.push(pivot);
+      });
+      heroSteamer.add(bandGroup);
+    }
+
+    function removeBand() {
+      if (!bandGroup) return;
+      heroSteamer.remove(bandGroup);
+      bandGroup.traverse(function (o) {
+        if (o.isMesh) {
+          o.geometry.dispose();
+          if (o.material.map) o.material.map.dispose();
+          o.material.dispose();
+        }
+      });
+      bandGroup = null;
+      bandHalves = [];
+    }
+
+    function bandWiggle() {
+      if (!bandGroup) return;
+      tween(0.22, function (k) {
+        if (!bandGroup) return;
+        var s = 1 + Math.sin(k * Math.PI) * 0.045;
+        bandGroup.scale.set(s, 1, s);
+      }, function () {
+        if (bandGroup) bandGroup.scale.set(1, 1, 1);
+      });
+    }
+
+    function cutBand() {
+      if (flow !== "slice" || bandCut || !bandGroup) return;
+      bandCut = true;
+      popSound();
+      var halves = bandHalves;
+      tween(0.6, function (k) {
+        var e = k * k; // the halves drop faster as they fall
+        halves[0].position.set(0.55 * e, -0.60 * e, 0.12 * e);
+        halves[0].rotation.z = -0.85 * e;
+        halves[1].position.set(-0.55 * e, -0.60 * e, 0.12 * e);
+        halves[1].rotation.z = 0.85 * e;
+        halves.forEach(function (h) { h.children[0].material.opacity = 1 - 0.5 * k; });
+      }, function () {
+        removeBand();
+        if (hero) pickDumpling(hero); // lid lifts, dumpling comes out
+      });
+    }
+    // the old stage names, kept as aliases so outside checks that
+    // used to tear the paper now slice the band instead
+    function tearOpen() { cutBand(); }
+    function finishUnwrap() { cutBand(); }
+
+    function enterSliceStage() {
       setHeroDesign(chosenDesign);
-      flow = "steamer";
+      buildBand(THEMES[flowTheme]);
+      flow = "slice";
       hideFlow();
       resize(); // snap the camera to the steamer view
-      hint.textContent = "Tap the steamer to open it!";
+      hint.textContent = "Slide across the band to slice it open!";
       squeak(760, 0.14);
     }
 
+    // Slicing input, on the same canvas as the squish play. A slide
+    // across the band cuts it (travel OR plain displacement, like the
+    // old paper tear — a busy screen can drop move events, but the
+    // ones that arrive still carry true positions). A tap on the
+    // steamer counts too: three taps cut the band for little kids
+    // who cannot swipe yet.
+    var sliceState = { down: false, x: 0, y: 0, sx: 0, sy: 0, dist: 0, taps: 0 };
+    cvs.addEventListener("pointerdown", function (ev) {
+      if (flow !== "slice" || bandCut) return;
+      ev.preventDefault();
+      sliceState.down = true;
+      sliceState.x = sliceState.sx = ev.clientX;
+      sliceState.y = sliceState.sy = ev.clientY;
+      sliceState.dist = 0;
+    });
+    cvs.addEventListener("pointermove", function (ev) {
+      if (flow !== "slice" || bandCut || !sliceState.down) return;
+      sliceState.dist += Math.abs(ev.clientX - sliceState.x) + Math.abs(ev.clientY - sliceState.y);
+      sliceState.x = ev.clientX;
+      sliceState.y = ev.clientY;
+      var disp = Math.sqrt(Math.pow(ev.clientX - sliceState.sx, 2) + Math.pow(ev.clientY - sliceState.sy, 2));
+      if (sliceState.dist > 150 || disp > 120) cutBand();
+    });
+    cvs.addEventListener("pointerup", function (ev) {
+      if (flow !== "slice" || bandCut || !sliceState.down) return;
+      sliceState.down = false;
+      var disp = Math.sqrt(Math.pow(ev.clientX - sliceState.sx, 2) + Math.pow(ev.clientY - sliceState.sy, 2));
+      if (disp > 120) { cutBand(); return; }
+      if (sliceState.dist <= 12 && hero) {
+        setNDC(ev);
+        raycaster.setFromCamera(ndc, camera);
+        var targets = hero.pickMeshes.slice();
+        if (bandGroup) {
+          bandGroup.traverse(function (o) { if (o.isMesh) targets.push(o); });
+        }
+        if (raycaster.intersectObjects(targets, false).length) {
+          sliceState.taps++;
+          bandWiggle();
+          squeak(440 + sliceState.taps * 60, 0.1);
+          if (sliceState.taps >= 3) cutBand();
+        }
+      }
+      sliceState.dist = 0;
+    });
+    cvs.addEventListener("pointercancel", function () { sliceState.down = false; });
+
     function backToPackages() {
+      removeBand();
       flow = "packages";
       showPanel("packages");
       showFlowStage();
-      hint.textContent = "Tap the steamer to open it!";
+      hint.textContent = "Pick a steamer!";
     }
 
-    // star sparkles on the purple panels, like the game's night sky
-    [panelBasket, panelUnwrap].forEach(function (panel) {
-      var rng = mulberry32(panel.id === "panelBasket" ? 42 : 43);
+    // star sparkles on the purple panel, like the game's night sky
+    [panelBasket].forEach(function (panel) {
+      var rng = mulberry32(42);
       for (var i = 0; i < 26; i++) {
         var st = document.createElement("span");
         st.className = "bgStar";
@@ -3243,7 +3428,7 @@
     // A small handle so the page can be checked from outside: the
     // stage flow, the designs, and the squish engine's state.
     window.DumplingScene = {
-      version: "bao-12",
+      version: "bao-13",
       THREE: THREE,
       scene: scene,
       camera: camera,
