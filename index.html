@@ -5,402 +5,85 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Out of the Box</title>
 <link rel="stylesheet" href="assets/shell.css">
+<link rel="stylesheet" href="assets/skin.css">
 <style>
-  header {
-    text-align: center;
-    padding: 28px 16px 4px;
-  }
-  header .box-art { font-size: 64px; line-height: 1; }
-  h1 {
-    margin: 6px 0 2px;
-    font-size: 44px;
-    color: #8a5a2b;
-  }
-  #greeting {
-    font-size: 24px;
-    margin: 4px 0 10px;
-    color: #5b4632;
-  }
-  #search {
-    display: flex;
-    gap: 10px;
-    max-width: 640px;
-    margin: 14px auto 6px;
-    padding: 0 16px;
-  }
-  #search input {
-    flex: 1;
-    min-width: 0;
-    font-size: 22px;
-    padding: 14px 16px;
-    border: 3px solid #c89b62;
-    border-radius: 16px;
-    background: #fff;
-  }
-  #search button {
-    font-size: 22px;
-    padding: 14px 22px;
-    border: none;
-    border-radius: 16px;
-    background: #8a5a2b;
-    color: #fff;
-    font-weight: 700;
-    cursor: pointer;
-  }
-  main {
-    max-width: 900px;
-    margin: 0 auto;
-    padding: 8px 16px 48px;
-  }
-  section h2 {
-    font-size: 30px;
-    margin: 28px 0 12px;
-    color: #5b4632;
-  }
-  .tiles {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-    gap: 14px;
-  }
-  .tile {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    min-height: 140px;
-    padding: 18px 10px;
-    border-radius: 22px;
-    text-decoration: none;
-    color: #2b2118;
-    text-align: center;
-    box-shadow: 0 3px 8px rgba(90, 60, 20, .18);
-  }
-  .tile .icon { font-size: 46px; line-height: 1.1; }
-  .tile .name { font-size: 22px; font-weight: 700; }
-  .tile .sub  { font-size: 15px; color: rgba(43,33,24,.72); }
-  .explore { background: #bfe3ff; }
-  .learn   { background: #cdeac0; }
-  .play    { background: #ffe1a8; }
-  .create  { background: #f6c6e0; }
-  .tile:active { transform: scale(.97); }
-  footer {
-    text-align: center;
-    color: #8b765e;
-    font-size: 15px;
-    padding: 0 16px 30px;
-  }
+  .greeting { text-align: center; font-size: 24px; font-weight: 700; color: var(--brown); margin: 2px 0 16px; padding: 0 16px; }
 </style>
 </head>
 <body>
 
-<header>
-  <div class="box-art" aria-hidden="true">📦</div>
-  <h1>Out of the Box</h1>
-  <!-- Phase-two profiles fill this greeting with the signed-in person's
-       name (e.g. "Hi, Sophia!"). Until then it uses the name below.
-       Change the name in one place: the ?name= in the address, or the
-       data-name attribute here. -->
-  <p id="greeting">Hi, <span id="profile-name">everybody</span>! What do you want to do?</p>
-  <form id="search" action="https://library.kiwix.org/" method="get" role="search">
-    <input type="search" name="pattern" placeholder="Search Wikipedia…" aria-label="Search Wikipedia">
-    <button type="submit">Search</button>
-  </form>
-</header>
+<p class="greeting">Hi, <span id="profile-name">everybody</span>! What do you want to do?</p>
 
 <main>
-  <section aria-labelledby="h-explore">
-    <h2 id="h-explore">🧭 Explore</h2>
-    <div class="tiles">
-      <a class="tile explore" href="https://library.kiwix.org/">
-        <span class="icon">📚</span>
-        <span class="name">Wikipedia</span>
-        <span class="sub">Simple English, with pictures</span>
-        <span class="sub">Preview demo — the real one lives on the box.</span>
-      </a>
-      <a class="tile explore" href="https://library.kiwix.org/">
-        <span class="icon">🦁</span>
-        <span class="name">Vikidia</span>
-        <span class="sub">The encyclopedia for kids 8 to 13</span>
-      </a>
-      <a class="tile explore" href="maps/index.html">
-        <span class="icon">🗺️</span>
-        <span class="name">Maps</span>
-        <span class="sub">New York, on our own box</span>
-      </a>
-    </div>
-  </section>
+  <div class="doors" role="navigation" aria-label="Four doors">
+    <a class="door explore" href="explore.html">
+      <svg viewBox="0 0 100 100" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="50" cy="50" r="40"/>
+        <circle cx="50" cy="50" r="5" fill="#fff"/>
+        <path d="M50 22 L56 50 L50 78 L44 50 Z" fill="#fff" stroke="none"/>
+        <path d="M50 12 v8 M50 80 v8 M12 50 h8 M80 50 h8"/>
+      </svg>
+      <span class="door-name">Explore</span>
+    </a>
+    <a class="door learn" href="learn.html">
+      <svg viewBox="0 0 100 100" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 28 Q32 18 50 26 Q68 18 88 28 L88 76 Q68 66 50 74 Q32 66 12 76 Z"/>
+        <path d="M50 26 V74"/>
+        <circle cx="72" cy="62" r="16"/>
+        <path d="M84 74 L94 84"/>
+      </svg>
+      <span class="door-name">Learn</span>
+    </a>
+    <a class="door play" href="play.html">
+      <svg viewBox="0 0 100 100" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M22 62 L22 44 Q22 34 34 34 L66 34 Q78 34 78 44 L78 62 Q78 74 66 74 L34 74 Q22 74 22 62 Z" fill="#fff" fill-opacity="0.25"/>
+        <path d="M50 34 V16"/>
+        <circle cx="50" cy="14" r="8" fill="#fff" stroke="none"/>
+        <path d="M38 52 h12 M44 46 v12"/>
+        <circle cx="62" cy="48" r="3" fill="#fff" stroke="none"/>
+        <circle cx="70" cy="56" r="3" fill="#fff" stroke="none"/>
+      </svg>
+      <span class="door-name">Play</span>
+    </a>
+    <a class="door create" href="create.html">
+      <svg viewBox="0 0 100 100" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M50 14 Q82 14 88 42 Q92 66 70 78 Q56 86 46 78 Q34 68 30 52 Q26 30 50 14 Z"/>
+        <circle cx="38" cy="36" r="5" fill="#fff" stroke="none"/>
+        <circle cx="60" cy="30" r="5" fill="#fff" stroke="none"/>
+        <circle cx="72" cy="48" r="5" fill="#fff" stroke="none"/>
+        <circle cx="48" cy="56" r="5" fill="#fff" stroke="none"/>
+      </svg>
+      <span class="door-name">Create</span>
+    </a>
+  </div>
 
-  <section aria-labelledby="h-learn">
-    <h2 id="h-learn">🎓 Learn</h2>
-    <div class="tiles">
-      <a class="tile learn" href="https://kolibri-demo.learningequality.org/">
-        <span class="icon">🏫</span>
-        <span class="name">Lessons</span>
-        <span class="sub">Khan Academy, stories, and more (Kolibri)</span>
-        <span class="sub">Preview demo — the real one lives on the box.</span>
-      </a>
-      <a class="tile learn" href="games/phet-number-play/index.html">
-        <span class="icon">🔢</span>
-        <span class="name">Number Play</span>
-        <span class="sub">Counting games from PhET</span>
-      </a>
-      <a class="tile learn" href="games/phet-make-a-ten/index.html">
-        <span class="icon">➕</span>
-        <span class="name">Make a Ten</span>
-        <span class="sub">Adding games from PhET</span>
-      </a>
-      <a class="tile learn" href="games/abecedarium/index.html">
-        <span class="icon">🔤</span>
-        <span class="name">Abecedarium</span>
-        <span class="sub">Letters, words and talking pictures</span>
-      </a>
-      <a class="tile learn" href="games/food-chain/index.html">
-        <span class="icon">🐞</span>
-        <span class="name">Food Chain</span>
-        <span class="sub">Who eats who? Build a food chain</span>
-      </a>
-      <a class="tile learn" href="games/memorize/index.html">
-        <span class="icon">🃏</span>
-        <span class="name">Memorize</span>
-        <span class="sub">Match the cards, remember where they hide</span>
-      </a>
-      <a class="tile learn" href="games/speak/index.html">
-        <span class="icon">🗣️</span>
-        <span class="name">Speak</span>
-        <span class="sub">Type it — the face says it out loud</span>
-      </a>
-      <a class="tile learn" href="games/tank-op/index.html">
-        <span class="icon">🎯</span>
-        <span class="name">Tank Op</span>
-        <span class="sub">Shoot the right maths answer</span>
-      </a>
-      <a class="tile learn" href="games/fraction-bounce/index.html">
-        <span class="icon">🍕</span>
-        <span class="name">Fraction Bounce</span>
-        <span class="sub">Bounce the ball to the right fraction</span>
-      </a>
-      <a class="tile learn" href="games/human-body/index.html">
-        <span class="icon">🫀</span>
-        <span class="name">Human Body</span>
-        <span class="sub">Spin a body and see the organs inside</span>
-      </a>
-      <a class="tile learn" href="games/color-my-world/index.html">
-        <span class="icon">🌍</span>
-        <span class="name">Color My World</span>
-        <span class="sub">Colour and find countries on the map</span>
-      </a>
-      <a class="tile learn" href="games/piano/index.html">
-        <span class="icon">🎹</span>
-        <span class="name">Piano</span>
-        <span class="sub">Play the piano — or learn a song, key by glowing key</span>
-      </a>
-      <a class="tile learn" href="games/guitar/index.html">
-        <span class="icon">🎸</span>
-        <span class="name">Guitar</span>
-        <span class="sub">Chord cards and strumming — learn real chords</span>
-      </a>
-      <a class="tile learn" href="games/drums/index.html">
-        <span class="icon">🥁</span>
-        <span class="name">Drums</span>
-        <span class="sub">Tap the kit — kick, snare, toms and cymbals</span>
-      </a>
-    </div>
-  </section>
-
-  <section aria-labelledby="h-play">
-    <h2 id="h-play">🎮 Play</h2>
-    <div class="tiles">
-      <a class="tile play" href="media/shorts/index.html">
-        <span class="icon">🎬</span>
-        <span class="name">Videos</span>
-        <span class="sub">Short clips — swipe up for the next one</span>
-      </a>
-      <a class="tile play" href="games/dumplings/index.html">
-        <span class="icon">🥟</span>
-        <span class="name">Dumplings</span>
-        <span class="sub">Squish them. They squeak.</span>
-      </a>
-      <a class="tile play" href="games/blockly-games/appengine/index.html">
-        <span class="icon">🧩</span>
-        <span class="name">Blockly Games</span>
-        <span class="sub">Coding puzzles, mazes, and music</span>
-      </a>
-      <a class="tile play" href="games/2048/index.html">
-        <span class="icon">🔠</span>
-        <span class="name">2048</span>
-        <span class="sub">The number puzzle</span>
-      </a>
-      <a class="tile play" href="games/hexgl/index.html">
-        <span class="icon">🏎️</span>
-        <span class="name">HexGL</span>
-        <span class="sub">Race a ship around the track</span>
-      </a>
-      <a class="tile play" href="games/retro/index.html">
-        <span class="icon">🕹️</span>
-        <span class="name">Retro Games</span>
-        <span class="sub">Old games: NES, SNES, Game Boy, Genesis, Flash</span>
-      </a>
-      <a class="tile play" href="games/singing-monsters/index.html">
-        <span class="icon">🎶</span>
-        <span class="name">Singing Monsters</span>
-        <span class="sub">Tap a monster — every one sings a part</span>
-      </a>
-      <a class="tile play" href="games/piano-tiles/index.html">
-        <span class="icon">🎹</span>
-        <span class="name">Piano Tiles</span>
-        <span class="sub">Tap the falling tiles, play the song</span>
-      </a>
-      <a class="tile play" href="games/cat-tiles/index.html">
-        <span class="icon">🐱</span>
-        <span class="name">Cat Tiles</span>
-        <span class="sub">The cat hops the tiles — piano or meows!</span>
-      </a>
-      <a class="tile play" href="games/tangram/index.html">
-        <span class="icon">🔶</span>
-        <span class="name">Tangram</span>
-        <span class="sub">Fit the shapes into the picture</span>
-      </a>
-      <a class="tile play" href="games/implode/index.html">
-        <span class="icon">💥</span>
-        <span class="name">Implode</span>
-        <span class="sub">Clear the board of coloured blocks</span>
-      </a>
-      <a class="tile play" href="games/blockrain/index.html">
-        <span class="icon">🧱</span>
-        <span class="name">Blockrain</span>
-        <span class="sub">The falling-blocks game</span>
-      </a>
-      <a class="tile play" href="games/chess/index.html">
-        <span class="icon">♟️</span>
-        <span class="name">Chess</span>
-        <span class="sub">Chess against the computer</span>
-      </a>
-      <a class="tile play" href="games/physics/index.html">
-        <span class="icon">🧲</span>
-        <span class="name">Physics</span>
-        <span class="sub">Build it, drop it, watch it fall</span>
-      </a>
-      <a class="tile play" href="games/maze/index.html">
-        <span class="icon">🌀</span>
-        <span class="name">Maze</span>
-        <span class="sub">Guide the ball through the maze</span>
-      </a>
-      <a class="tile play" href="games/game-of-life/index.html">
-        <span class="icon">🌱</span>
-        <span class="name">Game of Life</span>
-        <span class="sub">Draw cells and watch them grow</span>
-      </a>
-      <a class="tile play" href="games/last-one-loses/index.html">
-        <span class="icon">🪙</span>
-        <span class="name">Last One Loses</span>
-        <span class="sub">Take-away counters — don't take the last one!</span>
-      </a>
-      <a class="tile play" href="games/gears/index.html">
-        <span class="icon">⚙️</span>
-        <span class="name">Gears</span>
-        <span class="sub">Build gear trains that mesh</span>
-      </a>
-      <a class="tile play" href="games/xmas-lights/index.html">
-        <span class="icon">🎄</span>
-        <span class="name">Christmas Lights</span>
-        <span class="sub">Paint with blinking lights</span>
-      </a>
-    </div>
-  </section>
-
-  <section aria-labelledby="h-family">
-    <h2 id="h-family">👨‍👩‍👧 Family</h2>
-    <div class="tiles">
-      <a class="tile explore" href="media/movies/index.html">
-        <span class="icon">🍿</span>
-        <span class="name">Movies</span>
-        <span class="sub">Our movies and long shows, for everybody</span>
-      </a>
-    </div>
-  </section>
-
-  <section aria-labelledby="h-create">
-    <h2 id="h-create">🎨 Create</h2>
-    <div class="tiles">
-      <a class="tile create" href="games/pixel-art/index.html">
-        <span class="icon">🖼️</span>
-        <span class="name">Pixel Art</span>
-        <span class="sub">Colour by numbers, square by square</span>
-      </a>
-      <a class="tile create" href="games/sculptgl/app/index.html">
-        <span class="icon">🗿</span>
-        <span class="name">SculptGL</span>
-        <span class="sub">Model with digital clay</span>
-      </a>
-      <a class="tile create" href="games/excalidraw/index.html">
-        <span class="icon">🖍️</span>
-        <span class="name">Whiteboard</span>
-        <span class="sub">Draw anything (Excalidraw)</span>
-      </a>
-      <a class="tile create" href="games/js-paint/index.html">
-        <span class="icon">🎨</span>
-        <span class="name">Paint</span>
-        <span class="sub">JS Paint</span>
-      </a>
-      <a class="tile create" href="games/music-blocks/index.html">
-        <span class="icon">🎵</span>
-        <span class="name">Music Blocks</span>
-        <span class="sub">Build music with blocks</span>
-      </a>
-      <a class="tile create" href="games/beepbox/beepbox_offline.html">
-        <span class="icon">🎹</span>
-        <span class="name">BeepBox</span>
-        <span class="sub">Make your own tunes</span>
-      </a>
-          <a class="tile create" href="games/paint/index.html">
-        <span class="icon">🖌️</span>
-        <span class="name">Paint &amp; Stamps</span>
-        <span class="sub">Brushes, stamps and shapes</span>
-      </a>
-      <a class="tile create" href="games/fototoon/index.html">
-        <span class="icon">💬</span>
-        <span class="name">Fototoon</span>
-        <span class="sub">Make a comic strip with speech bubbles</span>
-      </a>
-      <a class="tile create" href="games/turtle-blocks/index.html">
-        <span class="icon">🐢</span>
-        <span class="name">Turtle Blocks</span>
-        <span class="sub">Snap blocks together, draw with a turtle</span>
-      </a>
-      <a class="tile create" href="games/scratch/index.html">
-        <span class="icon">🐱</span>
-        <span class="name">Scratch</span>
-        <span class="sub">Make your own games and stories</span>
-      </a>
-      <a class="tile create" href="games/etoys/index.html">
-        <span class="icon">🧸</span>
-        <span class="name">Etoys</span>
-        <span class="sub">Build worlds, games and simulations</span>
-      </a>
-      <a class="tile create" href="games/stickman/index.html">
-        <span class="icon">🏃</span>
-        <span class="name">Stickman</span>
-        <span class="sub">Draw a stickman and make it move</span>
-      </a>
+  <section class="board" id="board" aria-label="My Board">
+    <div class="board-inner">
+      <h2>📌 My Board</h2>
+      <div class="widgets" id="widgets"></div>
+      <button class="board-edit" id="board-edit" type="button">✏️ Edit Board</button>
     </div>
   </section>
 </main>
 
-<footer>
+<footer class="skin-footer">
   <p>Everything on this box lives on this box. No internet needed, ever.</p>
-  <p style="margin-top:18px">
-    <b>Grown-ups:</b> to add videos, join this box's Wi-Fi and scan this
+  <p style="margin-top:14px"><b>Grown-ups:</b> to add videos, join this box's Wi-Fi and scan this
     code, or go to <b>box.local/add</b><br>
     <a href="add.html"><img src="assets/add-qr.png" alt="QR code for box.local/add" width="120" height="120" style="margin-top:8px; border-radius:12px"></a>
   </p>
 </footer>
 
+<script src="assets/skin.js" defer></script>
 <script>
-  // One-time seed for the activities that used to live inside Sugarizer:
-  // they look for a saved Sugar profile ("sugar_settings" in localStorage)
-  // and bounce back here without one. Setting it once, here on the home
-  // page, replaces the whole Sugarizer shell — no sign-up, no user screen.
+(function () {
+  "use strict";
+  // Greeting name (phase-two profiles will pass ?name=; until then everybody).
+  var name = new URLSearchParams(location.search).get("name");
+  if (name) { document.getElementById("profile-name").textContent = name; }
+
+  // Sugar profile seed (same as before): Sugarizer activities look for a
+  // saved profile and bounce home without one.
   try {
     if (!localStorage.getItem("sugar_settings")) {
       localStorage.setItem("sugar_settings", JSON.stringify({
@@ -409,18 +92,384 @@
       }));
     }
   } catch (e) {}
-</script>
 
-<script>
-  // Profile greeting placeholder: if the address carries ?name=Sophia
-  // (phase-two profiles will do this), greet that person by name.
-  (function () {
-    var name = new URLSearchParams(location.search).get("name");
-    if (name) {
-      document.getElementById("profile-name").textContent = name;
+  /* ---------- My Board widgets ------------------------------------ */
+  var FACTS = [
+    "Honeybees flap their wings about 200 times every second.",
+    "A group of flamingos is called a flamboyance.",
+    "Octopuses have three hearts.",
+    "The Moon drifts away from Earth about as fast as your fingernails grow.",
+    "Sharks were swimming around before trees existed.",
+    "Bananas are berries — but strawberries are not.",
+    "A snail can sleep for up to three years.",
+    "Wombat poop is cube-shaped. Really.",
+    "A blue whale's heart is about the size of a small car.",
+    "Hot water can sometimes freeze faster than cold water.",
+    "There are more stars in the sky than grains of sand on all the beaches on Earth.",
+    "A day on Venus is longer than a year on Venus.",
+    "Sea otters hold hands while they sleep so they don't drift apart.",
+    "Giraffes sleep less than two hours a day.",
+    "The Eiffel Tower grows about 15 centimetres taller in summer.",
+    "Butterflies taste with their feet.",
+    "A crocodile cannot stick its tongue out.",
+    "Honey never goes bad — pots found in Egyptian tombs were still good to eat.",
+    "Your nose can remember about 50,000 different smells.",
+    "Some penguins propose to their mate with a pebble.",
+    "The first oranges weren't orange — they were green.",
+    "A single cloud can weigh more than a million pounds.",
+    "A sloth can hold its breath longer than a dolphin can.",
+    "A shrimp's heart is in its head."
+  ];
+  var STICKERS = ["🦕", "🦄", "🐙", "🍕", "🌈", "⭐", "🐱", "🚀", "🎈", "🍓", "🦁", "🐢"];
+  var BOARD_KEY = "oob-board-v1";
+  var DOODLE_KEY = "oob-doodle-v1";
+  var NOTES_KEY = "oob-notes-v1";
+  var STICKER_KEY = "oob-stickers-v1";
+
+  function store(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function read(k, dflt) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : dflt; } catch (e) { return dflt; } }
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) { e.className = cls; }
+    if (text !== undefined) { e.textContent = text; }
+    return e;
+  }
+
+  var widgetsEl = document.getElementById("widgets");
+  var boardEl = document.getElementById("board");
+  var editing = false;
+
+  /* -- widget builders: each returns the widget's element ----------- */
+  var BUILDERS = {
+    clock: function () {
+      var w = el("div", "widget");
+      w.appendChild(el("h3", null, "🕐 Clock"));
+      var big = el("div", "big");
+      var sub = el("p");
+      w.appendChild(big); w.appendChild(sub);
+      function tick() {
+        var d = new Date();
+        var h = d.getHours(), m = d.getMinutes(), s = d.getSeconds();
+        var ap = h >= 12 ? "PM" : "AM";
+        var h12 = h % 12 || 12;
+        function p2(n) { return (n < 10 ? "0" : "") + n; }
+        big.textContent = h12 + ":" + p2(m) + ":" + p2(s) + " " + ap;
+        sub.textContent = d.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
+      }
+      tick();
+      setInterval(tick, 1000);
+      return w;
+    },
+    fact: function () {
+      var w = el("div", "widget");
+      w.appendChild(el("h3", null, "💡 Did you know?"));
+      var p = el("p", "fact");
+      var btn = el("button", "mini", "Another one");
+      function pick() {
+        var i;
+        do { i = Math.floor(Math.random() * FACTS.length); }
+        while (FACTS.length > 1 && FACTS[i] === p.textContent);
+        p.textContent = FACTS[i];
+      }
+      pick();
+      btn.addEventListener("click", pick);
+      w.appendChild(p); w.appendChild(btn);
+      return w;
+    },
+    stickers: function () {
+      var w = el("div", "widget");
+      w.appendChild(el("h3", null, "📒 Sticker Book"));
+      var placed = el("div");
+      placed.style.cssText = "min-height:44px;font-size:30px;line-height:1.4;word-wrap:break-word;";
+      function renderPlaced() {
+        placed.innerHTML = "";
+        var list = read(STICKER_KEY, []);
+        list.forEach(function (s, i) {
+          var b = document.createElement("button");
+          b.type = "button";
+          b.textContent = s;
+          b.title = "Tap to take it off";
+          b.style.cssText = "background:none;border:none;font-size:30px;cursor:pointer;padding:2px;";
+          b.addEventListener("click", function () {
+            var cur = read(STICKER_KEY, []);
+            cur.splice(i, 1);
+            store(STICKER_KEY, cur);
+            renderPlaced();
+          });
+          placed.appendChild(b);
+        });
+        if (!list.length) { placed.textContent = "Tap a sticker below to stick it here!"; placed.style.fontSize = "15px"; }
+        else { placed.style.fontSize = "30px"; }
+      }
+      renderPlaced();
+      w.appendChild(placed);
+      var tray = el("div");
+      STICKERS.forEach(function (s) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.textContent = s;
+        b.style.cssText = "background:none;border:none;font-size:26px;cursor:pointer;padding:2px;";
+        b.addEventListener("click", function () {
+          var cur = read(STICKER_KEY, []);
+          if (cur.length < 24) { cur.push(s); store(STICKER_KEY, cur); renderPlaced(); }
+        });
+        tray.appendChild(b);
+      });
+      w.appendChild(tray);
+      return w;
+    },
+    doodle: function () {
+      var w = el("div", "widget");
+      w.appendChild(el("h3", null, "✏️ Doodle Pad"));
+      var cv = document.createElement("canvas");
+      cv.className = "doodle";
+      w.appendChild(cv);
+      var ctx = cv.getContext("2d");
+      var color = "#1e3f8f";
+      var drawing = false, last = null;
+      function sizeCanvas() {
+        var r = cv.getBoundingClientRect();
+        if (cv.width !== Math.round(r.width * 2)) {
+          var saved = null;
+          try { saved = cv.toDataURL(); } catch (e) {}
+          cv.width = Math.round(r.width * 2);
+          cv.height = 220;
+          ctx.lineWidth = 5; ctx.lineCap = "round"; ctx.strokeStyle = color;
+          if (saved) {
+            var img = new Image();
+            img.onload = function () { ctx.drawImage(img, 0, 0, cv.width, cv.height); };
+            img.src = saved;
+          } else {
+            var old = read(DOODLE_KEY, null);
+            if (old) {
+              var img2 = new Image();
+              img2.onload = function () { ctx.drawImage(img2, 0, 0, cv.width, cv.height); };
+              img2.src = old;
+            }
+          }
+        }
+      }
+      function pos(e) {
+        var r = cv.getBoundingClientRect();
+        return { x: (e.clientX - r.left) * 2, y: (e.clientY - r.top) * 2 };
+      }
+      cv.addEventListener("pointerdown", function (e) { drawing = true; last = pos(e); cv.setPointerCapture(e.pointerId); });
+      cv.addEventListener("pointermove", function (e) {
+        if (!drawing) { return; }
+        var p = pos(e);
+        ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(p.x, p.y); ctx.stroke();
+        last = p;
+      });
+      function endStroke() {
+        if (!drawing) { return; }
+        drawing = false;
+        try { store(DOODLE_KEY, cv.toDataURL()); } catch (e) {}
+      }
+      cv.addEventListener("pointerup", endStroke);
+      cv.addEventListener("pointercancel", endStroke);
+      var row = el("div");
+      ["#1e3f8f", "#ef5350", "#58b368", "#f59e1b", "#8e44ad"].forEach(function (c) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "mini";
+        b.textContent = "●";
+        b.style.color = c;
+        b.addEventListener("click", function () { color = c; ctx.strokeStyle = c; });
+        row.appendChild(b);
+      });
+      var clr = el("button", "mini", "Clear");
+      clr.addEventListener("click", function () {
+        ctx.clearRect(0, 0, cv.width, cv.height);
+        try { localStorage.removeItem(DOODLE_KEY); } catch (e) {}
+      });
+      row.appendChild(clr);
+      w.appendChild(row);
+      requestAnimationFrame(sizeCanvas);
+      window.addEventListener("resize", sizeCanvas);
+      return w;
+    },
+    calculator: function () {
+      var w = el("div", "widget");
+      w.appendChild(el("h3", null, "🧮 Calculator"));
+      var out = el("div", "calc-out", "0");
+      w.appendChild(out);
+      var expr = "";
+      function show() { out.textContent = expr || "0"; }
+      function evaluate(s) {
+        // Safe two-pass evaluation: * and / first, then + and -.
+        var tokens = s.match(/(\d+\.?\d*|\+|\-|\*|\/)/g);
+        if (!tokens) { return "0"; }
+        var vals = [], ops = [];
+        function applyOp() {
+          var op = ops.pop(), b = vals.pop(), a = vals.pop();
+          if (op === "+") { vals.push(a + b); }
+          else if (op === "-") { vals.push(a - b); }
+          else if (op === "*") { vals.push(a * b); }
+          else if (op === "/") { if (b === 0) { throw new Error("div0"); } vals.push(a / b); }
+        }
+        var prec = { "+": 1, "-": 1, "*": 2, "/": 2 };
+        tokens.forEach(function (t) {
+          if (/^\d/.test(t)) { vals.push(parseFloat(t)); }
+          else {
+            while (ops.length && prec[ops[ops.length - 1]] >= prec[t]) { applyOp(); }
+            ops.push(t);
+          }
+        });
+        while (ops.length) { applyOp(); }
+        var r = vals[0];
+        if (!isFinite(r)) { throw new Error("bad"); }
+        return (Math.round(r * 1000000) / 1000000).toString();
+      }
+      var keys = document.createElement("div");
+      keys.className = "calc-keys";
+      ["7", "8", "9", "÷", "4", "5", "6", "×", "1", "2", "3", "−", "0", ".", "C", "+", "="].forEach(function (k) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.textContent = k;
+        if (k === "=") { b.className = "wide"; }
+        b.addEventListener("click", function () {
+          if (k === "C") { expr = ""; show(); }
+          else if (k === "=") {
+            try { expr = evaluate(expr.replace(/×/g, "*").replace(/÷/g, "/").replace(/−/g, "-")); } catch (e) { expr = ""; out.textContent = "Oops!"; return; }
+            show();
+          } else { expr += k; show(); }
+        });
+        keys.appendChild(b);
+      });
+      w.appendChild(keys);
+      return w;
+    },
+    timer: function () {
+      var w = el("div", "widget");
+      w.appendChild(el("h3", null, "⏱️ Timer"));
+      var big = el("div", "big", "0:00");
+      w.appendChild(big);
+      var start = null, acc = 0, ticking = null;
+      function render() {
+        var total = acc + (start ? (Date.now() - start) / 1000 : 0);
+        var m = Math.floor(total / 60), s = Math.floor(total % 60);
+        big.textContent = m + ":" + (s < 10 ? "0" : "") + s;
+      }
+      var go = el("button", "mini", "Start");
+      go.addEventListener("click", function () {
+        if (start) { acc += (Date.now() - start) / 1000; start = null; clearInterval(ticking); go.textContent = "Start"; }
+        else { start = Date.now(); ticking = setInterval(render, 250); go.textContent = "Stop"; }
+        render();
+      });
+      var rst = el("button", "mini", "Reset");
+      rst.addEventListener("click", function () { start = null; acc = 0; clearInterval(ticking); go.textContent = "Start"; render(); });
+      w.appendChild(go); w.appendChild(rst);
+      return w;
+    },
+    notes: function () {
+      var w = el("div", "widget");
+      w.appendChild(el("h3", null, "📝 Notes"));
+      var ta = document.createElement("textarea");
+      ta.rows = 4;
+      ta.placeholder = "Write a note to yourself…";
+      ta.value = read(NOTES_KEY, "");
+      ta.style.cssText = "width:100%;box-sizing:border-box;font-family:inherit;font-size:16px;border:2px solid #e5d5b3;border-radius:12px;padding:8px;";
+      ta.addEventListener("input", function () { store(NOTES_KEY, ta.value); });
+      w.appendChild(ta);
+      return w;
     }
-  })();
-</script>
+  };
+  var LIBRARY = [
+    { id: "clock", name: "Clock" },
+    { id: "fact", name: "Did you know?" },
+    { id: "stickers", name: "Sticker Book" },
+    { id: "doodle", name: "Doodle Pad" },
+    { id: "calculator", name: "Calculator" },
+    { id: "timer", name: "Timer" },
+    { id: "notes", name: "Notes" }
+  ];
+  var DEFAULT_ORDER = ["clock", "fact", "stickers", "doodle", "calculator"];
 
+  function boardState() {
+    var s = read(BOARD_KEY, null);
+    if (!s || !Array.isArray(s.order)) { return { order: DEFAULT_ORDER.slice() }; }
+    // Saved order is the truth. Defaults only seed a first visit with no
+    // saved state at all — removing a widget must stick, even a default.
+    var order = s.order.filter(function (id) { return BUILDERS[id]; });
+    return { order: order };
+  }
+  function saveBoard(order) { store(BOARD_KEY, { order: order }); }
+
+  function renderBoard() {
+    widgetsEl.innerHTML = "";
+    var state = boardState();
+    state.order.forEach(function (id, idx) {
+      var w = BUILDERS[id]();
+      w.setAttribute("data-widget", id);
+      var rm = el("button", "rm", "✕");
+      rm.type = "button";
+      rm.title = "Remove this widget";
+      rm.setAttribute("aria-label", "Remove " + id + " widget");
+      rm.addEventListener("click", function () {
+        var cur = boardState().order;
+        cur.splice(cur.indexOf(id), 1);
+        saveBoard(cur);
+        renderBoard();
+      });
+      w.appendChild(rm);
+      if (editing) {
+        var left = el("button", "mini", "◀");
+        left.type = "button";
+        left.addEventListener("click", function () {
+          var cur = boardState().order;
+          var i = cur.indexOf(id);
+          if (i > 0) { cur.splice(i - 1, 0, cur.splice(i, 1)[0]); saveBoard(cur); renderBoard(); }
+        });
+        var right = el("button", "mini", "▶");
+        right.type = "button";
+        right.addEventListener("click", function () {
+          var cur = boardState().order;
+          var i = cur.indexOf(id);
+          if (i < cur.length - 1) { cur.splice(i + 1, 0, cur.splice(i, 1)[0]); saveBoard(cur); renderBoard(); }
+        });
+        w.appendChild(left); w.appendChild(right);
+      }
+      widgetsEl.appendChild(w);
+    });
+
+    // Add-a-widget slot: offers every library widget not on the board.
+    var missing = LIBRARY.filter(function (l) { return state.order.indexOf(l.id) === -1; });
+    var slot = el("div", "widget add-slot");
+    slot.appendChild(el("div", "plus", "+"));
+    slot.appendChild(el("div", null, "Add a widget"));
+    if (missing.length) {
+      slot.addEventListener("click", function () {
+        slot.innerHTML = "";
+        slot.appendChild(el("div", null, "Pick one:"));
+        missing.forEach(function (l) {
+          var b = el("button", "mini", l.name);
+          b.type = "button";
+          b.addEventListener("click", function (e) {
+            e.stopPropagation();
+            var cur = boardState().order;
+            cur.push(l.id);
+            saveBoard(cur);
+            renderBoard();
+          });
+          slot.appendChild(b);
+        });
+      });
+    } else {
+      slot.appendChild(el("div", null, "All widgets are on the Board!"));
+    }
+    widgetsEl.appendChild(slot);
+  }
+
+  document.getElementById("board-edit").addEventListener("click", function () {
+    editing = !editing;
+    boardEl.classList.toggle("editing", editing);
+    this.textContent = editing ? "✅ Done Editing" : "✏️ Edit Board";
+    renderBoard();
+  });
+
+  renderBoard();
+})();
+</script>
 </body>
 </html>
