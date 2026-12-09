@@ -143,15 +143,44 @@ const grass = new THREE.Mesh(new THREE.CircleGeometry(3.7, 44),
 grass.rotation.x = -Math.PI / 2; grass.position.set(-0.25, 0.005, 0.1); grass.receiveShadow = true;
 scene.add(grass);
 
-// grass tufts + flowers
-const tuftMat = new THREE.MeshStandardMaterial({ color: 0x3f9142, roughness: 1 });
-for (let i = 0; i < 26; i++) {
-  const a = rnd() * Math.PI * 2, r = 0.7 + rnd() * 2.8;
-  const tuft = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.24 + rnd() * 0.16, 5), tuftMat);
-  tuft.position.set(-0.25 + Math.cos(a) * r, 0.12, 0.1 + Math.sin(a) * r);
-  tuft.rotation.set((rnd() - 0.5) * 0.35, 0, (rnd() - 0.5) * 0.35);
-  scene.add(tuft);
+// grass: clumps of thin bent blades (tapered planes), never cones
+const bladeGeo = new THREE.PlaneGeometry(0.06, 0.32, 1, 3);
+{
+  const bp = bladeGeo.attributes.position;
+  for (let i = 0; i < bp.count; i++) {
+    const y = bp.getY(i) + 0.16, f = y / 0.32;
+    bp.setX(i, bp.getX(i) * (1 - f * 0.85));   // taper to a point
+    bp.setZ(i, f * f * 0.11);                  // gentle forward arc
+    bp.setY(i, y);
+  }
+  bladeGeo.computeVertexNormals();
 }
+const bladeMat = new THREE.MeshStandardMaterial({ roughness: 1, side: THREE.DoubleSide });
+const blades = new THREE.InstancedMesh(bladeGeo, bladeMat, 30 * 6);
+{
+  const m = new THREE.Matrix4(), e = new THREE.Euler(), q = new THREE.Quaternion(),
+    p = new THREE.Vector3(), s = new THREE.Vector3(), col = new THREE.Color();
+  const cA = new THREE.Color(0x2e7a30), cB = new THREE.Color(0x5cb85a);
+  let idx = 0;
+  for (let c = 0; c < 30; c++) {
+    const a = rnd() * Math.PI * 2, r = 0.8 + rnd() * 2.7;
+    const cx = -0.25 + Math.cos(a) * r, cz = 0.1 + Math.sin(a) * r;
+    for (let b = 0; b < 6; b++) {
+      p.set(cx + (rnd() - 0.5) * 0.13, 0.01, cz + (rnd() - 0.5) * 0.13);
+      e.set((rnd() - 0.5) * 0.55, rnd() * Math.PI, (rnd() - 0.5) * 0.55);
+      q.setFromEuler(e);
+      const sc = 0.7 + rnd() * 0.7;
+      s.set(sc, sc * (0.85 + rnd() * 0.5), sc);
+      m.compose(p, q, s);
+      blades.setMatrixAt(idx, m);
+      col.copy(cA).lerp(cB, rnd());
+      blades.setColorAt(idx, col);
+      idx++;
+    }
+  }
+  blades.count = idx;
+}
+scene.add(blades);
 // clouds
 const cloudMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 });
 const clouds = [];
@@ -296,45 +325,75 @@ humboRoot.add(bodyG);
   belly.position.set(0, 0.86, 0.40); belly.scale.set(0.88, 0.88, 0.68);
   bodyG.add(belly);
 }
-{ // fur: ~1700 instanced strands that DROOP like hair, longer at the skirt
-  const strand = new THREE.ConeGeometry(0.024, 0.27, 5);
-  strand.translate(0, 0.12, 0);
-  const COUNT = 2200;
-  const fur = new THREE.InstancedMesh(strand, furMat, COUNT);
-  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), qt = new THREE.Quaternion();
-  const up = new THREE.Vector3(0, 1, 0), dir = new THREE.Vector3(), p = new THREE.Vector3();
-  const sc = new THREE.Vector3(), col = new THREE.Color();
-  let placed = 0, guard = 0;
-  while (placed < COUNT && guard++ < COUNT * 30) {
-    // fibonacci-ish random direction
-    const y = rnd() * 2 - 1, a = rnd() * Math.PI * 2, r = Math.sqrt(1 - y * y);
-    dir.set(r * Math.cos(a), y, r * Math.sin(a));
-    if (dir.y < -0.78) continue;                                   // ground clearance
-    if (dir.z > 0.48 && dir.y > -0.55) continue;                   // face opening (eyes + mouth)
-    if (dir.z > 0.52 && dir.y <= -0.55) continue;                  // belly opening
-    p.set(dir.x * 0.95, 1.22 + dir.y * 0.95 * 1.07, dir.z * 0.95 * 0.92);
-    // droop: strands hang downward like hair instead of pointing straight out
-    const hang = dir.clone().multiplyScalar(1 - (dir.y > 0.55 ? 0.25 : 0.55));
-    hang.y -= (dir.y > 0.55 ? 0.25 : 0.55); hang.normalize();
-    q.setFromUnitVectors(up, hang);
-    qt.setFromAxisAngle(new THREE.Vector3(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).normalize(), rnd() * 0.38);
-    q.multiply(qt);
-    let s = 0.65 + rnd() * 0.55;
-    if (dir.y < -0.30) s *= 1.25;                                  // shaggy skirt
-    if (dir.y > 0.75) s *= 1.1;                                    // crown tufts
-    sc.set(s, s * (0.9 + rnd() * 0.35), s);
-    m.compose(p, q, sc);
-    fur.setMatrixAt(placed, m);
-    col.copy(FUR_A).lerp(FUR_B, rnd());
-    fur.setColorAt(placed, col);
-    placed++;
+{ // fur: TWO layers of curved strands grown in clumped tufts and swept
+  // back + down like hair — a short dark undercoat under a longer, varied
+  // top coat — so the silhouette reads soft, not porcupine-stiff.
+  function strandGeo(rBase, rTip, len) {
+    const g = new THREE.CylinderGeometry(rTip, rBase, len, 4, 3, true);
+    g.translate(0, len / 2, 0);
+    const pos = g.attributes.position;
+    for (let i = 0; i < pos.count; i++) {           // bake an arc into every strand
+      const f = pos.getY(i) / len;
+      pos.setZ(i, pos.getZ(i) + f * f * 0.30 * len);
+    }
+    g.computeVertexNormals();
+    return g;
   }
-  fur.count = placed;
-  fur.castShadow = true;
-  bodyG.add(fur);
+  // tuft anchors: strands are sampled around an anchor point, so
+  // neighbours share sweep direction and length — clumps, not fuzz
+  const ANCHORS = [];
+  for (let i = 0; i < 130; i++) {
+    const y = rnd() * 2 - 1, a = rnd() * Math.PI * 2, r = Math.sqrt(1 - y * y);
+    ANCHORS.push({ d: new THREE.Vector3(r * Math.cos(a), y, r * Math.sin(a)), len: 0.8 + rnd() * 0.45, seed: rnd() * Math.PI * 2 });
+  }
+  const DOWNv = new THREE.Vector3(0, -1, 0), BACKv = new THREE.Vector3(0, 0, -1);
+  function furLayer(count, geo, colA, colB, lenMin, lenVar) {
+    const mesh = new THREE.InstancedMesh(geo, furMat, count);
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), twist = new THREE.Quaternion();
+    const dir = new THREE.Vector3(), flow = new THREE.Vector3(), p = new THREE.Vector3();
+    const sc = new THREE.Vector3(), col = new THREE.Color(), t1 = new THREE.Vector3(), t2 = new THREE.Vector3();
+    let placed = 0, guard = 0;
+    while (placed < count && guard++ < count * 40) {
+      const an = ANCHORS[(rnd() * ANCHORS.length) | 0];
+      t1.set(1, 0, 0); if (Math.abs(an.d.x) > 0.9) t1.set(0, 0, 1);
+      t2.crossVectors(an.d, t1).normalize(); t1.crossVectors(t2, an.d).normalize();
+      dir.copy(an.d)
+        .addScaledVector(t1, (rnd() - 0.5) * 0.30)
+        .addScaledVector(t2, (rnd() - 0.5) * 0.30).normalize();
+      if (dir.y < -0.80) continue;                                   // ground clearance
+      if (dir.z > 0.46 && dir.y > -0.58) continue;                   // face opening (eyes + mouth)
+      if (dir.z > 0.50 && dir.y <= -0.58) continue;                  // belly opening
+      p.set(dir.x * 0.95, 1.22 + dir.y * 1.017, dir.z * 0.874).addScaledVector(dir, -0.03);
+      // flow: mostly ALONG the skin — sweep back and hang down, so strands
+      // hug the body instead of radiating off it. On the crown the outward
+      // weight fades out entirely, so the crest sweeps BACK, not up.
+      const downW = 0.95 - 0.55 * Math.max(dir.y, 0);
+      const outW = 0.48 - 0.28 * Math.max(dir.y, 0);
+      flow.copy(dir).multiplyScalar(outW)
+        .addScaledVector(DOWNv, downW)
+        .addScaledVector(BACKv, 0.50).normalize();
+      q.setFromUnitVectors(new THREE.Vector3(0, 1, 0), flow);
+      twist.setFromAxisAngle(flow, an.seed + (rnd() - 0.5) * 1.1);   // tuft-mates arc together
+      q.premultiply(twist);
+      const s = (lenMin + rnd() * lenVar) * an.len;
+      sc.set(0.9 + rnd() * 0.3, s, 0.9 + rnd() * 0.3);
+      m.compose(p, q, sc);
+      mesh.setMatrixAt(placed, m);
+      col.copy(colA).lerp(colB, rnd());
+      mesh.setColorAt(placed, col);
+      placed++;
+    }
+    mesh.count = placed;
+    mesh.castShadow = true;
+    bodyG.add(mesh);
+  }
+  furLayer(1500, strandGeo(0.034, 0.010, 0.20), new THREE.Color(0x45239c), new THREE.Color(0x5e35b4), 0.55, 0.45);
+  furLayer(1900, strandGeo(0.026, 0.004, 0.30), new THREE.Color(0x6538bd), new THREE.Color(0x9a6cf0), 0.75, 0.72);
 }
-// eyes: oriented along the head's surface normal so the eyeball's face
-// points outward, with the centre pushed proud of the fur line
+// eyes: the ball is sunk INTO the head (centre behind the skin line) and
+// framed by a socket rim + an upper lid, so it belongs to the face
+// instead of reading as a googly ball stuck on. Both eyes are aimed at
+// ONE shared gaze point afterwards, so the pupils agree.
 function makeEye(side) {
   const eye = new THREE.Group();
   const white = new THREE.Mesh(new THREE.SphereGeometry(0.22, 24, 18),
@@ -350,38 +409,79 @@ function makeEye(side) {
     new THREE.MeshBasicMaterial({ color: 0xffffff }));
   glint.position.set(0.042, 0.052, 0.20);
   eye.add(white, iris, pupil, glint);
+  // socket rim: a purple ring where the ball meets the head
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.20, 0.065, 10, 22),
+    new THREE.MeshStandardMaterial({ color: 0x6639bc, roughness: 1 }));
+  rim.position.z = -0.045;
+  eye.add(rim);
+  // upper lid: a shallow purple cap over just the top edge of the ball —
+  // a brow line, not a hood (a deep cap made him look asleep)
+  const lid = new THREE.Mesh(new THREE.SphereGeometry(0.232, 24, 12, 0, Math.PI * 2, 0, 0.60),
+    new THREE.MeshStandardMaterial({ color: 0x6f42c4, roughness: 1 }));
+  lid.scale.set(1, 1.1, 0.66);
+  lid.rotation.x = 0.28;
+  lid.position.z = -0.012;
+  eye.add(lid);
   const off = new THREE.Vector3(side * 0.34, 0.40, 0.80);
   const n = new THREE.Vector3(off.x / 0.95, off.y / 1.017, off.z / 0.874).normalize();
-  eye.position.set(off.x, 1.22 + off.y, off.z).addScaledVector(n, 0.03);
-  eye.lookAt(eye.position.clone().add(n));
+  eye.position.set(off.x, 1.22 + off.y, off.z).addScaledVector(n, -0.04);
   bodyG.add(eye);
   return eye;
 }
 const eyeL = makeEye(1), eyeR = makeEye(-1);
+scene.updateMatrixWorld(true);
+{ // shared gaze: ahead of the face at EYE height (a low target made him
+  // stare at the floor), a touch toward the bass (his local -x)
+  const gaze = bodyG.localToWorld(new THREE.Vector3(-0.55, 1.55, 3.4));
+  eyeL.lookAt(gaze); eyeR.lookAt(gaze);
+}
 // mouth: dark cavity + upper teeth (fixed) + jaw (lower teeth, tongue)
 const mouthG = new THREE.Group();
 mouthG.position.set(0, 1.02, 0.80);
 bodyG.add(mouthG);
 const cavity = new THREE.Mesh(new THREE.SphereGeometry(0.30, 24, 18),
   new THREE.MeshStandardMaterial({ color: 0x2b0a30, roughness: 0.9 }));
-cavity.scale.set(1.45, 0.55, 0.50);
+cavity.scale.set(1.34, 0.55, 0.50);
 mouthG.add(cavity);
+// lip rim: a flattened darker-purple ring that seats the mouth in the face
+const lipRim = new THREE.Mesh(new THREE.TorusGeometry(0.295, 0.052, 10, 28),
+  new THREE.MeshStandardMaterial({ color: 0x5a33a6, roughness: 0.95 }));
+lipRim.scale.set(1.34, 0.55, 0.6);
+lipRim.position.z = 0.055;
+mouthG.add(lipRim);
 const teethMat = new THREE.MeshStandardMaterial({ color: 0xfffdf4, roughness: 0.35 });
-for (let i = 0; i < 4; i++) {
-  const t = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.12, 0.05), teethMat);
-  t.position.set(-0.135 + i * 0.09, 0.10, 0.16);
-  mouthG.add(t);
+// one tooth: a tapered box (wider at the gum, narrower at the tip),
+// origin on the gum line; flip=true points it up (lower jaw)
+function tooth(w, h, flip) {
+  const g = new THREE.CylinderGeometry(flip ? w * 0.36 : w * 0.5, flip ? w * 0.5 : w * 0.36, h, 4);
+  g.rotateY(Math.PI / 4);
+  g.translate(0, flip ? h / 2 : -h / 2, 0);
+  return new THREE.Mesh(g, teethMat);
+}
+// upper teeth: five SEPARATE teeth with real gaps and slight irregularity,
+// hung from the top inside edge of the mouth (the group rides the cavity
+// top in animate(), so they stay seated as the mouth opens)
+const upperTeethG = new THREE.Group();
+mouthG.add(upperTeethG);
+const UPPER_H = [0.15, 0.175, 0.16, 0.17, 0.14];
+for (let i = 0; i < 5; i++) {
+  const t = tooth(0.082, UPPER_H[i], false);
+  t.position.set(-0.21 + i * 0.105, 0, 0.085);
+  t.rotation.z = (rnd() - 0.5) * 0.09;
+  upperTeethG.add(t);
 }
 const jawG = new THREE.Group();
 mouthG.add(jawG);
-for (let i = 0; i < 3; i++) {
-  const t = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.09, 0.05), teethMat);
-  t.position.set(-0.09 + i * 0.09, -0.085, 0.09);
+const LOWER_H = [0.085, 0.105, 0.095, 0.08];
+for (let i = 0; i < 4; i++) {
+  const t = tooth(0.078, LOWER_H[i], true);
+  t.position.set(-0.155 + i * 0.103, -0.135, 0.10);
+  t.rotation.z = (rnd() - 0.5) * 0.09;
   jawG.add(t);
 }
 const tongue = new THREE.Mesh(new THREE.SphereGeometry(0.16, 16, 12),
   new THREE.MeshStandardMaterial({ color: 0xd96a86, roughness: 0.6 }));
-tongue.scale.set(1, 0.32, 0.7); tongue.position.set(0, -0.115, 0.05);
+tongue.scale.set(1, 0.32, 0.7); tongue.position.set(0, -0.135, 0.05);
 jawG.add(tongue);
 // feet with talons (planted on the ground, outside the bobbing group)
 for (const side of [1, -1]) {
@@ -423,10 +523,10 @@ function makeArm(L1, L2) {
   paw.scale.set(1, 0.8, 1.15); paw.castShadow = true;
   pawG.add(paw);
   for (let i = 0; i < 3; i++) { // fingers curling on from the paw
-    const f = new THREE.Mesh(new THREE.CapsuleGeometry(0.038, 0.09, 4, 8),
+    const f = new THREE.Mesh(new THREE.CapsuleGeometry(0.036, 0.12, 4, 8),
       new THREE.MeshStandardMaterial({ color: 0x7d4fd0, roughness: 0.9 }));
-    f.position.set((i - 1) * 0.085, -0.10, 0.10);
-    f.rotation.x = 0.7;
+    f.position.set((i - 1) * 0.09, -0.11, 0.10);
+    f.rotation.x = 0.85;
     pawG.add(f);
   }
   const thumb = new THREE.Mesh(new THREE.CapsuleGeometry(0.038, 0.08, 4, 8),
@@ -506,7 +606,7 @@ let frameCount = 0, winCross = 0;
 let nextBlink = 2.5, blinkUntil = -1;
 let fpsFrames = 0, fpsTime = 0, fps = 0;
 const _grip = new THREE.Vector3(), _pluck = new THREE.Vector3(), _pull = new THREE.Vector3();
-const BEND_NECK = new THREE.Vector3(-0.55, -0.45, -0.70);
+const BEND_NECK = new THREE.Vector3(-0.70, -0.30, 0.55);
 // RMS of humbo.ogg per 8th-note window (measured with ffmpeg + python)
 const ENV = [0.139, 0.093, 0.124, 0.129, 0.158, 0.142, 0.214, 0.228, 0.246, 0.242, 0.179, 0.154, 0.160, 0.194, 0.125, 0.141, 0.141, 0.095, 0.131, 0.129, 0.160, 0.142, 0.209, 0.227, 0.246, 0.240, 0.179, 0.149, 0.151, 0.177, 0.126, 0.135];
 const BEND_PLUCK = new THREE.Vector3(0.05, -1.0, 0.20);
@@ -555,8 +655,11 @@ function animate() {
   bodyG.scale.set(1 + beatPulse * 0.012, 1 - beatPulse * 0.020, 1 + beatPulse * 0.012);
   humboRoot.rotation.y = HUMBO_FACE + Math.sin((audio.playing ? phase : wall * 0.46) / (BEAT * 8) * Math.PI * 2) * 0.030;
 
-  // mouth + jaw follow the notes
+  // mouth + jaw follow the notes; the lip rim stretches with the cavity
+  // and the upper teeth stay hung from the cavity's top inside edge
   cavity.scale.y = 0.55 + mouth * 0.85;
+  lipRim.scale.y = 0.55 + mouth * 0.85;
+  upperTeethG.position.y = 0.30 * (0.55 + mouth * 0.85) - 0.03;
   jawG.position.y = -mouth * 0.13;
   jawG.rotation.x = mouth * 0.22;
 
@@ -568,10 +671,11 @@ function animate() {
   // arms: neck paw grips (slides a touch each bar), pluck paw pulls the strings
   humboRoot.updateMatrixWorld(true);
   bass.updateMatrixWorld(true);
-  _grip.set(0.09, 2.38 + Math.sin((audio.playing ? phase : 0) / (BEAT * 4) * Math.PI * 2) * 0.045, 0.27);
+  _grip.set(0.03, 2.28 + Math.sin((audio.playing ? phase : 0) / (BEAT * 4) * Math.PI * 2) * 0.04, 0.25);
   bass.localToWorld(_grip);
   bodyG.worldToLocal(_grip);
   solveArm(armNeck, SHOULDER_NECK, _grip, BEND_NECK);
+  armNeck.pawG.rotation.x = 0.4;   // tip the paw so the fingers wrap over the fingerboard
   _pluck.set(0.15, 1.60, 0.31);
   bass.localToWorld(_pluck);
   _pull.set(Math.sin(0.46), 0, Math.cos(0.46)).multiplyScalar(pluckEnv * 0.13);
