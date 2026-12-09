@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Comic Maker — Out of the Box</title>
+<link rel="stylesheet" href="../../assets/shell.css">
+<link rel="stylesheet" href="../../assets/skin.css">
+<link rel="stylesheet" href="../../assets/mystuff.css">
+<style>
+  #page { display: block; width: 100%; height: auto; border: 4px solid #1e3f8f; border-radius: 14px; background: #fff; touch-action: none; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; margin: 8px 0; }
+  .chip { font-family: inherit; font-size: 15px; font-weight: 800; padding: 8px 13px; border-radius: 999px; border: 3px solid #1e3f8f; background: #fff; color: #1e3f8f; cursor: pointer; }
+  .chip.on { background: #3f8fd2; color: #fff; }
+  .chip.char { padding: 5px 9px; }
+  .chip.char svg { width: 40px; height: 40px; display: block; }
+  .big-btn { font-family: inherit; font-size: 17px; font-weight: 800; padding: 10px 16px; border-radius: 999px; border: 3px solid #1e3f8f; background: #fff; color: #1e3f8f; cursor: pointer; }
+  .big-btn:disabled { opacity: .4; }
+  #bubblebar { display: none; gap: 7px; justify-content: center; margin: 8px 0; }
+  #bubblebar.open { display: flex; }
+  #bubbletext { font-family: inherit; font-size: 17px; padding: 9px 12px; border: 3px solid #1e3f8f; border-radius: 999px; width: min(230px, 55vw); }
+  h3 { margin: 12px 0 4px; color: #5b4632; }
+</style>
+</head>
+<body>
+
+<main class="skin-wrap">
+  <h1>💬 Comic Maker</h1>
+  <p class="lede">Pick a page layout, fill the panels with characters, and give them things to say!</p>
+
+  <div class="row" id="layoutrow">
+    <span style="font-weight:800">Page:</span>
+    <button type="button" class="chip" data-layout="1">1 big panel</button>
+    <button type="button" class="chip" data-layout="2v">2 side by side</button>
+    <button type="button" class="chip" data-layout="2h">2 stacked</button>
+    <button type="button" class="chip" data-layout="3">3 in a strip</button>
+    <button type="button" class="chip on" data-layout="4">4 squares</button>
+  </div>
+
+  <canvas id="page" width="640" height="800"></canvas>
+
+  <h3>1. Pick a panel, then a background</h3>
+  <div class="row" id="bgrow">
+    <button type="button" class="chip" data-bg="sky">☀️ Sky</button>
+    <button type="button" class="chip" data-bg="grass">🌳 Park</button>
+    <button type="button" class="chip" data-bg="space">🚀 Space</button>
+    <button type="button" class="chip" data-bg="sea">🌊 Sea</button>
+    <button type="button" class="chip" data-bg="room">🏠 Room</button>
+    <button type="button" class="chip" data-bg="white">⬜ Blank</button>
+  </div>
+
+  <h3>2. Add characters to the panel</h3>
+  <div class="row" id="charrow"></div>
+  <div class="row">
+    <button type="button" class="big-btn" id="flipbtn" disabled>↔️ Flip</button>
+    <button type="button" class="big-btn" id="bigbtn" disabled>🔍 Bigger</button>
+    <button type="button" class="big-btn" id="smallbtn" disabled>🔍 Smaller</button>
+    <button type="button" class="big-btn" id="delbtn" disabled>🗑 Take out</button>
+  </div>
+  <p class="lede" style="font-size:15px">Drag a character to move it. Tap it to pick it.</p>
+
+  <h3>3. Give them something to say</h3>
+  <div class="row">
+    <button type="button" class="big-btn" id="addbubble">💬 Add a speech bubble</button>
+    <button type="button" class="big-btn" id="delbubble" disabled>🗑 Take bubble out</button>
+  </div>
+  <div id="bubblebar">
+    <input id="bubbletext" type="text" maxlength="60" placeholder="Type the words…">
+    <button type="button" class="big-btn" id="bubbleset">Say it!</button>
+  </div>
+  <p class="lede" style="font-size:15px">Press 📦 Save to My Stuff — then tap your comic on the shelf to read it big!</p>
+</main>
+
+<script src="../../assets/skin.js" defer></script>
+<script src="../../assets/mystuff.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  /* ------- our own characters (SVG, drawn for the box) ------- */
+  function svgWrap(inner) {
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">' + inner + "</svg>";
+  }
+  var CHARS = [
+    { id: "cat", name: "Cat", svg: svgWrap(
+      '<path d="M22 34 L28 12 L44 24 Z" fill="#f59e1b" stroke="#2b2118" stroke-width="3"/>' +
+      '<path d="M78 34 L72 12 L56 24 Z" fill="#f59e1b" stroke="#2b2118" stroke-width="3"/>' +
+      '<ellipse cx="50" cy="68" rx="26" ry="24" fill="#f59e1b" stroke="#2b2118" stroke-width="3"/>' +
+      '<circle cx="50" cy="42" r="24" fill="#ffb84d" stroke="#2b2118" stroke-width="3"/>' +
+      '<circle cx="41" cy="40" r="3.4" fill="#2b2118"/><circle cx="59" cy="40" r="3.4" fill="#2b2118"/>' +
+      '<path d="M46 50 Q50 54 54 50" stroke="#2b2118" stroke-width="3" fill="none" stroke-linecap="round"/>' +
+      '<path d="M14 44 L30 47 M15 54 L30 51 M86 44 L70 47 M85 54 L70 51" stroke="#2b2118" stroke-width="2.4" stroke-linecap="round"/>') },
+    { id: "dog", name: "Dog", svg: svgWrap(
+      '<ellipse cx="24" cy="34" rx="9" ry="20" fill="#8d5a33" stroke="#2b2118" stroke-width="3"/>' +
+      '<ellipse cx="76" cy="34" rx="9" ry="20" fill="#8d5a33" stroke="#2b2118" stroke-width="3"/>' +
+      '<ellipse cx="50" cy="70" rx="25" ry="23" fill="#b07a45" stroke="#2b2118" stroke-width="3"/>' +
+      '<circle cx="50" cy="42" r="24" fill="#c98f54" stroke="#2b2118" stroke-width="3"/>' +
+      '<ellipse cx="50" cy="52" rx="10" ry="7" fill="#e8c39a" stroke="#2b2118" stroke-width="2.4"/>' +
+      '<circle cx="50" cy="48" r="3.6" fill="#2b2118"/>' +
+      '<circle cx="41" cy="38" r="3.4" fill="#2b2118"/><circle cx="59" cy="38" r="3.4" fill="#2b2118"/>') },
+    { id: "robot", name: "Robot", svg: svgWrap(
+      '<line x1="50" y1="16" x2="50" y2="5" stroke="#2b2118" stroke-width="3"/>' +
+      '<circle cx="50" cy="5" r="4" fill="#ef5350" stroke="#2b2118" stroke-width="2.4"/>' +
+      '<rect x="24" y="58" width="52" height="34" rx="7" fill="#9e9e9e" stroke="#2b2118" stroke-width="3"/>' +
+      '<rect x="42" y="68" width="16" height="12" rx="3" fill="#58b368" stroke="#2b2118" stroke-width="2.4"/>' +
+      '<rect x="22" y="16" width="56" height="40" rx="9" fill="#cfd8dc" stroke="#2b2118" stroke-width="3"/>' +
+      '<circle cx="40" cy="34" r="5" fill="#3f8fd2" stroke="#2b2118" stroke-width="2.4"/>' +
+      '<circle cx="60" cy="34" r="5" fill="#3f8fd2" stroke="#2b2118" stroke-width="2.4"/>' +
+      '<rect x="38" y="46" width="24" height="4" rx="2" fill="#2b2118"/>') },
+    { id: "bunny", name: "Bunny", svg: svgWrap(
+      '<ellipse cx="36" cy="16" rx="7" ry="15" fill="#f2f2f2" stroke="#2b2118" stroke-width="3"/>' +
+      '<ellipse cx="64" cy="16" rx="7" ry="15" fill="#f2f2f2" stroke="#2b2118" stroke-width="3"/>' +
+      '<ellipse cx="36" cy="17" rx="3" ry="9" fill="#ff6b9d"/>' +
+      '<ellipse cx="64" cy="17" rx="3" ry="9" fill="#ff6b9d"/>' +
+      '<ellipse cx="50" cy="70" rx="24" ry="23" fill="#f2f2f2" stroke="#2b2118" stroke-width="3"/>' +
+      '<circle cx="50" cy="44" r="23" fill="#ffffff" stroke="#2b2118" stroke-width="3"/>' +
+      '<circle cx="42" cy="42" r="3.2" fill="#2b2118"/><circle cx="58" cy="42" r="3.2" fill="#2b2118"/>' +
+      '<path d="M47 50 L53 50 L50 54 Z" fill="#ff6b9d"/>' +
+      '<path d="M50 54 L50 58 M50 58 L45 56 M50 58 L55 56" stroke="#2b2118" stroke-width="2.2" fill="none" stroke-linecap="round"/>') },
+    { id: "bear", name: "Bear", svg: svgWrap(
+      '<circle cx="29" cy="22" r="10" fill="#8d5a33" stroke="#2b2118" stroke-width="3"/>' +
+      '<circle cx="71" cy="22" r="10" fill="#8d5a33" stroke="#2b2118" stroke-width="3"/>' +
+      '<ellipse cx="50" cy="70" rx="26" ry="24" fill="#8d5a33" stroke="#2b2118" stroke-width="3"/>' +
+      '<circle cx="50" cy="42" r="25" fill="#a06a3c" stroke="#2b2118" stroke-width="3"/>' +
+      '<ellipse cx="50" cy="52" rx="11" ry="8" fill="#e8c39a" stroke="#2b2118" stroke-width="2.4"/>' +
+      '<circle cx="50" cy="48" r="3.6" fill="#2b2118"/>' +
+      '<circle cx="41" cy="38" r="3.4" fill="#2b2118"/><circle cx="59" cy="38" r="3.4" fill="#2b2118"/>') },
+    { id: "bird", name: "Bird", svg: svgWrap(
+      '<ellipse cx="50" cy="58" rx="27" ry="26" fill="#3f8fd2" stroke="#2b2118" stroke-width="3"/>' +
+      '<path d="M30 55 Q12 48 16 66 Q28 70 34 64 Z" fill="#2f6fb2" stroke="#2b2118" stroke-width="3"/>' +
+      '<circle cx="50" cy="34" r="19" fill="#58a6e8" stroke="#2b2118" stroke-width="3"/>' +
+      '<path d="M44 22 Q50 8 58 20 Q50 16 44 22 Z" fill="#ef5350" stroke="#2b2118" stroke-width="2.4"/>' +
+      '<circle cx="44" cy="33" r="3.2" fill="#2b2118"/><circle cx="58" cy="33" r="3.2" fill="#2b2118"/>' +
+      '<path d="M47 40 L58 43 L47 47 Z" fill="#f59e1b" stroke="#2b2118" stroke-width="2.2"/>' +
+      '<path d="M44 84 L44 92 M58 84 L58 92" stroke="#f59e1b" stroke-width="3.4" stroke-linecap="round"/>') },
+    { id: "fish", name: "Fish", svg: svgWrap(
+      '<path d="M78 50 L96 32 L96 68 Z" fill="#8e44ad" stroke="#2b2118" stroke-width="3"/>' +
+      '<ellipse cx="44" cy="50" rx="36" ry="24" fill="#b06cc9" stroke="#2b2118" stroke-width="3"/>' +
+      '<path d="M40 30 Q50 16 60 29 Q48 24 40 30 Z" fill="#8e44ad" stroke="#2b2118" stroke-width="2.6"/>' +
+      '<circle cx="28" cy="46" r="4" fill="#fff" stroke="#2b2118" stroke-width="2.2"/>' +
+      '<circle cx="28" cy="46" r="2" fill="#2b2118"/>' +
+      '<path d="M14 56 Q20 60 26 56" stroke="#2b2118" stroke-width="2.6" fill="none" stroke-linecap="round"/>' +
+      '<circle cx="60" cy="42" r="3" fill="#d9a7e8"/><circle cx="66" cy="56" r="2.4" fill="#d9a7e8"/>') },
+    { id: "monster", name: "Monster", svg: svgWrap(
+      '<path d="M30 26 Q22 8 36 12 Q40 20 38 28 Z" fill="#58b368" stroke="#2b2118" stroke-width="3"/>' +
+      '<path d="M70 26 Q78 8 64 12 Q60 20 62 28 Z" fill="#58b368" stroke="#2b2118" stroke-width="3"/>' +
+      '<ellipse cx="50" cy="58" rx="30" ry="34" fill="#7cc98a" stroke="#2b2118" stroke-width="3"/>' +
+      '<circle cx="50" cy="42" r="13" fill="#fff" stroke="#2b2118" stroke-width="3"/>' +
+      '<circle cx="50" cy="42" r="6" fill="#2b2118"/>' +
+      '<path d="M34 66 Q50 78 66 66 L62 74 L56 68 L50 75 L44 68 L38 74 Z" fill="#fff" stroke="#2b2118" stroke-width="2.4"/>' +
+      '<circle cx="30" cy="58" r="3" fill="#58b368"/><circle cx="70" cy="62" r="3" fill="#58b368"/>') }
+  ];
+  function charById(id) {
+    for (var i = 0; i < CHARS.length; i++) if (CHARS[i].id === id) return CHARS[i];
+    return CHARS[0];
+  }
+  var imgCache = {};
+  function charImg(id) {
+    if (imgCache[id]) return imgCache[id];
+    var img = new Image();
+    img.onload = function () { render(); };
+    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(charById(id).svg);
+    imgCache[id] = img;
+    return img;
+  }
+
+  /* ------- comic state ------- */
+  var LAYOUTS = {
+    "1": [{ x: 0, y: 0, w: 1, h: 1 }],
+    "2v": [{ x: 0, y: 0, w: 0.5, h: 1 }, { x: 0.5, y: 0, w: 0.5, h: 1 }],
+    "2h": [{ x: 0, y: 0, w: 1, h: 0.5 }, { x: 0, y: 0.5, w: 1, h: 0.5 }],
+    "3": [{ x: 0, y: 0, w: 1, h: 0.34 }, { x: 0, y: 0.34, w: 1, h: 0.33 }, { x: 0, y: 0.67, w: 1, h: 0.33 }],
+    "4": [{ x: 0, y: 0, w: 0.5, h: 0.5 }, { x: 0.5, y: 0, w: 0.5, h: 0.5 },
+          { x: 0, y: 0.5, w: 0.5, h: 0.5 }, { x: 0.5, y: 0.5, w: 0.5, h: 0.5 }]
+  };
+  var comic = { layout: "4", panels: [] };
+  function freshPanels(layout) {
+    return LAYOUTS[layout].map(function () {
+      return { bg: "white", chars: [], bubbles: [] };
+    });
+  }
+  comic.panels = freshPanels("4");
+  var selPanel = 0, selChar = -1, selBubble = -1;
+
+  var canvas = document.getElementById("page");
+  var ctx = canvas.getContext("2d");
+  var PW = 640, PH = 800, GUT = 10;
+
+  function panelRect(i) {
+    var L = LAYOUTS[comic.layout][i];
+    return { x: L.x * PW + GUT / 2, y: L.y * PH + GUT / 2, w: L.w * PW - GUT, h: L.h * PH - GUT };
+  }
+  function drawBG(x, r, bg) {
+    x.save();
+    x.beginPath(); x.rect(r.x, r.y, r.w, r.h); x.clip();
+    if (bg === "sky") {
+      var g1 = x.createLinearGradient(0, r.y, 0, r.y + r.h);
+      g1.addColorStop(0, "#8ecdf0"); g1.addColorStop(1, "#dff3fd");
+      x.fillStyle = g1; x.fillRect(r.x, r.y, r.w, r.h);
+      x.fillStyle = "#f7c948";
+      x.beginPath(); x.arc(r.x + r.w * 0.82, r.y + r.h * 0.18, r.h * 0.09, 0, 7); x.fill();
+      x.fillStyle = "#ffffff";
+      [[0.2, 0.16, 0.09], [0.55, 0.1, 0.07]].forEach(function (c) {
+        x.beginPath();
+        x.arc(r.x + r.w * c[0], r.y + r.h * c[1], r.h * c[2], 0, 7);
+        x.arc(r.x + r.w * c[0] + r.h * c[2], r.y + r.h * c[1], r.h * c[2] * 0.8, 0, 7);
+        x.fill();
+      });
+    } else if (bg === "grass") {
+      x.fillStyle = "#bfe8ff"; x.fillRect(r.x, r.y, r.w, r.h * 0.6);
+      x.fillStyle = "#7cc98a"; x.fillRect(r.x, r.y + r.h * 0.6, r.w, r.h * 0.4);
+      x.fillStyle = "#58b368";
+      x.beginPath(); x.arc(r.x + r.w * 0.15, r.y + r.h * 0.55, r.h * 0.13, 0, 7); x.fill();
+    } else if (bg === "space") {
+      x.fillStyle = "#1c2340"; x.fillRect(r.x, r.y, r.w, r.h);
+      x.fillStyle = "#ffffff";
+      for (var i = 0; i < 26; i++) {
+        var sx = r.x + ((i * 137) % 100) / 100 * r.w;
+        var sy = r.y + ((i * 89) % 100) / 100 * r.h;
+        x.fillRect(sx, sy, 3, 3);
+      }
+      x.fillStyle = "#e8e4da";
+      x.beginPath(); x.arc(r.x + r.w * 0.8, r.y + r.h * 0.2, r.h * 0.1, 0, 7); x.fill();
+    } else if (bg === "sea") {
+      var g2 = x.createLinearGradient(0, r.y, 0, r.y + r.h);
+      g2.addColorStop(0, "#7fd4e8"); g2.addColorStop(1, "#1f6fb2");
+      x.fillStyle = g2; x.fillRect(r.x, r.y, r.w, r.h);
+      x.strokeStyle = "rgba(255,255,255,0.65)"; x.lineWidth = 3;
+      for (var wv = 0; wv < 4; wv++) {
+        x.beginPath();
+        var wy = r.y + r.h * (0.25 + wv * 0.2);
+        for (var wx = 0; wx <= r.w; wx += 16) {
+          x.lineTo(r.x + wx, wy + Math.sin(wx / 22 + wv) * 4);
+        }
+        x.stroke();
+      }
+    } else if (bg === "room") {
+      x.fillStyle = "#ffe3b3"; x.fillRect(r.x, r.y, r.w, r.h * 0.68);
+      x.fillStyle = "#b07a45"; x.fillRect(r.x, r.y + r.h * 0.68, r.w, r.h * 0.32);
+      x.fillStyle = "#fff";
+      x.fillRect(r.x + r.w * 0.62, r.y + r.h * 0.14, r.w * 0.24, r.h * 0.3);
+      x.strokeStyle = "#1e3f8f"; x.lineWidth = 4;
+      x.strokeRect(r.x + r.w * 0.62, r.y + r.h * 0.14, r.w * 0.24, r.h * 0.3);
+    } else {
+      x.fillStyle = "#ffffff"; x.fillRect(r.x, r.y, r.w, r.h);
+    }
+    x.restore();
+  }
+  function wrapText(x, text, maxW) {
+    var words = text.split(/\s+/), lines = [], line = "";
+    words.forEach(function (w) {
+      var t = line ? line + " " + w : w;
+      if (x.measureText(t).width > maxW && line) { lines.push(line); line = w; }
+      else line = t;
+    });
+    if (line) lines.push(line);
+    return lines.slice(0, 4);
+  }
+  function bubbleGeom(x, panel, b) {
+    var r = panelRect(comic.panels.indexOf(panel));
+    x.font = "700 21px 'Baloo 2', sans-serif";
+    var lines = wrapText(x, b.text || "…", r.w * 0.52);
+    var w = 0;
+    lines.forEach(function (l) { w = Math.max(w, x.measureText(l).width); });
+    w = Math.min(r.w * 0.62, w + 30);
+    var h = lines.length * 27 + 22;
+    return { lines: lines, w: w, h: h, x: r.x + b.x * r.w - w / 2, y: r.y + b.y * r.h - h / 2, r: r };
+  }
+  function drawBubble(x, panel, b, selected) {
+    var g = bubbleGeom(x, panel, b);
+    x.save();
+    x.fillStyle = "#ffffff";
+    x.strokeStyle = selected ? "#f59e1b" : "#2b2118";
+    x.lineWidth = selected ? 5 : 3;
+    // tail toward the panel's first character (or downward)
+    var tx = g.x + g.w * 0.3, ty = g.y + g.h;
+    var target = panel.chars[0];
+    if (target) {
+      tx = g.r.x + target.x * g.r.w;
+      ty = g.r.y + target.y * g.r.h - target.s * g.r.h * 0.4;
+    }
+    x.beginPath();
+    x.moveTo(g.x + g.w * 0.28, g.y + g.h - 2);
+    x.lineTo(tx, ty);
+    x.lineTo(g.x + g.w * 0.48, g.y + g.h - 2);
+    x.closePath(); x.fill(); x.stroke();
+    x.beginPath();
+    var rr = 16;
+    x.moveTo(g.x + rr, g.y);
+    x.arcTo(g.x + g.w, g.y, g.x + g.w, g.y + g.h, rr);
+    x.arcTo(g.x + g.w, g.y + g.h, g.x, g.y + g.h, rr);
+    x.arcTo(g.x, g.y + g.h, g.x, g.y, rr);
+    x.arcTo(g.x, g.y, g.x + g.w, g.y, rr);
+    x.closePath(); x.fill(); x.stroke();
+    x.fillStyle = "#2b2118";
+    x.font = "700 21px 'Baloo 2', sans-serif";
+    x.textAlign = "center";
+    g.lines.forEach(function (l, i) {
+      x.fillText(l, g.x + g.w / 2, g.y + 30 + i * 27);
+    });
+    x.restore();
+    return g;
+  }
+  function render() {
+    ctx.fillStyle = "#fdf1d7";
+    ctx.fillRect(0, 0, PW, PH);
+    comic.panels.forEach(function (panel, i) {
+      var r = panelRect(i);
+      drawBG(ctx, r, panel.bg);
+      panel.chars.forEach(function (ch, ci) {
+        var img = charImg(ch.who);
+        var size = ch.s * r.h;
+        var cx = r.x + ch.x * r.w, cy = r.y + ch.y * r.h;
+        ctx.save();
+        ctx.translate(cx, cy);
+        if (ch.flip) ctx.scale(-1, 1);
+        if (img.complete && img.naturalWidth) {
+          ctx.drawImage(img, -size / 2, -size / 2, size, size);
+        }
+        ctx.restore();
+        if (i === selPanel && ci === selChar) {
+          ctx.strokeStyle = "#f59e1b"; ctx.lineWidth = 4;
+          ctx.strokeRect(cx - size / 2 - 3, cy - size / 2 - 3, size + 6, size + 6);
+        }
+      });
+      panel.bubbles.forEach(function (b, bi) {
+        drawBubble(ctx, panel, b, i === selPanel && bi === selBubble);
+      });
+      ctx.strokeStyle = i === selPanel ? "#f59e1b" : "#1e3f8f";
+      ctx.lineWidth = i === selPanel ? 6 : 4;
+      ctx.strokeRect(r.x, r.y, r.w, r.h);
+      ctx.fillStyle = "#1e3f8f";
+      ctx.font = "800 17px 'Baloo 2', sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText(String(i + 1), r.x + 9, r.y + 22);
+    });
+    syncButtons();
+  }
+  function syncButtons() {
+    var has = selChar >= 0;
+    ["flipbtn", "bigbtn", "smallbtn", "delbtn"].forEach(function (id) {
+      document.getElementById(id).disabled = !has;
+    });
+    document.getElementById("delbubble").disabled = selBubble < 0;
+  }
+
+  /* ------- controls ------- */
+  var charRow = document.getElementById("charrow");
+  CHARS.forEach(function (c) {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "chip char";
+    b.innerHTML = c.svg;
+    b.title = c.name;
+    b.setAttribute("aria-label", "Add " + c.name);
+    b.addEventListener("click", function () {
+      var panel = comic.panels[selPanel];
+      var n = panel.chars.length;
+      panel.chars.push({
+        who: c.id,
+        x: 0.3 + (n % 3) * 0.22, y: 0.62, s: 0.52, flip: false
+      });
+      selChar = panel.chars.length - 1;
+      selBubble = -1;
+      render();
+    });
+    charRow.appendChild(b);
+  });
+  document.getElementById("layoutrow").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-layout]");
+    if (!b) return;
+    this.querySelectorAll(".chip").forEach(function (x) { x.classList.remove("on"); });
+    b.classList.add("on");
+    comic.layout = b.getAttribute("data-layout");
+    comic.panels = freshPanels(comic.layout);
+    selPanel = 0; selChar = -1; selBubble = -1;
+    render();
+  });
+  document.getElementById("bgrow").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-bg]");
+    if (!b) return;
+    comic.panels[selPanel].bg = b.getAttribute("data-bg");
+    render();
+  });
+  document.getElementById("flipbtn").addEventListener("click", function () {
+    var ch = comic.panels[selPanel].chars[selChar];
+    if (ch) { ch.flip = !ch.flip; render(); }
+  });
+  document.getElementById("bigbtn").addEventListener("click", function () {
+    var ch = comic.panels[selPanel].chars[selChar];
+    if (ch) { ch.s = Math.min(0.95, ch.s * 1.18); render(); }
+  });
+  document.getElementById("smallbtn").addEventListener("click", function () {
+    var ch = comic.panels[selPanel].chars[selChar];
+    if (ch) { ch.s = Math.max(0.2, ch.s / 1.18); render(); }
+  });
+  document.getElementById("delbtn").addEventListener("click", function () {
+    comic.panels[selPanel].chars.splice(selChar, 1);
+    selChar = -1;
+    render();
+  });
+  var bubbleBar = document.getElementById("bubblebar");
+  document.getElementById("addbubble").addEventListener("click", function () {
+    bubbleBar.classList.add("open");
+    document.getElementById("bubbletext").focus();
+  });
+  document.getElementById("bubbleset").addEventListener("click", function () {
+    var text = document.getElementById("bubbletext").value.trim();
+    if (!text) return;
+    var panel = comic.panels[selPanel];
+    panel.bubbles.push({ x: 0.5, y: 0.22, text: text });
+    selBubble = panel.bubbles.length - 1;
+    selChar = -1;
+    document.getElementById("bubbletext").value = "";
+    bubbleBar.classList.remove("open");
+    render();
+  });
+  document.getElementById("delbubble").addEventListener("click", function () {
+    if (selBubble < 0) return;
+    comic.panels[selPanel].bubbles.splice(selBubble, 1);
+    selBubble = -1;
+    render();
+  });
+
+  /* ------- canvas interaction: select + drag ------- */
+  var drag = null;
+  function canvasPos(e) {
+    var r = canvas.getBoundingClientRect();
+    return { x: (e.clientX - r.left) * PW / r.width, y: (e.clientY - r.top) * PH / r.height };
+  }
+  function panelAt(p) {
+    for (var i = 0; i < comic.panels.length; i++) {
+      var r = panelRect(i);
+      if (p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h) return i;
+    }
+    return -1;
+  }
+  canvas.addEventListener("pointerdown", function (e) {
+    e.preventDefault();
+    canvas.setPointerCapture(e.pointerId);
+    var p = canvasPos(e);
+    var pi = panelAt(p);
+    if (pi < 0) return;
+    selPanel = pi;
+    var panel = comic.panels[pi];
+    var r = panelRect(pi);
+    selChar = -1; selBubble = -1;
+    // bubbles first (they sit on top)
+    for (var bi = panel.bubbles.length - 1; bi >= 0; bi--) {
+      var g = bubbleGeom(ctx, panel, panel.bubbles[bi]);
+      if (p.x >= g.x && p.x <= g.x + g.w && p.y >= g.y && p.y <= g.y + g.h) {
+        selBubble = bi;
+        drag = { kind: "bubble", dx: p.x - g.x, dy: p.y - g.y };
+        render();
+        return;
+      }
+    }
+    for (var ci = panel.chars.length - 1; ci >= 0; ci--) {
+      var ch = panel.chars[ci];
+      var size = ch.s * r.h;
+      var cx = r.x + ch.x * r.w, cy = r.y + ch.y * r.h;
+      if (Math.abs(p.x - cx) <= size / 2 && Math.abs(p.y - cy) <= size / 2) {
+        selChar = ci;
+        drag = { kind: "char", dx: p.x - cx, dy: p.y - cy };
+        render();
+        return;
+      }
+    }
+    render();
+  });
+  canvas.addEventListener("pointermove", function (e) {
+    if (!drag) return;
+    var p = canvasPos(e);
+    var panel = comic.panels[selPanel];
+    var r = panelRect(selPanel);
+    if (drag.kind === "char" && selChar >= 0) {
+      var ch = panel.chars[selChar];
+      ch.x = Math.max(0.05, Math.min(0.95, (p.x - drag.dx - r.x) / r.w));
+      ch.y = Math.max(0.08, Math.min(0.95, (p.y - drag.dy - r.y) / r.h));
+    } else if (drag.kind === "bubble" && selBubble >= 0) {
+      var b = panel.bubbles[selBubble];
+      var g = bubbleGeom(ctx, panel, b);
+      b.x = Math.max(0.1, Math.min(0.9, (p.x - drag.dx + g.w / 2 - r.x) / r.w));
+      b.y = Math.max(0.08, Math.min(0.92, (p.y - drag.dy + g.h / 2 - r.y) / r.h));
+    }
+    render();
+  });
+  ["pointerup", "pointercancel"].forEach(function (ev) {
+    canvas.addEventListener(ev, function () { drag = null; });
+  });
+
+  /* ---------------- save / reopen ---------------- */
+  function stateJSON() {
+    return JSON.stringify({
+      layout: comic.layout,
+      panels: comic.panels.map(function (p) {
+        return { bg: p.bg, chars: p.chars, bubbles: p.bubbles };
+      })
+    });
+  }
+  function capture() {
+    var any = comic.panels.some(function (p) { return p.chars.length || p.bubbles.length; });
+    if (!any) return Promise.resolve(null);
+    selChar = -1; selBubble = -1;
+    render();
+    return MyStuff.canvasBlob(canvas, "image/png").then(function (png) {
+      return MyStuff.thumbFromCanvas(canvas).then(function (thumb) {
+        return {
+          thumb: thumb,
+          files: [
+            { name: "comic.png", type: "image/png", blob: png },
+            { name: "comic.json", type: "application/json", blob: new Blob([stateJSON()], { type: "application/json" }) }
+          ]
+        };
+      });
+    });
+  }
+  MyStuff.mountSaveButton({
+    kind: "comic", tool: "comic-maker",
+    defaultTitle: "My Comic",
+    capture: capture
+  });
+
+  function loadFromItem(item) {
+    var jf = MyStuff.findFile(item, "comic.json");
+    if (!jf) return;
+    MyStuff.fileText(jf).then(function (text) {
+      var data = JSON.parse(text);
+      comic.layout = data.layout || "4";
+      comic.panels = freshPanels(comic.layout);
+      (data.panels || []).forEach(function (p, i) {
+        if (!comic.panels[i]) return;
+        comic.panels[i].bg = p.bg || "white";
+        comic.panels[i].chars = p.chars || [];
+        comic.panels[i].bubbles = p.bubbles || [];
+      });
+      document.querySelectorAll("#layoutrow .chip").forEach(function (x) {
+        x.classList.toggle("on", x.getAttribute("data-layout") === comic.layout);
+      });
+      selPanel = 0; selChar = -1; selBubble = -1;
+      render();
+    }).catch(function () {});
+  }
+
+  render();
+  var qs = new URLSearchParams(location.search);
+  if (qs.get("mystuff")) {
+    MyStuff.get(qs.get("mystuff")).then(function (item) {
+      if (item) loadFromItem(item);
+    });
+  }
+
+  window.ComicMaker = {
+    state: function () { return JSON.parse(stateJSON()); },
+    addChar: function (id) {
+      comic.panels[selPanel].chars.push({ who: id, x: 0.5, y: 0.62, s: 0.52, flip: false });
+      render();
+    },
+    addBubble: function (text) {
+      comic.panels[selPanel].bubbles.push({ x: 0.5, y: 0.22, text: text });
+      render();
+    },
+    render: render
+  };
+})();
+</script>
+</body>
+</html>

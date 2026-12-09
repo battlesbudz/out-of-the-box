@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skit Maker — Out of the Box</title>
+<link rel="stylesheet" href="../../assets/shell.css">
+<link rel="stylesheet" href="../../assets/skin.css">
+<link rel="stylesheet" href="../../assets/mystuff.css">
+<style>
+  .row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; margin: 8px 0; }
+  .big-btn { font-family: inherit; font-size: 17px; font-weight: 800; padding: 10px 16px; border-radius: 999px; border: 3px solid #1e3f8f; background: #fff; color: #1e3f8f; cursor: pointer; }
+  .big-btn.on { background: #58b368; color: #fff; }
+  .big-btn.rec { background: #ef5350; color: #fff; }
+  .big-btn:disabled { opacity: .4; }
+  .chip { font-family: inherit; font-size: 15px; font-weight: 800; padding: 8px 13px; border-radius: 999px; border: 3px solid #1e3f8f; background: #fff; color: #1e3f8f; cursor: pointer; }
+  .chip.on { background: #3f8fd2; color: #fff; }
+  #puppetbox { position: relative; border: 4px dashed #1e3f8f; border-radius: 18px; background: repeating-conic-gradient(#f3ead2 0% 25%, #fdf6e0 0% 50%) 0 0/28px 28px; max-width: 340px; margin: 0 auto; }
+  #puppet { display: block; width: 100%; height: auto; }
+  #stage { display: block; width: 100%; height: auto; border: 4px solid #1e3f8f; border-radius: 14px; background: #bfe8ff; touch-action: none; }
+  #linetext { font-family: inherit; font-size: 17px; padding: 9px 12px; border: 3px solid #1e3f8f; border-radius: 999px; width: min(230px, 55vw); }
+  #recnote { font-weight: 800; color: #ef5350; min-height: 22px; }
+  video#skitvideo { width: 100%; border: 4px solid #1e3f8f; border-radius: 14px; display: none; }
+  h2.step { color: #5b4632; margin: 18px 0 4px; }
+</style>
+</head>
+<body>
+
+<main class="skin-wrap">
+  <h1>🎭 Skit Maker</h1>
+  <p class="lede">Draw a puppet, put it on a stage, and record your own little show!</p>
+
+  <h2 class="step">1. Draw your puppet</h2>
+  <p class="lede" style="font-size:15px">Draw inside the box — the checkered part stays see-through. Draw the face near the top so the puppet can make faces later!</p>
+  <div id="puppetbox"><canvas id="puppet" width="440" height="440"></canvas></div>
+  <div id="tools"></div>
+  <div class="row">
+    <button type="button" class="big-btn" id="starter">🐶 Give me a starter puppet</button>
+  </div>
+
+  <h2 class="step">2. Pick a stage</h2>
+  <div class="row" id="stagerow">
+    <button type="button" class="chip on" data-stage="theatre">🎭 Theatre</button>
+    <button type="button" class="chip" data-stage="park">🌳 Park</button>
+    <button type="button" class="chip" data-stage="beach">🏖️ Beach</button>
+    <button type="button" class="chip" data-stage="space">🚀 Space</button>
+    <button type="button" class="chip" data-stage="sea">🌊 Under the sea</button>
+    <button type="button" class="chip" data-stage="castle">🏰 Castle</button>
+  </div>
+  <canvas id="stage" width="640" height="480"></canvas>
+
+  <h2 class="step">3. Perform!</h2>
+  <p class="lede" style="font-size:15px">Drag your puppet around the stage. Make it jump, spin and pull faces — then record the whole show!</p>
+  <div class="row">
+    <button type="button" class="big-btn" data-fx="jump">🦘 Jump</button>
+    <button type="button" class="big-btn" data-fx="spin">🌀 Spin</button>
+    <button type="button" class="big-btn" data-fx="dance">💃 Dance</button>
+  </div>
+  <div class="row">
+    <span style="font-weight:800">Faces:</span>
+    <button type="button" class="chip face on" data-expr="none">Just me</button>
+    <button type="button" class="chip face" data-expr="happy">😀 Happy</button>
+    <button type="button" class="chip face" data-expr="wow">😲 Surprised</button>
+    <button type="button" class="chip face" data-expr="sleepy">😴 Sleepy</button>
+    <button type="button" class="chip face" data-expr="silly">😜 Silly</button>
+  </div>
+  <div class="row">
+    <span style="font-weight:800">Sounds:</span>
+    <button type="button" class="chip" data-sfx="boing">🪀 Boing</button>
+    <button type="button" class="chip" data-sfx="pop">🫧 Pop</button>
+    <button type="button" class="chip" data-sfx="bell">🔔 Bell</button>
+    <button type="button" class="chip" data-sfx="drum">🥁 Drum</button>
+    <button type="button" class="chip" data-sfx="whistle">🎵 Whistle</button>
+    <button type="button" class="chip" data-sfx="tada">🎉 Ta-da!</button>
+  </div>
+  <div class="row">
+    <input id="linetext" type="text" maxlength="60" placeholder="A line for your puppet…">
+    <button type="button" class="big-btn" id="saybtn">💬 Say it!</button>
+  </div>
+  <div class="row">
+    <button type="button" class="big-btn rec" id="recbtn">⏺ Record my show</button>
+    <button type="button" class="big-btn" id="replaybtn" disabled>▶ Watch it back</button>
+  </div>
+  <p id="recnote"></p>
+  <video id="skitvideo" controls playsinline></video>
+  <p class="lede" style="font-size:15px">When your show is recorded, press 📦 Save to My Stuff to keep it forever!</p>
+</main>
+
+<script src="../../assets/skin.js" defer></script>
+<script src="../../assets/mystuff.js"></script>
+<script src="../../assets/drawkit.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  /* ---------- puppet drawing ---------- */
+  var puppetCanvas = document.getElementById("puppet");
+  var kit = DrawKit.attach(puppetCanvas, { bg: null });
+  DrawKit.toolbar(document.getElementById("tools"), kit, {});
+  document.getElementById("starter").addEventListener("click", function () {
+    var x = puppetCanvas.getContext("2d");
+    x.clearRect(0, 0, 440, 440);
+    // a simple friendly dog puppet, drawn with shapes
+    x.fillStyle = "#b07a45"; x.strokeStyle = "#2b2118"; x.lineWidth = 7;
+    x.beginPath(); x.ellipse(220, 300, 105, 95, 0, 0, 7); x.fill(); x.stroke();
+    x.fillStyle = "#8d5a33";
+    x.beginPath(); x.ellipse(112, 130, 34, 74, 0.5, 0, 7); x.fill(); x.stroke();
+    x.beginPath(); x.ellipse(328, 130, 34, 74, -0.5, 0, 7); x.fill(); x.stroke();
+    x.fillStyle = "#c98f54";
+    x.beginPath(); x.arc(220, 165, 105, 0, 7); x.fill(); x.stroke();
+    x.fillStyle = "#e8c39a";
+    x.beginPath(); x.ellipse(220, 205, 46, 32, 0, 0, 7); x.fill(); x.stroke();
+    x.fillStyle = "#2b2118";
+    x.beginPath(); x.ellipse(220, 190, 17, 12, 0, 0, 7); x.fill();
+    x.beginPath(); x.arc(178, 150, 11, 0, 7); x.fill();
+    x.beginPath(); x.arc(262, 150, 11, 0, 7); x.fill();
+    x.strokeStyle = "#2b2118"; x.lineWidth = 6; x.lineCap = "round";
+    x.beginPath(); x.moveTo(220, 202); x.quadraticCurveTo(220, 226, 198, 230); x.stroke();
+    x.beginPath(); x.moveTo(220, 202); x.quadraticCurveTo(220, 226, 242, 230); x.stroke();
+    x.fillStyle = "#ef5350";
+    x.beginPath(); x.ellipse(220, 268, 52, 14, 0, 0, 7); x.fill(); x.stroke();
+    drawStage();
+  });
+
+  /* ---------- audio (sound effects + voice) ---------- */
+  var actx = null, sfxDest = null;
+  function audio() {
+    if (actx) { if (actx.state === "suspended") actx.resume(); return actx; }
+    actx = new (window.AudioContext || window.webkitAudioContext)();
+    sfxDest = actx.createGain(); sfxDest.gain.value = 0.85;
+    sfxDest.connect(actx.destination);
+    return actx;
+  }
+  function tone(freqA, freqB, dur, type, vol, when) {
+    var t = when || actx.currentTime;
+    var o = actx.createOscillator(), g = actx.createGain();
+    o.type = type || "sine";
+    o.frequency.setValueAtTime(freqA, t);
+    if (freqB) o.frequency.exponentialRampToValueAtTime(freqB, t + dur);
+    g.gain.setValueAtTime(vol || 0.4, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g); g.connect(sfxDest);
+    o.start(t); o.stop(t + dur + 0.05);
+  }
+  function noiseHit(dur, freq, vol) {
+    var t = actx.currentTime;
+    var len = Math.ceil(actx.sampleRate * dur);
+    var buf = actx.createBuffer(1, len, actx.sampleRate);
+    var d = buf.getChannelData(0);
+    for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    var src = actx.createBufferSource(); src.buffer = buf;
+    var f = actx.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = freq;
+    var g = actx.createGain(); g.gain.value = vol;
+    src.connect(f); f.connect(g); g.connect(sfxDest);
+    src.start(t);
+  }
+  function playSfx(id) {
+    audio();
+    var t = actx.currentTime;
+    if (id === "boing") tone(160, 620, 0.35, "sine", 0.5);
+    else if (id === "pop") tone(620, 180, 0.09, "square", 0.3);
+    else if (id === "bell") { tone(1318, null, 1.0, "sine", 0.35); tone(2636, null, 0.5, "sine", 0.12); }
+    else if (id === "drum") { noiseHit(0.3, 900, 0.7); tone(120, 55, 0.25, "sine", 0.6); }
+    else if (id === "whistle") tone(750, 1650, 0.32, "sine", 0.3);
+    else if (id === "tada") {
+      [523, 659, 784, 1046].forEach(function (f, i) { tone(f, null, 0.34, "triangle", 0.4, t + i * 0.11); });
+    }
+  }
+
+  /* ---------- stage ---------- */
+  var SW = 640, SH = 480;
+  var stageCanvas = document.getElementById("stage");
+  var sx = stageCanvas.getContext("2d");
+  var stage = "theatre";
+  var puppet = { x: 0.5, y: 0.8 };       // centre of the puppet, stage-relative
+  var PUPPET_SIZE = 225;
+  var expr = "none";
+  var bubble = null;                      // {text, until}
+  var fx = { jumpAt: -9, spinAt: -9, danceAt: -9 };
+  var perfNow = 0;                        // seconds, performance clock
+
+  function drawStageBG(x) {
+    if (stage === "theatre") {
+      x.fillStyle = "#7a4a21"; x.fillRect(0, 0, SW, SH);
+      x.fillStyle = "#a5672a"; x.fillRect(0, SH * 0.78, SW, SH * 0.22);
+      x.strokeStyle = "#7a4a21"; x.lineWidth = 3;
+      for (var i = 0; i < 8; i++) { x.beginPath(); x.moveTo(i * 84, SH * 0.78); x.lineTo(i * 84 - 22, SH); x.stroke(); }
+      x.fillStyle = "#c0272d";
+      x.fillRect(0, 0, SW * 0.16, SH); x.fillRect(SW * 0.84, 0, SW * 0.16, SH); x.fillRect(0, 0, SW, SH * 0.1);
+      x.fillStyle = "#a31e24";
+      for (var f = 0; f < 5; f++) { x.fillRect(f * 22, 0, 10, SH); x.fillRect(SW - 10 - f * 22, 0, 10, SH); }
+      x.fillStyle = "#f7c948"; x.fillRect(0, SH * 0.1, SW, 6);
+    } else if (stage === "park") {
+      x.fillStyle = "#8ecdf0"; x.fillRect(0, 0, SW, SH * 0.62);
+      x.fillStyle = "#7cc98a"; x.fillRect(0, SH * 0.62, SW, SH * 0.38);
+      x.fillStyle = "#f7c948"; x.beginPath(); x.arc(560, 62, 34, 0, 7); x.fill();
+      x.fillStyle = "#58b368";
+      x.beginPath(); x.arc(90, SH * 0.55, 52, 0, 7); x.fill();
+      x.fillStyle = "#8d5a33"; x.fillRect(84, SH * 0.55, 12, 66);
+    } else if (stage === "beach") {
+      x.fillStyle = "#8ecdf0"; x.fillRect(0, 0, SW, SH * 0.45);
+      x.fillStyle = "#3f8fd2"; x.fillRect(0, SH * 0.45, SW, SH * 0.22);
+      x.fillStyle = "#f7e3a1"; x.fillRect(0, SH * 0.67, SW, SH * 0.33);
+      x.fillStyle = "#f7c948"; x.beginPath(); x.arc(70, 60, 32, 0, 7); x.fill();
+      x.strokeStyle = "#fff"; x.lineWidth = 4;
+      x.beginPath(); x.moveTo(0, SH * 0.67); x.lineTo(SW, SH * 0.67); x.stroke();
+    } else if (stage === "space") {
+      x.fillStyle = "#141a33"; x.fillRect(0, 0, SW, SH);
+      x.fillStyle = "#fff";
+      for (var s = 0; s < 60; s++) x.fillRect((s * 137) % SW, (s * 89) % (SH * 0.8), 3, 3);
+      x.fillStyle = "#e8e4da"; x.beginPath(); x.arc(545, 70, 30, 0, 7); x.fill();
+      x.fillStyle = "#c9c2b2"; x.beginPath(); x.arc(532, 60, 7, 0, 7); x.arc(556, 82, 5, 0, 7); x.fill();
+      x.fillStyle = "#5a4a7a"; x.beginPath(); x.ellipse(320, SH + 30, 420, 90, 0, 0, 7); x.fill();
+    } else if (stage === "sea") {
+      var g = x.createLinearGradient(0, 0, 0, SH);
+      g.addColorStop(0, "#57b8d6"); g.addColorStop(1, "#155e8a");
+      x.fillStyle = g; x.fillRect(0, 0, SW, SH);
+      x.fillStyle = "#e8d28a"; x.fillRect(0, SH * 0.88, SW, SH * 0.12);
+      x.fillStyle = "#58b368";
+      for (var w = 0; w < 7; w++) {
+        x.beginPath();
+        x.ellipse(40 + w * 95, SH * 0.9, 10, 46 + (w % 3) * 12, 0, 0, 7);
+        x.fill();
+      }
+      x.strokeStyle = "rgba(255,255,255,0.5)"; x.fillStyle = "rgba(255,255,255,0.35)";
+      for (var b = 0; b < 12; b++) { x.beginPath(); x.arc((b * 173) % SW, (b * 97) % SH, 5, 0, 7); x.fill(); }
+    } else if (stage === "castle") {
+      x.fillStyle = "#9db3c8"; x.fillRect(0, 0, SW, SH);
+      x.fillStyle = "#7e96ad";
+      x.fillRect(0, 0, 90, SH); x.fillRect(SW - 90, 0, 90, SH);
+      for (var c = 0; c < 3; c++) { x.fillRect(c * 34, -6, 20, 26); x.fillRect(SW - 20 - c * 34, -6, 20, 26); }
+      x.fillStyle = "#5b4632"; x.beginPath(); x.ellipse(320, SH, 90, 130, 0, Math.PI, 0); x.fill();
+      x.fillStyle = "#6b7f94"; x.fillRect(0, SH * 0.82, SW, SH * 0.18);
+      x.fillStyle = "#ef5350";
+      x.beginPath(); x.moveTo(320, 8); x.lineTo(356, 20); x.lineTo(320, 32); x.closePath(); x.fill();
+      x.fillRect(318, 6, 4, 60);
+    }
+  }
+  function drawFace(x, cx, cy, r) {
+    x.save();
+    x.strokeStyle = "#2b2118"; x.fillStyle = "#2b2118"; x.lineWidth = r * 0.14; x.lineCap = "round";
+    if (expr === "happy") {
+      x.beginPath(); x.arc(cx - r * 0.38, cy, r * 0.2, Math.PI * 1.1, Math.PI * 1.9); x.stroke();
+      x.beginPath(); x.arc(cx + r * 0.38, cy, r * 0.2, Math.PI * 1.1, Math.PI * 1.9); x.stroke();
+      x.beginPath(); x.arc(cx, cy + r * 0.15, r * 0.5, Math.PI * 0.15, Math.PI * 0.85); x.stroke();
+    } else if (expr === "wow") {
+      x.beginPath(); x.arc(cx - r * 0.38, cy - r * 0.05, r * 0.17, 0, 7); x.fill();
+      x.beginPath(); x.arc(cx + r * 0.38, cy - r * 0.05, r * 0.17, 0, 7); x.fill();
+      x.beginPath(); x.ellipse(cx, cy + r * 0.45, r * 0.2, r * 0.3, 0, 0, 7); x.fill();
+    } else if (expr === "sleepy") {
+      x.beginPath(); x.moveTo(cx - r * 0.58, cy); x.lineTo(cx - r * 0.18, cy); x.stroke();
+      x.beginPath(); x.moveTo(cx + r * 0.18, cy); x.lineTo(cx + r * 0.58, cy); x.stroke();
+      x.beginPath(); x.ellipse(cx, cy + r * 0.42, r * 0.13, r * 0.2, 0, 0, 7); x.stroke();
+      x.font = "800 " + Math.round(r * 0.8) + "px 'Baloo 2', sans-serif";
+      x.fillStyle = "#3f8fd2";
+      x.fillText("Z", cx + r * 0.85, cy - r * 0.5);
+      x.fillText("z", cx + r * 1.15, cy - r * 0.95);
+    } else if (expr === "silly") {
+      x.beginPath(); x.arc(cx - r * 0.38, cy - r * 0.05, r * 0.16, 0, 7); x.fill();
+      x.beginPath(); x.moveTo(cx + r * 0.18, cy); x.lineTo(cx + r * 0.58, cy); x.stroke();
+      x.beginPath(); x.arc(cx, cy + r * 0.2, r * 0.48, Math.PI * 0.1, Math.PI * 0.9); x.stroke();
+      x.fillStyle = "#ff6b9d";
+      x.beginPath(); x.ellipse(cx, cy + r * 0.62, r * 0.16, r * 0.24, 0, 0, 7); x.fill();
+    }
+    x.restore();
+  }
+  function drawStage() {
+    drawStageBG(sx);
+    var hasPuppet = !kit.isBlank();
+    var cx = puppet.x * SW, cy = puppet.y * SH;
+    var jumpY = 0, rot = 0, bobY = 0;
+    var jt = perfNow - fx.jumpAt;
+    if (jt >= 0 && jt < 0.65) jumpY = -Math.sin(jt / 0.65 * Math.PI) * 62;
+    var st = perfNow - fx.spinAt;
+    if (st >= 0 && st < 0.7) rot = st / 0.7 * Math.PI * 2;
+    var dt = perfNow - fx.danceAt;
+    if (dt >= 0 && dt < 1.8) { rot = Math.sin(dt * 16) * 0.16; bobY = -Math.abs(Math.sin(dt * 8)) * 14; }
+    sx.save();
+    sx.translate(cx, cy + jumpY + bobY);
+    sx.rotate(rot);
+    if (hasPuppet) {
+      sx.drawImage(puppetCanvas, -PUPPET_SIZE / 2, -PUPPET_SIZE / 2, PUPPET_SIZE, PUPPET_SIZE);
+      if (expr !== "none") {
+        drawFace(sx, 0, -PUPPET_SIZE * 0.22, PUPPET_SIZE * 0.17);
+      }
+    } else {
+      sx.fillStyle = "rgba(43,33,24,0.55)";
+      sx.font = "800 21px 'Baloo 2', sans-serif";
+      sx.textAlign = "center";
+      sx.fillText("Draw your puppet up top first! ☝️", 0, 0);
+    }
+    sx.restore();
+    if (bubble && performance.now() < bubble.until) {
+      sx.save();
+      sx.font = "700 21px 'Baloo 2', sans-serif";
+      var tw = Math.min(SW * 0.7, sx.measureText(bubble.text).width + 34);
+      var bx = Math.max(8, Math.min(SW - tw - 8, cx - tw / 2));
+      var by = Math.max(10, cy - PUPPET_SIZE / 2 - 74 + jumpY);
+      sx.fillStyle = "#fff"; sx.strokeStyle = "#2b2118"; sx.lineWidth = 3;
+      sx.beginPath();
+      sx.moveTo(bx + 16, by);
+      sx.arcTo(bx + tw, by, bx + tw, by + 48, 14);
+      sx.arcTo(bx + tw, by + 48, bx, by + 48, 14);
+      sx.arcTo(bx, by + 48, bx, by, 14);
+      sx.arcTo(bx, by, bx + tw, by, 14);
+      sx.closePath(); sx.fill(); sx.stroke();
+      sx.beginPath();
+      sx.moveTo(cx - 8, by + 47); sx.lineTo(cx + 4, by + 62); sx.lineTo(cx + 16, by + 47);
+      sx.closePath(); sx.fill(); sx.stroke();
+      sx.fillStyle = "#2b2118"; sx.textAlign = "center";
+      sx.fillText(bubble.text, bx + tw / 2, by + 31, tw - 16);
+      sx.restore();
+    }
+  }
+  var clockStart = performance.now();
+  (function loop() {
+    perfNow = (performance.now() - clockStart) / 1000;
+    drawStage();
+    requestAnimationFrame(loop);
+  })();
+
+  /* ---------- performing + recording ---------- */
+  var recording = null;   // {events: [], t0, mediaRec, chunks: [], webm: null}
+  var lastShow = null;    // {events, duration, webmBlob}
+  var replaying = false;
+
+  function stamp(type, data) {
+    if (!recording) return;
+    var ev = { t: (performance.now() - recording.t0) / 1000, type: type };
+    if (data) Object.keys(data).forEach(function (k) { ev[k] = data[k]; });
+    recording.events.push(ev);
+  }
+  // dragging the puppet
+  var dragging = false, lastMoveStamp = 0;
+  function stagePos(e) {
+    var r = stageCanvas.getBoundingClientRect();
+    return {
+      x: Math.max(0.08, Math.min(0.92, (e.clientX - r.left) / r.width)),
+      y: Math.max(0.2, Math.min(0.95, (e.clientY - r.top) / r.height))
+    };
+  }
+  stageCanvas.addEventListener("pointerdown", function (e) {
+    e.preventDefault();
+    stageCanvas.setPointerCapture(e.pointerId);
+    dragging = true;
+    puppet = stagePos(e);
+    stamp("move", { x: puppet.x, y: puppet.y });
+  });
+  stageCanvas.addEventListener("pointermove", function (e) {
+    if (!dragging) return;
+    puppet = stagePos(e);
+    var now = performance.now();
+    if (now - lastMoveStamp > 80) {
+      lastMoveStamp = now;
+      stamp("move", { x: puppet.x, y: puppet.y });
+    }
+  });
+  ["pointerup", "pointercancel"].forEach(function (ev) {
+    stageCanvas.addEventListener(ev, function () {
+      if (dragging) { dragging = false; stamp("move", { x: puppet.x, y: puppet.y }); }
+    });
+  });
+
+  function doFx(kind) {
+    if (kind === "jump") fx.jumpAt = perfNow;
+    if (kind === "spin") fx.spinAt = perfNow;
+    if (kind === "dance") fx.danceAt = perfNow;
+    stamp("fx", { fx: kind });
+  }
+  document.querySelectorAll("[data-fx]").forEach(function (b) {
+    b.addEventListener("click", function () { doFx(b.getAttribute("data-fx")); });
+  });
+  document.querySelectorAll(".face").forEach(function (b) {
+    b.addEventListener("click", function () {
+      expr = b.getAttribute("data-expr");
+      document.querySelectorAll(".face").forEach(function (x) { x.classList.remove("on"); });
+      b.classList.add("on");
+      stamp("expr", { expr: expr });
+    });
+  });
+  document.querySelectorAll("[data-sfx]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      playSfx(b.getAttribute("data-sfx"));
+      stamp("sfx", { sfx: b.getAttribute("data-sfx") });
+    });
+  });
+  document.getElementById("saybtn").addEventListener("click", function () {
+    var text = document.getElementById("linetext").value.trim();
+    if (!text) return;
+    sayLine(text);
+    stamp("line", { text: text });
+    document.getElementById("linetext").value = "";
+  });
+  function sayLine(text) {
+    bubble = { text: text, until: performance.now() + 2600 };
+    try {
+      if (window.speechSynthesis) {
+        speechSynthesis.cancel();
+        var u = new SpeechSynthesisUtterance(text);
+        u.rate = 1.05; u.pitch = 1.3;
+        speechSynthesis.speak(u);
+      }
+    } catch (e) { /* no voice on this device — the bubble still shows */ }
+  }
+  document.getElementById("stagerow").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-stage]");
+    if (!b) return;
+    stage = b.getAttribute("data-stage");
+    this.querySelectorAll(".chip").forEach(function (x) { x.classList.remove("on"); });
+    b.classList.add("on");
+    stamp("stage", { stage: stage });
+  });
+
+  var recBtn = document.getElementById("recbtn");
+  var replayBtn = document.getElementById("replaybtn");
+  var recNote = document.getElementById("recnote");
+  recBtn.addEventListener("click", function () {
+    recording ? stopRecording() : startRecording();
+  });
+  function startRecording() {
+    if (kit.isBlank()) {
+      recNote.textContent = "Draw your puppet first — then record! ☝️";
+      return;
+    }
+    audio();
+    recording = { events: [], t0: performance.now(), chunks: [], webm: null, mediaRec: null };
+    stamp("move", { x: puppet.x, y: puppet.y });
+    stamp("expr", { expr: expr });
+    stamp("stage", { stage: stage });
+    // video capture of the stage + sound effects, where the browser can
+    try {
+      if (window.MediaRecorder && stageCanvas.captureStream) {
+        var stream = stageCanvas.captureStream(30);
+        var dest = actx.createMediaStreamDestination();
+        sfxDest.connect(dest);
+        recording.audioDest = dest;
+        var mixed = new MediaStream(
+          stream.getVideoTracks().concat(dest.stream.getAudioTracks()));
+        var mime = "";
+        ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"]
+          .forEach(function (m) { if (!mime && MediaRecorder.isTypeSupported(m)) mime = m; });
+        var recObj = recording;
+        var mr = new MediaRecorder(mixed, mime ? { mimeType: mime } : undefined);
+        mr.ondataavailable = function (e) { if (e.data && e.data.size) recObj.chunks.push(e.data); };
+        mr.onstop = function () {
+          if (recObj.chunks.length) {
+            recObj.webm = new Blob(recObj.chunks, { type: "video/webm" });
+            if (lastShow && lastShow._rec === recObj) {
+              lastShow.webmBlob = recObj.webm;
+              showVideoOption();
+            }
+          }
+        };
+        recording.mediaRec = mr;
+        mr.start(250);
+      }
+    } catch (e) { recording.mediaRec = null; }
+    recBtn.textContent = "⏹ Stop recording";
+    recNote.textContent = "🔴 Recording… do your show!";
+    replayBtn.disabled = true;
+  }
+  function stopRecording() {
+    var rec = recording;
+    recording = null;
+    var duration = (performance.now() - rec.t0) / 1000;
+    if (rec.mediaRec && rec.mediaRec.state !== "inactive") {
+      lastShow = { events: rec.events, duration: duration, webmBlob: null, _rec: rec };
+      rec.mediaRec.stop();
+      if (rec.audioDest) { try { sfxDest.disconnect(rec.audioDest); } catch (e) {} }
+    } else {
+      lastShow = { events: rec.events, duration: duration, webmBlob: null };
+    }
+    recBtn.textContent = "⏺ Record my show";
+    recNote.textContent = "✅ Show recorded (" + Math.round(duration) + " seconds)! Watch it back, or save it to My Stuff.";
+    replayBtn.disabled = false;
+    showVideoOption();
+  }
+  function showVideoOption() {
+    var v = document.getElementById("skitvideo");
+    if (lastShow && lastShow.webmBlob) {
+      v.src = URL.createObjectURL(lastShow.webmBlob);
+      v.style.display = "block";
+    }
+  }
+
+  /* ---------- replay (event log) ---------- */
+  replayBtn.addEventListener("click", function () {
+    if (!lastShow || replaying) return;
+    replaying = true;
+    replayBtn.disabled = true;
+    recNote.textContent = "▶ Playing your show back…";
+    var start = performance.now();
+    var evs = lastShow.events.slice().sort(function (a, b) { return a.t - b.t; });
+    var idx = 0;
+    var savedPuppet = { x: puppet.x, y: puppet.y };
+    var savedExpr = expr;
+    function frame() {
+      var t = (performance.now() - start) / 1000;
+      while (idx < evs.length && evs[idx].t <= t) {
+        var ev = evs[idx++];
+        if (ev.type === "move") puppet = { x: ev.x, y: ev.y };
+        else if (ev.type === "expr") expr = ev.expr;
+        else if (ev.type === "stage") stage = ev.stage;
+        else if (ev.type === "fx") {
+          if (ev.fx === "jump") fx.jumpAt = perfNow;
+          if (ev.fx === "spin") fx.spinAt = perfNow;
+          if (ev.fx === "dance") fx.danceAt = perfNow;
+        } else if (ev.type === "sfx") playSfx(ev.sfx);
+        else if (ev.type === "line") sayLine(ev.text);
+      }
+      if (t < lastShow.duration + 0.3) {
+        requestAnimationFrame(frame);
+      } else {
+        replaying = false;
+        replayBtn.disabled = false;
+        puppet = savedPuppet; expr = savedExpr;
+        recNote.textContent = "✅ That's the show! Save it to My Stuff to keep it.";
+      }
+    }
+    requestAnimationFrame(frame);
+  });
+
+  /* ---------------- save / reopen ---------------- */
+  function stageThumb() {
+    var c = document.createElement("canvas");
+    c.width = SW; c.height = SH;
+    var x = c.getContext("2d");
+    drawStageBG(x);
+    if (!kit.isBlank()) {
+      x.drawImage(puppetCanvas, puppet.x * SW - PUPPET_SIZE / 2, puppet.y * SH - PUPPET_SIZE / 2, PUPPET_SIZE, PUPPET_SIZE);
+    }
+    return c;
+  }
+  function capture() {
+    if (kit.isBlank() || !lastShow) return Promise.resolve(null);
+    var jobs = [];
+    var files = [];
+    jobs.push(MyStuff.canvasBlob(puppetCanvas, "image/png").then(function (b) {
+      files.push({ name: "puppet.png", type: "image/png", blob: b });
+    }));
+    var data = {
+      stage: stage,
+      duration: lastShow.duration,
+      events: lastShow.events
+    };
+    files.push({
+      name: "skit.json", type: "application/json",
+      blob: new Blob([JSON.stringify(data)], { type: "application/json" })
+    });
+    if (lastShow.webmBlob) {
+      files.push({ name: "skit.webm", type: "video/webm", blob: lastShow.webmBlob });
+    }
+    var thumbC = stageThumb();
+    jobs.push(MyStuff.canvasBlob(thumbC, "image/png").then(function (b) {
+      files.push({ name: "stage.png", type: "image/png", blob: b });
+    }));
+    return Promise.all(jobs).then(function () {
+      return MyStuff.thumbFromCanvas(thumbC).then(function (thumb) {
+        return { thumb: thumb, files: files };
+      });
+    });
+  }
+  MyStuff.mountSaveButton({
+    kind: "skit", tool: "skit-maker",
+    defaultTitle: "My Skit",
+    capture: capture
+  });
+
+  function loadFromItem(item) {
+    var pf = MyStuff.findFile(item, "puppet.png");
+    var jf = MyStuff.findFile(item, "skit.json");
+    if (pf && pf.blob) {
+      var img = new Image();
+      img.onload = function () { kit.loadImage(img); };
+      img.src = URL.createObjectURL(pf.blob);
+    }
+    if (jf) {
+      MyStuff.fileText(jf).then(function (text) {
+        var data = JSON.parse(text);
+        stage = data.stage || "theatre";
+        document.querySelectorAll("#stagerow .chip").forEach(function (x) {
+          x.classList.toggle("on", x.getAttribute("data-stage") === stage);
+        });
+        lastShow = { events: data.events || [], duration: data.duration || 5, webmBlob: null };
+        var wf = MyStuff.findFile(item, "skit.webm");
+        if (wf && wf.blob) {
+          lastShow.webmBlob = wf.blob;
+          showVideoOption();
+        }
+        replayBtn.disabled = false;
+        recNote.textContent = "✅ Your saved show is loaded — press ▶ Watch it back!";
+      }).catch(function () {});
+    }
+  }
+  var qs = new URLSearchParams(location.search);
+  if (qs.get("mystuff")) {
+    MyStuff.get(qs.get("mystuff")).then(function (item) {
+      if (item) loadFromItem(item);
+    });
+  }
+
+  window.SkitMaker = {
+    kit: kit,
+    state: function () {
+      return {
+        hasPuppet: !kit.isBlank(),
+        hasShow: !!lastShow,
+        events: lastShow ? lastShow.events.length : 0,
+        duration: lastShow ? lastShow.duration : 0,
+        hasVideo: !!(lastShow && lastShow.webmBlob),
+        stage: stage
+      };
+    },
+    startRecording: startRecording,
+    stopRecording: stopRecording,
+    replay: function () { replayBtn.click(); },
+    doFx: doFx,
+    say: sayLine,
+    sfx: playSfx,
+    setExpr: function (e) { expr = e; }
+  };
+})();
+</script>
+</body>
+</html>

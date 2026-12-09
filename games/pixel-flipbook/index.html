@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pixel Flipbook — Out of the Box</title>
+<link rel="stylesheet" href="../../assets/shell.css">
+<link rel="stylesheet" href="../../assets/skin.css">
+<link rel="stylesheet" href="../../assets/mystuff.css">
+<style>
+  #stagebox { position: relative; border: 4px solid #1e3f8f; border-radius: 18px; overflow: hidden; background: #fff; max-width: 400px; margin: 0 auto; }
+  #pad { display: block; width: 100%; height: auto; touch-action: none; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; margin: 10px 0 2px; }
+  .big-btn { font-family: inherit; font-size: 18px; font-weight: 800; padding: 10px 18px; border-radius: 999px; border: 3px solid #1e3f8f; background: #fff; color: #1e3f8f; cursor: pointer; }
+  .big-btn.on { background: #58b368; color: #fff; }
+  .big-btn.play { background: #ef5350; color: #fff; font-size: 20px; padding: 12px 26px; }
+  .chip { font-family: inherit; font-size: 15px; font-weight: 800; padding: 7px 13px; border-radius: 999px; border: 3px solid #1e3f8f; background: #fff; color: #1e3f8f; cursor: pointer; }
+  .chip.on { background: #3f8fd2; color: #fff; }
+  #strip { display: flex; gap: 8px; overflow-x: auto; padding: 10px 2px; }
+  .fthumb { flex: 0 0 auto; width: 64px; border: 3px solid #1e3f8f; border-radius: 10px; background: #fff; padding: 3px; cursor: pointer; text-align: center; }
+  .fthumb.on { outline: 4px solid #f59e1b; }
+  .fthumb canvas { width: 100%; height: auto; display: block; border-radius: 5px; image-rendering: pixelated; }
+  .fthumb .n { font-size: 13px; font-weight: 800; color: #1e3f8f; }
+  .fadd { flex: 0 0 auto; width: 64px; min-height: 64px; border: 3px dashed #1e3f8f; border-radius: 10px; background: #fff8; font-size: 28px; color: #1e3f8f; cursor: pointer; }
+  .mini { font-family: inherit; font-size: 14px; font-weight: 800; padding: 7px 12px; border-radius: 999px; border: 3px solid #1e3f8f; background: #fff; color: #1e3f8f; cursor: pointer; }
+  .dk-sw.eraser { background: repeating-conic-gradient(#ddd 0% 25%, #fff 0% 50%) 0 0/12px 12px; }
+</style>
+</head>
+<body>
+
+<main class="skin-wrap">
+  <h1>👾 Pixel Flipbook</h1>
+  <p class="lede">Tap squares to make a pixel picture, add a page, change it a little — then press Play!</p>
+
+  <div id="stagebox">
+    <canvas id="pad" width="384" height="384"></canvas>
+  </div>
+
+  <div class="row">
+    <button type="button" class="big-btn play" id="playbtn">▶ Play</button>
+    <button type="button" class="big-btn on" id="onionbtn">🧅 Onion skin: ON</button>
+  </div>
+  <div class="row" id="fpsrow">
+    <span style="font-weight:800">Speed:</span>
+    <button type="button" class="chip" data-fps="4">🐢 Slow</button>
+    <button type="button" class="chip on" data-fps="8">🐇 Medium</button>
+    <button type="button" class="chip" data-fps="14">🚀 Fast</button>
+  </div>
+  <div class="row" id="gridrow">
+    <span style="font-weight:800">Squares:</span>
+    <button type="button" class="chip" data-grid="12">12 × 12</button>
+    <button type="button" class="chip on" data-grid="16">16 × 16</button>
+    <button type="button" class="chip" data-grid="24">24 × 24</button>
+  </div>
+
+  <div id="tools"></div>
+
+  <h2 style="margin:10px 0 2px">Your pages</h2>
+  <div id="strip"></div>
+  <div class="row">
+    <button type="button" class="mini" id="dupbtn">📄 Copy this page</button>
+    <button type="button" class="mini" id="delbtn">🗑 Delete this page</button>
+    <button type="button" class="mini" id="clearbtn">🧽 Clear this page</button>
+  </div>
+  <p class="lede" style="font-size:15px">Changing the number of squares starts a fresh flipbook. Press 📦 Save to My Stuff and it saves as a moving picture too!</p>
+</main>
+
+<script src="../../assets/skin.js" defer></script>
+<script src="../../assets/mystuff.js"></script>
+<script src="../../assets/drawkit.js"></script>
+<script src="../../assets/gifenc.js"></script>
+<script>
+(function () {
+  "use strict";
+  var PALETTE = DrawKit.PALETTE;
+  var pad = document.getElementById("pad");
+  var ctx = pad.getContext("2d");
+  var grid = 16;
+  var frames = [];   // each: Int16Array(grid*grid), -1 = empty
+  var cur = 0;
+  var fps = 8;
+  var onionOn = true;
+  var colorIdx = 0;
+  var erasing = false;
+  var playing = false;
+  var playTimer = null;
+
+  function blank() { var a = new Int16Array(grid * grid); a.fill(-1); return a; }
+
+  function renderFrame(c, cells, alpha) {
+    var cell = c.width / grid;
+    c.getContext("2d").save();
+    var x = c.getContext("2d");
+    x.globalAlpha = alpha == null ? 1 : alpha;
+    for (var i = 0; i < cells.length; i++) {
+      if (cells[i] < 0) continue;
+      x.fillStyle = PALETTE[cells[i]];
+      x.fillRect((i % grid) * cell, Math.floor(i / grid) * cell, cell + 0.5, cell + 0.5);
+    }
+    x.restore();
+  }
+  function draw() {
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, pad.width, pad.height);
+    if (onionOn && cur > 0 && !playing) renderFrame(pad, frames[cur - 1], 0.3);
+    renderFrame(pad, frames[cur], 1);
+    // light grid lines
+    var cell = pad.width / grid;
+    ctx.strokeStyle = "rgba(30,63,143,0.15)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (var i = 1; i < grid; i++) {
+      ctx.moveTo(i * cell, 0); ctx.lineTo(i * cell, pad.height);
+      ctx.moveTo(0, i * cell); ctx.lineTo(pad.width, i * cell);
+    }
+    ctx.stroke();
+  }
+  function renderStrip() {
+    var strip = document.getElementById("strip");
+    strip.innerHTML = "";
+    frames.forEach(function (f, i) {
+      var d = document.createElement("div");
+      d.className = "fthumb" + (i === cur ? " on" : "");
+      var t = document.createElement("canvas");
+      t.width = grid * 4; t.height = grid * 4;
+      t.getContext("2d").fillStyle = "#ffffff";
+      t.getContext("2d").fillRect(0, 0, t.width, t.height);
+      renderFrame(t, f, 1);
+      d.appendChild(t);
+      var n = document.createElement("div");
+      n.className = "n"; n.textContent = (i + 1);
+      d.appendChild(n);
+      d.addEventListener("click", function () { cur = i; draw(); renderStrip(); });
+      strip.appendChild(d);
+    });
+    var add = document.createElement("button");
+    add.type = "button"; add.className = "fadd"; add.textContent = "＋";
+    add.setAttribute("aria-label", "Add a page");
+    add.addEventListener("click", function () {
+      frames.push(blank());
+      cur = frames.length - 1;
+      draw(); renderStrip();
+    });
+    strip.appendChild(add);
+  }
+
+  /* painting */
+  var painting = false;
+  function paintAt(e) {
+    var r = pad.getBoundingClientRect();
+    var gx = Math.floor((e.clientX - r.left) / r.width * grid);
+    var gy = Math.floor((e.clientY - r.top) / r.height * grid);
+    if (gx < 0 || gy < 0 || gx >= grid || gy >= grid) return;
+    frames[cur][gy * grid + gx] = erasing ? -1 : colorIdx;
+    draw();
+  }
+  pad.addEventListener("pointerdown", function (e) {
+    if (playing) return;
+    e.preventDefault();
+    pad.setPointerCapture(e.pointerId);
+    painting = true;
+    paintAt(e);
+  });
+  pad.addEventListener("pointermove", function (e) { if (painting) paintAt(e); });
+  ["pointerup", "pointercancel"].forEach(function (ev) {
+    pad.addEventListener(ev, function () { painting = false; renderStrip(); });
+  });
+
+  /* colour tools (own strip — pixel painting needs an eraser swatch) */
+  var tools = document.getElementById("tools");
+  tools.classList.add("dk-tools");
+  var swWrap = document.createElement("div");
+  swWrap.className = "dk-swatches";
+  PALETTE.forEach(function (c, i) {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "dk-sw" + (i === 0 ? " on" : "");
+    b.style.background = c;
+    b.setAttribute("aria-label", "Colour " + c);
+    b.addEventListener("click", function () {
+      colorIdx = i; erasing = false;
+      swWrap.querySelectorAll(".dk-sw").forEach(function (x) { x.classList.remove("on"); });
+      b.classList.add("on");
+    });
+    swWrap.appendChild(b);
+  });
+  var er = document.createElement("button");
+  er.type = "button";
+  er.className = "dk-sw eraser";
+  er.setAttribute("aria-label", "Eraser");
+  er.addEventListener("click", function () {
+    erasing = true;
+    swWrap.querySelectorAll(".dk-sw").forEach(function (x) { x.classList.remove("on"); });
+    er.classList.add("on");
+  });
+  swWrap.appendChild(er);
+  tools.appendChild(swWrap);
+
+  document.getElementById("dupbtn").addEventListener("click", function () {
+    frames.splice(cur + 1, 0, new Int16Array(frames[cur]));
+    cur++; draw(); renderStrip();
+  });
+  document.getElementById("delbtn").addEventListener("click", function () {
+    if (frames.length <= 1) return;
+    frames.splice(cur, 1);
+    cur = Math.min(cur, frames.length - 1);
+    draw(); renderStrip();
+  });
+  document.getElementById("clearbtn").addEventListener("click", function () {
+    frames[cur] = blank(); draw(); renderStrip();
+  });
+  document.getElementById("onionbtn").addEventListener("click", function () {
+    onionOn = !onionOn;
+    this.textContent = onionOn ? "🧅 Onion skin: ON" : "🧅 Onion skin: OFF";
+    this.classList.toggle("on", onionOn);
+    draw();
+  });
+  document.getElementById("fpsrow").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-fps]");
+    if (!b) return;
+    fps = parseInt(b.getAttribute("data-fps"), 10);
+    this.querySelectorAll(".chip").forEach(function (x) { x.classList.remove("on"); });
+    b.classList.add("on");
+    if (playing) { stopPlay(); play(); }
+  });
+  document.getElementById("gridrow").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-grid]");
+    if (!b) return;
+    var g = parseInt(b.getAttribute("data-grid"), 10);
+    if (g === grid) return;
+    grid = g;
+    this.querySelectorAll(".chip").forEach(function (x) { x.classList.remove("on"); });
+    b.classList.add("on");
+    frames = [blank(), blank()];
+    cur = 0;
+    draw(); renderStrip();
+  });
+
+  var playBtn = document.getElementById("playbtn");
+  function play() {
+    if (frames.length < 2) return;
+    playing = true;
+    playBtn.textContent = "⏸ Stop";
+    var idx = 0;
+    playTimer = setInterval(function () {
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, pad.width, pad.height);
+      renderFrame(pad, frames[idx], 1);
+      idx = (idx + 1) % frames.length;
+    }, Math.round(1000 / fps));
+  }
+  function stopPlay() {
+    playing = false;
+    playBtn.textContent = "▶ Play";
+    if (playTimer) clearInterval(playTimer);
+    playTimer = null;
+    draw();
+  }
+  playBtn.addEventListener("click", function () { playing ? stopPlay() : play(); });
+
+  /* ---------------- save / reopen ---------------- */
+  function renderToCanvas(cells, px) {
+    var c = document.createElement("canvas");
+    c.width = px; c.height = px;
+    var x = c.getContext("2d");
+    x.fillStyle = "#ffffff"; x.fillRect(0, 0, px, px);
+    x.imageSmoothingEnabled = false;
+    var cell = px / grid;
+    for (var i = 0; i < cells.length; i++) {
+      if (cells[i] < 0) continue;
+      x.fillStyle = PALETTE[cells[i]];
+      x.fillRect((i % grid) * cell, Math.floor(i / grid) * cell, cell + 0.5, cell + 0.5);
+    }
+    return c;
+  }
+  function capture() {
+    var any = frames.some(function (f) {
+      return f.some(function (v) { return v >= 0; });
+    });
+    if (!any) return Promise.resolve(null);
+    var data = {
+      grid: grid, palette: PALETTE,
+      frames: frames.map(function (f) { return Array.prototype.slice.call(f); }),
+      fps: fps
+    };
+    var files = [{
+      name: "pixelflip.json", type: "application/json",
+      blob: new Blob([JSON.stringify(data)], { type: "application/json" })
+    }];
+    var gifFrames = frames.map(function (f) {
+      var c = renderToCanvas(f, 288);
+      return { data: c.getContext("2d").getImageData(0, 0, 288, 288).data, delay: Math.round(100 / fps) };
+    });
+    files.push({ name: "animation.gif", type: "image/gif", blob: GifEnc.encode(gifFrames, 288, 288) });
+    return MyStuff.canvasBlob(renderToCanvas(frames[0], 288), "image/png").then(function (b) {
+      files.push({ name: "picture.png", type: "image/png", blob: b });
+      return MyStuff.thumbFromCanvas(renderToCanvas(frames[0], 288)).then(function (thumb) {
+        return { thumb: thumb, files: files };
+      });
+    });
+  }
+  MyStuff.mountSaveButton({
+    kind: "pixel-flipbook", tool: "pixel-flipbook",
+    defaultTitle: "My Pixel Flipbook",
+    capture: capture
+  });
+
+  function loadFromItem(item) {
+    var jf = MyStuff.findFile(item, "pixelflip.json");
+    if (!jf) return;
+    MyStuff.fileText(jf).then(function (text) {
+      var data = JSON.parse(text);
+      grid = data.grid || 16;
+      document.querySelectorAll("#gridrow .chip").forEach(function (x) {
+        x.classList.toggle("on", parseInt(x.getAttribute("data-grid"), 10) === grid);
+      });
+      fps = data.fps || 8;
+      frames = (data.frames || []).map(function (f) { return Int16Array.from(f); });
+      if (!frames.length) frames = [blank(), blank()];
+      cur = 0;
+      draw(); renderStrip();
+    }).catch(function () {});
+  }
+
+  frames = [blank(), blank()];
+  draw(); renderStrip();
+
+  var qs = new URLSearchParams(location.search);
+  if (qs.get("mystuff")) {
+    MyStuff.get(qs.get("mystuff")).then(function (item) {
+      if (item) loadFromItem(item);
+    });
+  }
+
+  window.PixelFlipbook = {
+    frames: function () { return frames; },
+    play: play, stop: stopPlay,
+    isPlaying: function () { return playing; },
+    paint: function (i, v) { frames[cur][i] = v; draw(); }
+  };
+})();
+</script>
+</body>
+</html>

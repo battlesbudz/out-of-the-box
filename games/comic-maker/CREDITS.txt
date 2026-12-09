@@ -1,0 +1,9 @@
+Comic Maker — credits
+
+Panel layouts, ready-made characters and speech bubbles; finished
+comics save to My Stuff and read full-screen. Written for Out of
+the Box (Stage 6). All eight characters (Cat, Dog, Robot, Bunny,
+Bear, Bird, Fish, Monster) and the panel backgrounds are original
+vector art drawn for the box. No open-source kid comic base exists
+in the audit's spirit (Fototoon, already in the box, covers photo
+comics). No external requests.

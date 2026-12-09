@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Storybook Maker — Out of the Box</title>
+<link rel="stylesheet" href="../../assets/shell.css">
+<link rel="stylesheet" href="../../assets/skin.css">
+<link rel="stylesheet" href="../../assets/mystuff.css">
+<style>
+  #title { font-family: inherit; font-size: 20px; font-weight: 800; padding: 10px 14px; border: 3px solid #1e3f8f; border-radius: 999px; width: min(420px, 92vw); text-align: center; color: #2b2118; }
+  #padbox { border: 4px solid #1e3f8f; border-radius: 18px; overflow: hidden; background: #fff; }
+  #pad { display: block; width: 100%; height: auto; }
+  #words { font-family: inherit; font-size: 18px; padding: 10px 12px; border: 3px solid #1e3f8f; border-radius: 14px; width: 100%; min-height: 74px; color: #2b2118; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; margin: 8px 0; }
+  .big-btn { font-family: inherit; font-size: 17px; font-weight: 800; padding: 10px 16px; border-radius: 999px; border: 3px solid #1e3f8f; background: #fff; color: #1e3f8f; cursor: pointer; }
+  .chip { font-family: inherit; font-size: 15px; font-weight: 800; padding: 8px 13px; border-radius: 999px; border: 3px solid #1e3f8f; background: #fff; color: #1e3f8f; cursor: pointer; }
+  #strip { display: flex; gap: 8px; overflow-x: auto; padding: 10px 2px; }
+  .fthumb { flex: 0 0 auto; width: 84px; border: 3px solid #1e3f8f; border-radius: 10px; background: #fff; padding: 3px; cursor: pointer; text-align: center; }
+  .fthumb.on { outline: 4px solid #f59e1b; }
+  .fthumb canvas { width: 100%; height: auto; display: block; border-radius: 5px; }
+  .fthumb .n { font-size: 13px; font-weight: 800; color: #1e3f8f; }
+  .fadd { flex: 0 0 auto; width: 84px; min-height: 84px; border: 3px dashed #1e3f8f; border-radius: 10px; background: #fff8; font-size: 30px; color: #1e3f8f; cursor: pointer; }
+  h2.step { color: #5b4632; margin: 16px 0 4px; }
+</style>
+</head>
+<body>
+
+<main class="skin-wrap">
+  <h1>📖 Storybook Maker</h1>
+  <p class="lede">Write your own book, page by page — draw the picture, write the words. When you save it, your book goes on the Library shelf to read!</p>
+
+  <div class="row">
+    <input id="title" type="text" maxlength="60" value="My Story" aria-label="Book title">
+  </div>
+
+  <h2 class="step">Draw the picture for this page</h2>
+  <div id="padbox"><canvas id="pad" width="640" height="480"></canvas></div>
+  <div id="tools"></div>
+  <div class="row" id="stamps">
+    <span style="font-weight:800">Stamps:</span>
+    <button type="button" class="chip" data-stamp="star">⭐ Star</button>
+    <button type="button" class="chip" data-stamp="heart">❤️ Heart</button>
+    <button type="button" class="chip" data-stamp="sun">☀️ Sun</button>
+    <button type="button" class="chip" data-stamp="flower">🌸 Flower</button>
+    <button type="button" class="chip" data-stamp="tree">🌳 Tree</button>
+    <button type="button" class="chip" data-stamp="house">🏠 House</button>
+  </div>
+
+  <h2 class="step">Write the words for this page</h2>
+  <textarea id="words" maxlength="300" placeholder="Once upon a time…"></textarea>
+
+  <h2 class="step">Your pages</h2>
+  <div id="strip"></div>
+  <div class="row">
+    <button type="button" class="big-btn" id="delbtn">🗑 Delete this page</button>
+  </div>
+  <p class="lede" style="font-size:15px">Press 📦 Save to My Stuff and your book appears on the Library's <strong>My Stories</strong> shelf, ready to read in the big reader!</p>
+</main>
+
+<script src="../../assets/skin.js" defer></script>
+<script src="../../assets/mystuff.js"></script>
+<script src="../../assets/drawkit.js"></script>
+<script>
+(function () {
+  "use strict";
+  var W = 640, H = 480;
+  var pad = document.getElementById("pad");
+  var kit = DrawKit.attach(pad, { bg: "#ffffff" });
+  DrawKit.toolbar(document.getElementById("tools"), kit, {});
+  var wordsEl = document.getElementById("words");
+  var titleEl = document.getElementById("title");
+
+  var pages = [];   // {text, canvas}
+  var cur = 0;
+
+  function blankCanvas() {
+    var c = document.createElement("canvas");
+    c.width = W; c.height = H;
+    var x = c.getContext("2d");
+    x.fillStyle = "#ffffff"; x.fillRect(0, 0, W, H);
+    return c;
+  }
+  function newPage(text) { return { text: text || "", canvas: blankCanvas() }; }
+  function stash() {
+    if (!pages[cur]) return;
+    pages[cur].text = wordsEl.value;
+    var x = pages[cur].canvas.getContext("2d");
+    x.clearRect(0, 0, W, H);
+    x.drawImage(pad, 0, 0);
+  }
+  function show(i) {
+    cur = Math.max(0, Math.min(pages.length - 1, i));
+    kit.loadCanvas(pages[cur].canvas);
+    wordsEl.value = pages[cur].text;
+    renderStrip();
+  }
+  function renderStrip() {
+    var strip = document.getElementById("strip");
+    strip.innerHTML = "";
+    pages.forEach(function (p, i) {
+      var d = document.createElement("div");
+      d.className = "fthumb" + (i === cur ? " on" : "");
+      var t = document.createElement("canvas");
+      t.width = 148; t.height = 111;
+      t.getContext("2d").drawImage(p.canvas, 0, 0, 148, 111);
+      d.appendChild(t);
+      var n = document.createElement("div");
+      n.className = "n";
+      n.textContent = "Page " + (i + 1);
+      d.appendChild(n);
+      d.addEventListener("click", function () { stash(); show(i); });
+      strip.appendChild(d);
+    });
+    var add = document.createElement("button");
+    add.type = "button"; add.className = "fadd"; add.textContent = "＋";
+    add.setAttribute("aria-label", "Add a page");
+    add.addEventListener("click", function () {
+      stash();
+      pages.push(newPage(""));
+      show(pages.length - 1);
+    });
+    strip.appendChild(add);
+  }
+  pad.addEventListener("pointerup", function () { stash(); renderStrip(); });
+  wordsEl.addEventListener("input", function () {
+    if (pages[cur]) pages[cur].text = wordsEl.value;
+  });
+  document.getElementById("stamps").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-stamp]");
+    if (!b) return;
+    kit.stamp(b.getAttribute("data-stamp"), W / 2, H / 2, 62, kit.getColor());
+    stash(); renderStrip();
+  });
+  document.getElementById("delbtn").addEventListener("click", function () {
+    if (pages.length <= 1) return;
+    pages.splice(cur, 1);
+    show(Math.min(cur, pages.length - 1));
+  });
+
+  /* ---------------- save / reopen ---------------- */
+  function pageIsBlank(c) {
+    var d = c.getContext("2d").getImageData(0, 0, W, H).data;
+    for (var i = 0; i < d.length; i += 4) {
+      if (d[i] !== 255 || d[i + 1] !== 255 || d[i + 2] !== 255) return false;
+    }
+    return true;
+  }
+  function capture() {
+    stash();
+    var anyContent = pages.some(function (p) {
+      return (p.text && p.text.trim()) || !pageIsBlank(p.canvas);
+    });
+    if (!anyContent) return Promise.resolve(null);
+    var title = titleEl.value.trim() || "My Story";
+    var files = [];
+    var jobs = pages.map(function (p, i) {
+      return MyStuff.canvasBlob(p.canvas, "image/png").then(function (b) {
+        files.push({ name: "page-" + (i + 1) + ".png", type: "image/png", blob: b });
+      });
+    });
+    var book = {
+      title: title,
+      pages: pages.map(function (p, i) {
+        return { text: p.text || "", image: "page-" + (i + 1) + ".png" };
+      })
+    };
+    files.push({
+      name: "book.json", type: "application/json",
+      blob: new Blob([JSON.stringify(book)], { type: "application/json" })
+    });
+    return Promise.all(jobs).then(function () {
+      return MyStuff.thumbFromCanvas(pages[0].canvas).then(function (thumb) {
+        return { thumb: thumb, files: files };
+      });
+    });
+  }
+  MyStuff.mountSaveButton({
+    kind: "storybook", tool: "storybook-maker",
+    defaultTitle: function () { return titleEl.value.trim() || "My Story"; },
+    capture: capture
+  });
+
+  function loadFromItem(item) {
+    var jf = MyStuff.findFile(item, "book.json");
+    if (!jf) return;
+    MyStuff.fileText(jf).then(function (text) {
+      var data = JSON.parse(text);
+      titleEl.value = data.title || item.title || "My Story";
+      var loaded = [];
+      var jobs = (data.pages || []).map(function (p, i) {
+        var pg = newPage(p.text || "");
+        var f = p.image ? MyStuff.findFile(item, p.image) : null;
+        if (!f || !f.blob) { loaded[i] = pg; return Promise.resolve(); }
+        return new Promise(function (resolve) {
+          var img = new Image();
+          img.onload = function () {
+            pg.canvas.getContext("2d").drawImage(img, 0, 0, W, H);
+            loaded[i] = pg;
+            resolve();
+          };
+          img.onerror = function () { loaded[i] = pg; resolve(); };
+          img.src = URL.createObjectURL(f.blob);
+        });
+      });
+      Promise.all(jobs).then(function () {
+        pages = loaded.filter(Boolean);
+        if (!pages.length) pages = [newPage("")];
+        show(0);
+      });
+    }).catch(function () {});
+  }
+
+  pages = [newPage(""), newPage("")];
+  show(0);
+
+  var qs = new URLSearchParams(location.search);
+  if (qs.get("mystuff")) {
+    MyStuff.get(qs.get("mystuff")).then(function (item) {
+      if (item) loadFromItem(item);
+    });
+  }
+
+  window.StorybookMaker = {
+    pages: function () { return pages; },
+    setText: function (t) { wordsEl.value = t; if (pages[cur]) pages[cur].text = t; },
+    title: function () { return titleEl.value; }
+  };
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+Skit Maker — credits
+
+Draw a puppet, put it on a stage, give it faces and sound effects,
+and record the show. Written for Out of the Box (Stage 6); the
+starter puppet and stage scenes are original art drawn for the box,
+and the sound effects are WebAudio synth sounds written here.
+
+How recording works, stated plainly: the show is saved as a timed
+event log (moves, faces, lines, sounds) that Skit Maker replays
+exactly, and — where the browser supports MediaRecorder — also as
+a real WebM video of the stage with the sound effects mixed in.
+Spoken lines use the device's own speech (speechSynthesis), so they
+are re-spoken on replay rather than baked into the video.
+No external requests.

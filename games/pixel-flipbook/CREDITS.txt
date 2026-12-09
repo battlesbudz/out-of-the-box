@@ -1,0 +1,11 @@
+Pixel Flipbook — credits
+
+A flipbook made of squares: tap cells, add a page, change it a
+little, press Play. Written for Out of the Box (Stage 6).
+
+Open-source evaluation: same as Flipbook Studio — Piskel
+(Apache-2.0) is the open-source pixel-animation editor, but it is a
+desktop sprite tool (dense desktop UI, build-from-source) and does
+not fit a six-year-old on a phone; this is the simple kid version,
+written for the box. The moving picture saved to My Stuff is written
+by the box's own GifEnc (assets/gifenc.js). No external requests.

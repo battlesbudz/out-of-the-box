@@ -96,6 +96,10 @@
     "scratch-project": "🐱",
     "wick-project": "🎬",
     "storybook": "📖",
+    "flipbook": "🎞️",
+    "pixel-flipbook": "👾",
+    "song": "🎼",
+    "skit": "🎭",
     "portal-discovery": "⭐"
   };
   var TOOL_LABEL = {
@@ -106,7 +110,13 @@
     "excalidraw": "Whiteboard",
     "sculptgl": "SculptGL",
     "scratch": "Scratch",
-    "wick": "Wick Editor"
+    "wick": "Wick Editor",
+    "flipbook-studio": "Flipbook Studio",
+    "pixel-flipbook": "Pixel Flipbook",
+    "track-factory": "Track Factory",
+    "comic-maker": "Comic Maker",
+    "skit-maker": "Skit Maker",
+    "storybook-maker": "Storybook Maker"
   };
 
   var grid = document.getElementById("shelf-grid");
@@ -128,10 +138,14 @@
       (item.created ? " · " + niceDate(item.created) : "");
   }
   // The biggest image file the item carries (its full-screen picture).
+  // A GIF (Stage 6 flipbooks save one) always wins, so a flipbook
+  // plays back moving in the viewer instead of showing a still frame.
   function mainImageFile(item) {
     var best = null;
     (item.files || []).forEach(function (f) {
       if (f.type && f.type.indexOf("image/") === 0 && f.name !== "thumb.png") {
+        if (f.type === "image/gif") { best = f; return; }
+        if (best && best.type === "image/gif") return;
         if (!best || (f.blob && best.blob && f.blob.size > best.blob.size)) best = f;
       }
     });
@@ -313,6 +327,51 @@
             try { localStorage.setItem("oob-wick-open", text); } catch (e) {}
             location.href = "games/wick-editor/index.html";
           });
+        }
+      };
+    }
+    if (item.kind === "flipbook") {
+      return {
+        label: "🎞️ Open in Flipbook Studio",
+        go: function (it) {
+          location.href = "games/flipbook-studio/index.html?mystuff=" +
+            encodeURIComponent(it.id);
+        }
+      };
+    }
+    if (item.kind === "pixel-flipbook") {
+      return {
+        label: "👾 Open in Pixel Flipbook",
+        go: function (it) {
+          location.href = "games/pixel-flipbook/index.html?mystuff=" +
+            encodeURIComponent(it.id);
+        }
+      };
+    }
+    if (item.kind === "song") {
+      return {
+        label: "🏭 Open in Track Factory",
+        go: function (it) {
+          location.href = "games/track-factory/index.html?mystuff=" +
+            encodeURIComponent(it.id);
+        }
+      };
+    }
+    if (item.kind === "skit") {
+      return {
+        label: "🎭 Watch it in Skit Maker",
+        go: function (it) {
+          location.href = "games/skit-maker/index.html?mystuff=" +
+            encodeURIComponent(it.id);
+        }
+      };
+    }
+    if (item.kind === "comic" && item.tool === "comic-maker") {
+      return {
+        label: "💬 Keep making it in Comic Maker",
+        go: function (it) {
+          location.href = "games/comic-maker/index.html?mystuff=" +
+            encodeURIComponent(it.id);
         }
       };
     }

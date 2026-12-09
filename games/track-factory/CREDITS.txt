@@ -1,0 +1,22 @@
+Track Factory — credits
+
+A multitrack music studio for kids: four layered tracks, a piano
+roll, sixteen instruments. Written for Out of the Box (Stage 6).
+
+Open-source evaluation (standing rule): openDAW
+(andremichelle/openDAW, AGPL-3.0) and GridSound DAW (gridsound/daw,
+AGPL-3.0) are full desktop studio DAWs — TypeScript/modular builds,
+desktop-first UIs, cloud save; neither can be vendored as a static
+phone page, and re-skinning either means rewriting it. Signal
+(ryohey/signal, MIT) is a desktop piano-roll MIDI editor with no
+instruments of its own. Tone.js (MIT) is an audio engine, not a DAW.
+
+So Track Factory is an original kid studio built on the box's own
+proven WebAudio sampler pattern (the one games/piano already uses):
+  PIANO SOUNDS — Salamander Grand Piano by Alexander Holm, CC-BY 3.0,
+  MP3 conversions distributed by the Tone.js project
+  (github.com/Tonejs/audio); shared with games/piano.
+  GUITAR + DRUM SOUNDS — shared with the Music Room
+  (games/guitar, games/drums; see their CREDITS.txt).
+  The other instruments are WebAudio synth voices written here.
+No external requests: every sound loads from the box itself.

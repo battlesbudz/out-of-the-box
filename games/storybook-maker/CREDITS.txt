@@ -1,0 +1,8 @@
+Storybook Maker — credits
+
+Write and illustrate a book page by page; finished books land on
+the Library's My Stories shelf and open in the two-page reader,
+through the Stage 3 reader contract (a "storybook" item carrying
+book.json + page pictures). Written for Out of the Box (Stage 6).
+Drawing uses the box's own DrawKit (assets/drawkit.js).
+No external requests.

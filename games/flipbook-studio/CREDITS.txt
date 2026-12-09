@@ -1,0 +1,16 @@
+Flipbook Studio — credits
+
+A simple hand-drawn flipbook for little kids: draw a page, add the
+next, and watch it move. Written for Out of the Box (Stage 6).
+
+Open-source evaluation (standing rule): Piskel (piskelapp/piskel,
+Apache-2.0) is a desktop sprite editor for game developers — desktop
+UI, jQuery colour picker, hover tooltips, no vendorable prebuilt —
+not a hand-drawn flipbook and not phone-shaped. Brush Ninja and the
+FlipaClip-style web tools are proprietary. Wick Editor (already in
+the box) is the open-source deep animation tool; this is the simple
+little-kid version the plan asks for, written for the box.
+
+Drawing uses the box's own DrawKit (assets/drawkit.js); the moving
+picture saved to My Stuff is written by the box's own GifEnc
+(assets/gifenc.js, GIF89a). No external requests.
