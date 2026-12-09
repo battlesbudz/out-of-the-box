@@ -619,6 +619,7 @@ define(["easel","sugar-web/datastore","sugar-web/env","l10n","humane"], function
                             boxesProcessed++;
                             if(boxesProcessed >= cantBoxes) {
                                 // save in datastore
+                                that.lastExportCanvas = imageCanvas; // Out of the Box: My Stuff save hook
                                 var imgAsDataURL = imageCanvas.toDataURL("image/png");
                                 var metadata ={
                                     mimetype: "image/png",

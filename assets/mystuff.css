@@ -1,0 +1,241 @@
+/* Out of the Box — My Stuff styles (Stage 2).
+   Self-contained: works on skin pages and inside the Create tools,
+   which do not load skin.css. Same colours and outlines as the skin. */
+
+@font-face {
+  font-family: "Baloo 2";
+  src: url("fonts/baloo-2-v23-latin-700.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Baloo 2";
+  src: url("fonts/baloo-2-v23-latin-800.woff2") format("woff2");
+  font-weight: 800;
+  font-display: swap;
+}
+
+.ms-save-btn,
+.ms-card, .ms-card button, .ms-card input,
+.ms-toast,
+.shelf-card, .shelf-viewer, .shelf-viewer button,
+.ms-confirm, .ms-confirm button {
+  font-family: "Baloo 2", "Comic Sans MS", "Chalkboard SE", system-ui, sans-serif;
+}
+
+/* --- the floating Save button inside tools ----------------------- */
+.ms-save-btn {
+  position: fixed;
+  right: 14px;
+  bottom: 14px;
+  z-index: 99990;
+  font-size: 21px;
+  font-weight: 800;
+  color: #2b2118;
+  background: #58b368;
+  border: 4px solid #1e3f8f;
+  border-radius: 999px;
+  padding: 13px 22px;
+  box-shadow: 0 4px 0 #1e3f8f, 0 8px 18px rgba(30, 40, 20, .35);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.ms-save-btn:active { transform: scale(.96); }
+
+/* --- name prompt + confirm overlays ------------------------------- */
+.ms-overlay[hidden] { display: none !important; }
+.ms-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 99995;
+  background: rgba(43, 33, 24, .55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  box-sizing: border-box;
+}
+.ms-card, .ms-confirm {
+  background: #fdf1d7;
+  border: 4px solid #1e3f8f;
+  border-radius: 26px;
+  padding: 22px 20px 18px;
+  width: 100%;
+  max-width: 430px;
+  box-sizing: border-box;
+  text-align: center;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .35);
+}
+.ms-card h2, .ms-confirm h2 { margin: 0 0 6px; font-size: 28px; color: #5b4632; }
+.ms-hint { font-size: 18px; color: #5b4632; margin: 6px 0; min-height: 1px; }
+.ms-name {
+  width: 100%;
+  box-sizing: border-box;
+  font-size: 23px;
+  font-weight: 700;
+  padding: 12px 14px;
+  border: 3px solid #1e3f8f;
+  border-radius: 16px;
+  background: #fff;
+  color: #2b2118;
+  margin: 6px 0 12px;
+}
+.ms-row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+.ms-btn {
+  font-size: 21px;
+  font-weight: 800;
+  border: 3px solid #1e3f8f;
+  border-radius: 999px;
+  padding: 12px 24px;
+  cursor: pointer;
+  min-width: 130px;
+  min-height: 56px;
+  -webkit-tap-highlight-color: transparent;
+}
+.ms-btn:active { transform: scale(.96); }
+.ms-btn:disabled { opacity: .55; }
+.ms-go { background: #58b368; color: #2b2118; }
+.ms-cancel { background: #fff; color: #2c55b3; }
+.ms-danger { background: #ef5350; color: #fff; }
+
+/* --- saved toast ---------------------------------------------------- */
+.ms-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 22px;
+  transform: translate(-50%, 90px);
+  z-index: 99996;
+  background: #fdf1d7;
+  border: 4px solid #1e3f8f;
+  border-radius: 999px;
+  padding: 12px 22px;
+  font-size: 20px;
+  font-weight: 800;
+  color: #2b2118;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, .3);
+  transition: transform .35s ease;
+  max-width: calc(100vw - 32px);
+  box-sizing: border-box;
+  text-align: center;
+}
+.ms-toast.show { transform: translate(-50%, 0); }
+.ms-toast a { color: #2c55b3; }
+
+/* --- the shelf grid --------------------------------------------------- */
+.shelf-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 14px;
+  margin: 6px 0 10px;
+}
+.shelf-card {
+  border: 4px solid #1e3f8f;
+  background: #fff;
+  border-radius: 22px;
+  padding: 10px 10px 8px;
+  cursor: pointer;
+  text-align: center;
+  color: #2b2118;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  user-select: none;
+  touch-action: pan-y;
+}
+.shelf-card:active { transform: scale(.97); }
+.shelf-card.pressing { outline: 5px solid #ef5350; outline-offset: 2px; }
+.shelf-card img.thumb {
+  width: 100%;
+  height: 118px;
+  object-fit: contain;
+  background: #fdf6ec;
+  border-radius: 12px;
+}
+.shelf-card .emoji-thumb {
+  width: 100%;
+  height: 118px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 62px;
+  background: #fdf6ec;
+  border-radius: 12px;
+}
+.shelf-card .ttl {
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.shelf-card .meta { font-size: 14px; color: rgba(43, 33, 24, .7); line-height: 1.25; }
+.shelf-empty {
+  font-size: 20px;
+  line-height: 1.45;
+  background: #fff;
+  border: 4px dashed #1e3f8f;
+  border-radius: 22px;
+  padding: 18px;
+  text-align: center;
+  color: #5b4632;
+}
+
+/* --- full-screen viewer ---------------------------------------------- */
+.shelf-viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 99994;
+  background: #fdf1d7;
+  display: none;
+  flex-direction: column;
+  box-sizing: border-box;
+}
+.shelf-viewer.open { display: flex; }
+.shelf-viewer .v-head {
+  padding: 14px 16px 6px;
+  text-align: center;
+}
+.shelf-viewer .v-head h2 { margin: 0; font-size: 27px; color: #5b4632; overflow-wrap: anywhere; }
+.shelf-viewer .v-head .meta { font-size: 16px; color: rgba(43, 33, 24, .7); }
+.shelf-viewer .v-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 14px;
+}
+.shelf-viewer .v-body img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  border: 4px solid #1e3f8f;
+  border-radius: 18px;
+  background: #fff;
+}
+.shelf-viewer .v-body .emoji-big { font-size: 130px; }
+.shelf-viewer .v-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  flex-wrap: wrap;
+  padding: 6px 14px 20px;
+}
+.shelf-viewer .v-actions button, .shelf-viewer .v-actions a {
+  font-family: inherit;
+  font-size: 21px;
+  font-weight: 800;
+  border: 3px solid #1e3f8f;
+  border-radius: 999px;
+  padding: 12px 24px;
+  cursor: pointer;
+  min-height: 56px;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  -webkit-tap-highlight-color: transparent;
+}
+.v-open { background: #58b368; color: #2b2118; }
+.v-close { background: #fff; color: #2c55b3; }

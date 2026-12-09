@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Pixel Art — Out of the Box</title>
-<link rel="stylesheet" href="../../assets/shell.css">
+<link rel="stylesheet" href="/assets/shell.css">
+<link rel="stylesheet" href="../../assets/mystuff.css">
 <style>
   header.pa-head {
     text-align: center;
@@ -148,6 +149,15 @@
   }
   #againBtn { background: #b03060; color: #fff; }
   #lookBtn { background: #ffe1a8; color: #5b4632; }
+  #doneSaveBtn { background: #58b368; color: #fff; }
+  .pa-save {
+    display: block; width: calc(100% - 28px); max-width: 620px;
+    margin: 14px auto 26px; padding: 15px;
+    font-size: 21px; font-weight: 800; font-family: inherit;
+    background: #58b368; color: #fff; border: 4px solid #1e3f8f;
+    border-radius: 999px; cursor: pointer;
+  }
+  .pa-save:active { transform: scale(.97); }
   .confetti { position: absolute; width: 12px; height: 12px; top: -16px; z-index: 1; }
   @keyframes fall { to { transform: translateY(560px) rotate(320deg); } }
 </style>
@@ -177,6 +187,7 @@
   <p id="howto">Tap a colour down below, then tap the squares with that number. You can slide your finger, too!</p>
   <div id="gridWrap"><div id="grid"></div></div>
   <div id="palette" role="toolbar" aria-label="Colours"></div>
+  <button id="saveBtn" class="pa-save" type="button">📦 Save to My Stuff</button>
 </div>
 
 <div id="done" hidden>
@@ -186,10 +197,12 @@
     <p id="doneName"></p>
     <button id="againBtn" type="button">Do another picture</button>
     <button id="lookBtn" type="button">Look at my picture</button>
+    <button id="doneSaveBtn" type="button">📦 Save to My Stuff</button>
   </div>
 </div>
 
-<script src="../../assets/homebar.js"></script>
+<script src="/assets/homebar.js"></script>
+<script src="../../assets/mystuff.js"></script>
 <script src="pictures.js"></script>
 <script>
 "use strict";
@@ -565,8 +578,78 @@ window.addEventListener("resize", function () {
   resizeTimer = setTimeout(function () { if (current) buildGrid(current); }, 200);
 });
 
+/* ---------------- My Stuff (Stage 2) ---------------- */
+function renderFilled(pic, cellPx) {
+  var w = picW(pic), h = picH(pic);
+  var cv = document.createElement("canvas");
+  cv.width = w * cellPx; cv.height = h * cellPx;
+  var ctx = cv.getContext("2d");
+  ctx.fillStyle = "#fdf6ec";
+  ctx.fillRect(0, 0, cv.width, cv.height);
+  var filled = filledSet(pic);
+  for (var y = 0; y < h; y++) {
+    for (var x = 0; x < w; x++) {
+      var v = cellVal(pic.grid[y].charAt(x));
+      if (!v || !filled.has(y * w + x)) continue;
+      ctx.fillStyle = pic.palette[v - 1];
+      ctx.fillRect(x * cellPx, y * cellPx, cellPx, cellPx);
+    }
+  }
+  return cv;
+}
+
+function saveToShelf() {
+  if (!current || !window.MyStuff) return;
+  var pic = current;
+  MyStuff.promptAndSave({
+    kind: "pixel-art",
+    tool: "pixel-art",
+    defaultTitle: pic.name,
+    capture: function () {
+      var cv = renderFilled(pic, 24);
+      return Promise.all([
+        MyStuff.canvasBlob(cv, "image/png"),
+        MyStuff.thumbFromCanvas(cv, 480)
+      ]).then(function (r) {
+        var data = { picId: pic.id, filled: Array.from(filledSet(pic)) };
+        return {
+          thumb: r[1] ? { name: "thumb.png", type: "image/png", blob: r[1] } : null,
+          files: [
+            { name: "picture.png", type: "image/png", blob: r[0] },
+            { name: "pixel.json", type: "application/json",
+              blob: new Blob([JSON.stringify(data)], { type: "application/json" }) }
+          ]
+        };
+      });
+    }
+  });
+}
+$("saveBtn").addEventListener("click", saveToShelf);
+$("doneSaveBtn").addEventListener("click", saveToShelf);
+
 buildCats();
 buildShelf();
+
+/* Reopened from the shelf? ?mystuff=<item id> restores the colouring. */
+(function () {
+  var m = /[?&]mystuff=([^&]+)/.exec(location.search);
+  if (!m || !window.MyStuff) return;
+  MyStuff.get(decodeURIComponent(m[1])).then(function (item) {
+    if (!item) return;
+    var f = MyStuff.findFile(item, "pixel.json");
+    if (!f) return;
+    return MyStuff.fileText(f).then(function (text) {
+      var data = JSON.parse(text);
+      var pic = null;
+      for (var i = 0; i < PICTURES.length; i++) {
+        if (PICTURES[i].id === data.picId) { pic = PICTURES[i]; break; }
+      }
+      if (!pic) return;
+      progress[pic.id] = new Set(data.filled || []);
+      openPicture(pic);
+    });
+  }).catch(function () {});
+})();
 </script>
 </body>
 </html>

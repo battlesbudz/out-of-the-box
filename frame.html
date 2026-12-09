@@ -6,6 +6,7 @@
 <title>Out of the Box</title>
 <link rel="stylesheet" href="assets/shell.css">
 <link rel="stylesheet" href="assets/skin.css">
+<link rel="stylesheet" href="assets/mystuff.css">
 </head>
 <body class="frame-page">
 
@@ -24,6 +25,7 @@
 </p>
 
 <script src="assets/skin.js" defer></script>
+<script src="assets/mystuff.js"></script>
 <script>
 (function () {
   "use strict";
@@ -94,6 +96,408 @@
       saved.textContent = "Saving…";
       clearTimeout(t);
       t = setTimeout(function () { saved.textContent = "Saved on this device."; }, 600);
+    });
+  }
+
+  /* --- My Stuff save hooks for the framed Create tools (Stage 2) --- */
+  function iframeWin() { try { return frame.contentWindow; } catch (e) { return null; } }
+  function iframeDoc() { try { return frame.contentDocument; } catch (e) { return null; } }
+
+  // The bundled Excalidraw app keeps its scene inside its React App
+  // component (no localStorage persistence in this build). The App
+  // instance carries the official API methods (getSceneElements,
+  // updateScene), so we walk the iframe's React fiber tree to find it —
+  // the same technique the Wick hook uses.
+  function findReactInstance(doc, pred) {
+    var rootEl = doc.getElementById("root");
+    if (!rootEl) return null;
+    var fiberRoot = null;
+    if (rootEl._reactRootContainer && rootEl._reactRootContainer._internalRoot) {
+      fiberRoot = rootEl._reactRootContainer._internalRoot.current;
+    } else {
+      var keys = Object.keys(rootEl);
+      for (var i = 0; i < keys.length; i++) {
+        if (keys[i].indexOf("__reactContainer$") === 0) {
+          var v = rootEl[keys[i]];
+          fiberRoot = (v.stateNode && v.stateNode.current) ? v.stateNode.current : v;
+          break;
+        }
+        if (keys[i].indexOf("__reactInternalInstance$") === 0) {
+          fiberRoot = rootEl[keys[i]];
+          break;
+        }
+      }
+    }
+    if (!fiberRoot) return null;
+    var seen = new Set();
+    var queue = [fiberRoot];
+    var guard = 0;
+    while (queue.length && guard < 60000) {
+      guard++;
+      var f = queue.shift();
+      if (!f || seen.has(f)) continue;
+      seen.add(f);
+      try {
+        if (f.stateNode && pred(f.stateNode)) return f.stateNode;
+      } catch (e) {}
+      if (f.child) queue.push(f.child);
+      if (f.sibling) queue.push(f.sibling);
+      if (f.alternate) queue.push(f.alternate);
+    }
+    return null;
+  }
+
+  function excalidrawInstance() {
+    var doc = iframeDoc();
+    if (!doc) return null;
+    return findReactInstance(doc, function (o) {
+      return !!o && !!o.scene && !!o.history && !!o.actionManager &&
+        typeof o.getSceneElements === "function" &&
+        typeof o.updateScene === "function";
+    });
+  }
+
+  function waitExcalidrawInstance(cb, tries) {
+    var inst = excalidrawInstance();
+    if (inst) return cb(inst);
+    if ((tries || 0) > 80) return cb(null);
+    setTimeout(function () { waitExcalidrawInstance(cb, (tries || 0) + 1); }, 500);
+  }
+
+  function captureExcalidraw() {
+    return new Promise(function (resolve) {
+      waitExcalidrawInstance(function (inst) {
+        var doc = iframeDoc();
+        if (!inst || !doc) return resolve(null);
+        var elements;
+        try {
+          elements = inst.getSceneElements();
+        } catch (e) { return resolve(null); }
+        if (!elements || !elements.length) return resolve(null);
+        var bg = "#ffffff";
+        try {
+          if (inst.state && inst.state.viewBackgroundColor) {
+            bg = inst.state.viewBackgroundColor;
+          }
+        } catch (e) {}
+        var sceneData = {
+          format: "oob-excalidraw-1",
+          elements: JSON.parse(JSON.stringify(elements)),
+          appState: { viewBackgroundColor: bg }
+        };
+        // The static canvas holds the clean scene (no selection chrome).
+        var src = null;
+        var canvases = doc.querySelectorAll("canvas");
+        for (var i = 0; i < canvases.length; i++) {
+          if ((canvases[i].className || "").indexOf("static") >= 0) {
+            src = canvases[i];
+            break;
+          }
+        }
+        if (!src) {
+          for (var j = 0; j < canvases.length; j++) {
+            if (!src || canvases[j].width * canvases[j].height > src.width * src.height) {
+              src = canvases[j];
+            }
+          }
+        }
+        if (!src) return resolve(null);
+        var out = doc.createElement("canvas");
+        out.width = src.width; out.height = src.height;
+        var ctx = out.getContext("2d");
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, out.width, out.height);
+        try { ctx.drawImage(src, 0, 0); } catch (e) { return resolve(null); }
+        Promise.all([
+          MyStuff.canvasBlob(out, "image/png"),
+          MyStuff.thumbFromCanvas(out, 480)
+        ]).then(function (r) {
+          if (!r[0]) return resolve(null);
+          resolve({
+            thumb: r[1] ? { name: "thumb.png", type: "image/png", blob: r[1] } : null,
+            files: [
+              { name: "whiteboard.png", type: "image/png", blob: r[0] },
+              { name: "scene.json", type: "application/json",
+                blob: new Blob([JSON.stringify(sceneData)], { type: "application/json" }) }
+            ]
+          });
+        }).catch(function () { resolve(null); });
+      });
+    });
+  }
+
+  // Reopened from the shelf? The shelf stashes the scene JSON in
+  // localStorage; apply it as soon as the app instance is reachable.
+  if (tool === "excalidraw") {
+    var stash = null;
+    try { stash = localStorage.getItem("oob-excalidraw-open"); } catch (e) {}
+    if (stash) {
+      waitExcalidrawInstance(function (inst) {
+        if (!inst) return;
+        try {
+          var data = JSON.parse(stash);
+          if (data && data.elements && data.elements.length) {
+            inst.updateScene({
+              elements: data.elements,
+              appState: data.appState || {}
+            });
+          }
+          localStorage.removeItem("oob-excalidraw-open");
+        } catch (e) {}
+      });
+    }
+  }
+
+  // SculptGL exports through FileSaver (URL.createObjectURL + a download
+  // anchor). We record every blob it mints and swallow the download
+  // click while our own save runs, so the model lands on the shelf
+  // instead of in Downloads.
+  var sglBlobs = [];
+  var sglBlockUntil = 0;
+  function sculptglArm() {
+    var win = iframeWin(), doc = iframeDoc();
+    if (!win || !doc || win.__oobArmed) return;
+    win.__oobArmed = true;
+    var origCreate = win.URL.createObjectURL.bind(win.URL);
+    win.URL.createObjectURL = function (blob) {
+      var url = origCreate(blob);
+      sglBlobs.push({ url: url, blob: blob });
+      return url;
+    };
+    doc.addEventListener("click", function (e) {
+      if (Date.now() < sglBlockUntil) {
+        var a = e.target && e.target.closest ? e.target.closest("a") : null;
+        if (a && a.href && a.href.indexOf("blob:") === 0) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      }
+    }, true);
+  }
+  frame.addEventListener("load", function () {
+    if (tool === "sculptgl") sculptglArm();
+  });
+
+  function sculptglClickMenu(doc, texts) {
+    var all = doc.querySelectorAll("div, span, li, a, button");
+    for (var i = 0; i < all.length; i++) {
+      var n = all[i];
+      if (n.children.length <= 3 && texts.indexOf(n.textContent.trim()) >= 0 &&
+          n.offsetParent !== null) {
+        n.dispatchEvent(new (doc.defaultView.MouseEvent)("mousedown", { bubbles: true }));
+        n.dispatchEvent(new (doc.defaultView.MouseEvent)("mouseup", { bubbles: true }));
+        n.click();
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function sculptglExportOBJ() {
+    return new Promise(function (resolve) {
+      var win = iframeWin(), doc = iframeDoc();
+      if (!win || !doc) return resolve(null);
+      sculptglArm();
+      sglBlobs = [];
+      sglBlockUntil = Date.now() + 8000;
+      if (!sculptglClickMenu(doc, ["File", "Files", "Files (import/export)"])) return resolve(null);
+      setTimeout(function () {
+        if (!sculptglClickMenu(doc, ["Export OBJ", "Export obj", "OBJ"])) {
+          return resolve(null);
+        }
+        var n = 0;
+        var t = setInterval(function () {
+          n++;
+          for (var i = 0; i < sglBlobs.length; i++) {
+            var b = sglBlobs[i].blob;
+            if (b && b.size > 100) {
+              clearInterval(t);
+              return resolve(b);
+            }
+          }
+          if (n > 30) { clearInterval(t); resolve(null); }
+        }, 200);
+      }, 450);
+    });
+  }
+
+  // Fallback OBJ writer straight from the scene meshes (faces are
+  // stored four slots per face; the 4th slot is a sentinel for
+  // triangles). Used only if the GUI export drive fails.
+  function sculptglBuildOBJ(app) {
+    try {
+      var meshes = null;
+      if (typeof app.getMeshes === "function") meshes = app.getMeshes();
+      else if (typeof app.getScene === "function") meshes = app.getScene().getMeshes();
+      if (!meshes || !meshes.length) return null;
+      var out = ["# Out of the Box - SculptGL sculpture"];
+      var offset = 0;
+      for (var mi = 0; mi < meshes.length; mi++) {
+        var m = meshes[mi];
+        var verts = m.getVertices(), faces = m.getFaces();
+        if (!verts || !faces || !verts.length) continue;
+        var nv = verts.length / 3;
+        for (var i = 0; i < verts.length; i += 3) {
+          out.push("v " + verts[i] + " " + verts[i + 1] + " " + verts[i + 2]);
+        }
+        var TRI = 4294967295;
+        if (faces.length % 4 === 0) {
+          for (var j = 0; j < faces.length; j += 4) {
+            var a = faces[j], b = faces[j + 1], c = faces[j + 2], d = faces[j + 3];
+            if (a >= nv || b >= nv || c >= nv) return null;
+            out.push("f " + (a + 1 + offset) + " " + (b + 1 + offset) + " " + (c + 1 + offset));
+            if (d !== TRI && d < nv) {
+              out.push("f " + (a + 1 + offset) + " " + (c + 1 + offset) + " " + (d + 1 + offset));
+            }
+          }
+        } else if (faces.length % 3 === 0) {
+          for (var j3 = 0; j3 < faces.length; j3 += 3) {
+            out.push("f " + (faces[j3] + 1 + offset) + " " + (faces[j3 + 1] + 1 + offset) +
+                     " " + (faces[j3 + 2] + 1 + offset));
+          }
+        } else {
+          return null;
+        }
+        offset += nv;
+      }
+      if (!offset) return null;
+      return new Blob([out.join("\n")], { type: "model/obj" });
+    } catch (e) { return null; }
+  }
+
+  // SculptGL draws on demand: render() schedules the real draw on the
+  // next animation frame, and the drawing buffer is cleared right after
+  // compositing — so the capture must read the canvas inside a rAF
+  // callback registered after render() (it runs just after the app's
+  // own draw, before the browser composites). At phone widths the app's
+  // viewport is a narrow sliver next to its control panel, so for the
+  // duration of the capture the frame is widened (the name prompt
+  // covers the screen meanwhile) to give the sculpture a real picture.
+  function sculptglCapturePNG() {
+    var win = iframeWin(), doc = iframeDoc();
+    if (!win || !doc) return Promise.resolve(null);
+    var app = win.sculptglApp;
+    var canvas = doc.getElementById("canvas");
+    if (!app || !canvas) return Promise.resolve(null);
+    var savedStyle = {
+      position: frame.style.position, left: frame.style.left,
+      top: frame.style.top, width: frame.style.width,
+      height: frame.style.height, zIndex: frame.style.zIndex
+    };
+    function restore() {
+      frame.style.position = savedStyle.position;
+      frame.style.left = savedStyle.left;
+      frame.style.top = savedStyle.top;
+      frame.style.width = savedStyle.width;
+      frame.style.height = savedStyle.height;
+      frame.style.zIndex = savedStyle.zIndex;
+      try { win.dispatchEvent(new win.Event("resize")); } catch (e) {}
+    }
+    frame.style.position = "fixed";
+    frame.style.left = "0";
+    frame.style.top = "0";
+    frame.style.width = "1280px";
+    frame.style.height = "900px";
+    frame.style.zIndex = "9990";
+    try { win.dispatchEvent(new win.Event("resize")); } catch (e) {}
+
+    function attempt(triesLeft) {
+      return new Promise(function (resolve) {
+        setTimeout(function () {
+          try { if (typeof app.render === "function") app.render(); } catch (e) {}
+          win.requestAnimationFrame(function () {
+            var url = null;
+            try { url = canvas.toDataURL("image/png"); } catch (e) {}
+            if (!url) return resolve(null);
+            var img = new Image();
+            img.onload = function () {
+              // Blank check: a cleared buffer is one flat colour.
+              var c = document.createElement("canvas");
+              c.width = img.width; c.height = img.height;
+              var cx = c.getContext("2d");
+              cx.drawImage(img, 0, 0);
+              var colors = new Set();
+              try {
+                var d = cx.getImageData(0, 0, c.width, c.height).data;
+                for (var i = 0; i < d.length; i += 401) {
+                  colors.add(d[i] + "," + d[i + 1] + "," + d[i + 2]);
+                }
+              } catch (e) {}
+              resolve({ url: url, img: img, blank: colors.size <= 1 });
+            };
+            img.onerror = function () { resolve(null); };
+            img.src = url;
+          });
+        }, triesLeft === 3 ? 900 : 350);
+      }).then(function (got) {
+        if (got && !got.blank) return got;
+        if (triesLeft > 1) return attempt(triesLeft - 1);
+        return got; // even a blank frame beats no picture at all
+      });
+    }
+
+    return attempt(3).then(function (got) {
+      restore();
+      if (!got) return null;
+      var pngBlob = MyStuff.dataURLBlob(got.url);
+      var scale = Math.min(1, 480 / Math.max(got.img.width, got.img.height));
+      var tc = document.createElement("canvas");
+      tc.width = Math.max(1, Math.round(got.img.width * scale));
+      tc.height = Math.max(1, Math.round(got.img.height * scale));
+      var tx = tc.getContext("2d");
+      tx.fillStyle = "#ffffff";
+      tx.fillRect(0, 0, tc.width, tc.height);
+      tx.drawImage(got.img, 0, 0, tc.width, tc.height);
+      return MyStuff.canvasBlob(tc, "image/png").then(function (thumbBlob) {
+        return { png: pngBlob, thumb: thumbBlob };
+      });
+    }).catch(function () {
+      restore();
+      return null;
+    });
+  }
+
+  function captureSculptGL() {
+    var win = iframeWin(), doc = iframeDoc();
+    if (!win || !doc) return Promise.resolve(null);
+    var app = win.sculptglApp;
+    if (!app) return Promise.resolve(null);
+    // Model first, at the natural frame size (proven path), then the
+    // picture with the widened frame.
+    return sculptglExportOBJ().then(function (objBlob) {
+      var model = objBlob || sculptglBuildOBJ(app);
+      return sculptglCapturePNG().then(function (pic) {
+        var files = [];
+        if (model) files.push({ name: "model.obj", type: "model/obj", blob: model });
+        if (pic && pic.png) {
+          files.push({ name: "sculpture.png", type: "image/png", blob: pic.png });
+        }
+        if (!files.length) return null;
+        return {
+          thumb: pic && pic.thumb
+            ? { name: "thumb.png", type: "image/png", blob: pic.thumb } : null,
+          files: files
+        };
+      });
+    });
+  }
+
+  if (tool === "excalidraw") {
+    MyStuff.mountSaveButton({
+      kind: "whiteboard",
+      tool: "excalidraw",
+      label: "📦 Save to My Stuff",
+      defaultTitle: "My whiteboard",
+      capture: captureExcalidraw
+    });
+  }
+  if (tool === "sculptgl") {
+    MyStuff.mountSaveButton({
+      kind: "sculpture",
+      tool: "sculptgl",
+      label: "📦 Save to My Stuff",
+      defaultTitle: "My sculpture",
+      capture: captureSculptGL
     });
   }
 })();

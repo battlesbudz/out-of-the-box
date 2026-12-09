@@ -6,6 +6,7 @@
 <title>My Stuff — Out of the Box</title>
 <link rel="stylesheet" href="assets/shell.css">
 <link rel="stylesheet" href="assets/skin.css">
+<link rel="stylesheet" href="assets/mystuff.css">
 </head>
 <body>
 
@@ -13,6 +14,16 @@
   <h1>📦 My Stuff</h1>
   <p class="lede">Everything the box's kids make, in one place.</p>
 
+  <h2>The shelf</h2>
+  <p style="font-size:18px;line-height:1.4;margin:0 0 10px">Tap a creation to see it big. <strong>Press and hold</strong> one to delete it.</p>
+  <div id="shelf-empty" class="shelf-empty" hidden>
+    Nothing here yet! Go and make something — draw a painting, colour a
+    pixel picture, build a comic — then press <strong>📦 Save to My Stuff</strong>
+    in the tool, and it will live right here.
+  </div>
+  <div id="shelf-grid" class="shelf-grid"></div>
+
+  <h2>Make more</h2>
   <div class="tiles">
     <a class="tile t-create" href="add.html">
       <span class="icon">🎬</span>
@@ -45,11 +56,282 @@
       <span class="sub">Model with digital clay</span>
     </a>
   </div>
-
-  <h2>The shelf</h2>
-  <p style="font-size:19px;line-height:1.45">Right now, things you make live inside the tool you made them in. The next stage builds the shelf itself: finish a picture, a comic or a drawing, press Save, and it lands here — and it is still here tomorrow.</p>
 </main>
 
+<div id="viewer" class="shelf-viewer" role="dialog" aria-label="Your creation">
+  <div class="v-head">
+    <h2 id="v-title"></h2>
+    <div class="meta" id="v-meta"></div>
+  </div>
+  <div class="v-body" id="v-body"></div>
+  <div class="v-actions">
+    <button type="button" class="v-open" id="v-open" hidden></button>
+    <button type="button" class="v-close" id="v-close">⬅ Back to the shelf</button>
+  </div>
+</div>
+
+<div id="confirm" class="ms-overlay" hidden>
+  <div class="ms-confirm">
+    <h2>🗑 Delete this?</h2>
+    <p class="ms-hint" id="confirm-name"></p>
+    <p class="ms-hint">Grown-ups: this really deletes it from the shelf.</p>
+    <div class="ms-row">
+      <button type="button" class="ms-btn ms-cancel" id="confirm-keep">Keep it</button>
+      <button type="button" class="ms-btn ms-danger" id="confirm-delete">Delete it</button>
+    </div>
+  </div>
+</div>
+
 <script src="assets/skin.js" defer></script>
+<script src="assets/mystuff.js"></script>
+<script>
+(function () {
+  "use strict";
+  var KIND_EMOJI = {
+    "painting": "🎨",
+    "pixel-art": "🖼️",
+    "whiteboard": "🖍️",
+    "sculpture": "🗿",
+    "comic": "💬",
+    "scratch-project": "🐱",
+    "wick-project": "🎬",
+    "storybook": "📖",
+    "portal-discovery": "⭐"
+  };
+  var TOOL_LABEL = {
+    "paint": "Paint & Stamps",
+    "js-paint": "JS Paint",
+    "pixel-art": "Pixel Art",
+    "fototoon": "Fototoon",
+    "excalidraw": "Whiteboard",
+    "sculptgl": "SculptGL",
+    "scratch": "Scratch",
+    "wick": "Wick Editor"
+  };
+
+  var grid = document.getElementById("shelf-grid");
+  var empty = document.getElementById("shelf-empty");
+  var viewer = document.getElementById("viewer");
+  var confirmBox = document.getElementById("confirm");
+  var objectURLs = [];
+
+  function track(url) { objectURLs.push(url); return url; }
+  function niceDate(iso) {
+    try {
+      return new Date(iso).toLocaleDateString(undefined, {
+        weekday: "short", month: "short", day: "numeric"
+      });
+    } catch (e) { return ""; }
+  }
+  function metaLine(item) {
+    return (TOOL_LABEL[item.tool] || item.tool || "") +
+      (item.created ? " · " + niceDate(item.created) : "");
+  }
+  // The biggest image file the item carries (its full-screen picture).
+  function mainImageFile(item) {
+    var best = null;
+    (item.files || []).forEach(function (f) {
+      if (f.type && f.type.indexOf("image/") === 0 && f.name !== "thumb.png") {
+        if (!best || (f.blob && best.blob && f.blob.size > best.blob.size)) best = f;
+      }
+    });
+    return best;
+  }
+
+  function render(items) {
+    objectURLs.forEach(function (u) { URL.revokeObjectURL(u); });
+    objectURLs = [];
+    grid.innerHTML = "";
+    empty.hidden = items.length > 0;
+    items.forEach(function (item) {
+      var card = document.createElement("button");
+      card.type = "button";
+      card.className = "shelf-card";
+      card.dataset.id = item.id;
+      if (item.thumb && item.thumb.blob) {
+        var img = document.createElement("img");
+        img.className = "thumb";
+        img.alt = item.title;
+        img.src = track(URL.createObjectURL(item.thumb.blob));
+        card.appendChild(img);
+      } else {
+        var em = document.createElement("span");
+        em.className = "emoji-thumb";
+        em.textContent = KIND_EMOJI[item.kind] || "✨";
+        card.appendChild(em);
+      }
+      var ttl = document.createElement("span");
+      ttl.className = "ttl";
+      ttl.textContent = item.title;
+      card.appendChild(ttl);
+      var meta = document.createElement("span");
+      meta.className = "meta";
+      meta.textContent = metaLine(item);
+      card.appendChild(meta);
+      attachCardGestures(card, item);
+      grid.appendChild(card);
+    });
+  }
+
+  function loadShelf() {
+    return MyStuff.all().then(render).catch(function () { render([]); });
+  }
+
+  /* Tap opens the viewer; a long press (grown-up fingers) asks to delete. */
+  function attachCardGestures(card, item) {
+    var timer = null;
+    var pressed = false;
+    var startX = 0, startY = 0;
+    function cancel() {
+      if (timer) clearTimeout(timer);
+      timer = null;
+      pressed = false;
+      card.classList.remove("pressing");
+    }
+    card.addEventListener("pointerdown", function (e) {
+      pressed = true;
+      startX = e.clientX; startY = e.clientY;
+      card.classList.add("pressing");
+      timer = setTimeout(function () {
+        timer = null;
+        card.classList.remove("pressing");
+        pressed = false;
+        askDelete(item);
+      }, 650);
+    });
+    card.addEventListener("pointermove", function (e) {
+      if (!pressed) return;
+      if (Math.abs(e.clientX - startX) > 12 || Math.abs(e.clientY - startY) > 12) {
+        cancel();
+      }
+    });
+    card.addEventListener("pointerup", function () {
+      var wasPress = pressed;
+      cancel();
+      if (wasPress) openViewer(item);
+    });
+    card.addEventListener("pointercancel", cancel);
+    card.addEventListener("pointerleave", cancel);
+    card.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+  }
+
+  /* ---------------- viewer ---------------- */
+  var current = null;
+  function openViewer(item) {
+    current = item;
+    document.getElementById("v-title").textContent = item.title;
+    document.getElementById("v-meta").textContent = metaLine(item);
+    var body = document.getElementById("v-body");
+    body.innerHTML = "";
+    var imgFile = mainImageFile(item);
+    var showBlob = imgFile ? imgFile.blob : (item.thumb && item.thumb.blob);
+    if (showBlob) {
+      var img = document.createElement("img");
+      img.alt = item.title;
+      img.src = track(URL.createObjectURL(showBlob));
+      body.appendChild(img);
+    } else {
+      var big = document.createElement("span");
+      big.className = "emoji-big";
+      big.textContent = KIND_EMOJI[item.kind] || "✨";
+      body.appendChild(big);
+    }
+    var openBtn = document.getElementById("v-open");
+    var cfg = openConfig(item);
+    if (cfg) {
+      openBtn.hidden = false;
+      openBtn.textContent = cfg.label;
+      openBtn.onclick = function () { cfg.go(item); };
+    } else {
+      openBtn.hidden = true;
+      openBtn.onclick = null;
+    }
+    viewer.classList.add("open");
+  }
+  function closeViewer() {
+    viewer.classList.remove("open");
+    current = null;
+  }
+  document.getElementById("v-close").addEventListener("click", closeViewer);
+
+  // How an item gets back into its tool, where the tool supports it.
+  function openConfig(item) {
+    if (item.kind === "pixel-art") {
+      return {
+        label: "🎨 Keep colouring it",
+        go: function (it) {
+          location.href = "games/pixel-art/index.html?mystuff=" +
+            encodeURIComponent(it.id);
+        }
+      };
+    }
+    if (item.kind === "whiteboard") {
+      return {
+        label: "🖍️ Open in the Whiteboard",
+        go: function (it) {
+          var f = MyStuff.findFile(it, "scene.json");
+          if (!f) return;
+          MyStuff.fileText(f).then(function (text) {
+            // The frame page applies the stashed scene to the app.
+            try { localStorage.setItem("oob-excalidraw-open", text); } catch (e) {}
+            location.href = "frame.html?tool=excalidraw";
+          });
+        }
+      };
+    }
+    if (item.kind === "scratch-project") {
+      return {
+        label: "🐱 Open in Scratch",
+        go: function (it) {
+          var f = MyStuff.findFile(it, "project.sb3");
+          if (!f || !f.blob) return;
+          var r = new FileReader();
+          r.onload = function () {
+            try { localStorage.setItem("oob-scratch-open", r.result); } catch (e) {}
+            location.href = "games/scratch/index.html";
+          };
+          r.readAsDataURL(f.blob);
+        }
+      };
+    }
+    if (item.kind === "wick-project") {
+      return {
+        label: "🎬 Open in Wick Editor",
+        go: function (it) {
+          var f = MyStuff.findFile(it, "project.json");
+          if (!f) return;
+          MyStuff.fileText(f).then(function (text) {
+            try { localStorage.setItem("oob-wick-open", text); } catch (e) {}
+            location.href = "games/wick-editor/index.html";
+          });
+        }
+      };
+    }
+    return null;
+  }
+
+  /* ---------------- delete (long-press + confirm) ---------------- */
+  var pendingDelete = null;
+  function askDelete(item) {
+    pendingDelete = item;
+    document.getElementById("confirm-name").textContent = "“" + item.title + "”";
+    confirmBox.hidden = false;
+  }
+  document.getElementById("confirm-keep").addEventListener("click", function () {
+    confirmBox.hidden = true;
+    pendingDelete = null;
+  });
+  document.getElementById("confirm-delete").addEventListener("click", function () {
+    var item = pendingDelete;
+    confirmBox.hidden = true;
+    pendingDelete = null;
+    if (!item) return;
+    if (current && current.id === item.id) closeViewer();
+    MyStuff.remove(item.id).then(loadShelf);
+  });
+
+  loadShelf();
+})();
+</script>
 </body>
 </html>

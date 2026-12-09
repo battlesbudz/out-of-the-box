@@ -126,6 +126,7 @@ define(["sugar-web/activity/activity","sugar-web/datastore","sugar-web/env","tex
 
 
         var toonModel = new toon.Model(initialData, mainCanvas, tp);
+        window.toonModel = toonModel; // Out of the Box: My Stuff save hook
         toonModel.init();
         toonModel.attachPageCounterViewer(pageCounter);
         toonModel.attachPrevNextButtons(previousButton, nextButton);
