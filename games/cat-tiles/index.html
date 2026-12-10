@@ -9,28 +9,35 @@
   #stage {
     position: fixed;
     top: 56px; left: 0; right: 0; bottom: 0;
-    background: linear-gradient(#aee3ff 0%, #d8f4fb 45%, #fdf6d8 100%);
     overflow: hidden;
     touch-action: none;
     -webkit-user-select: none; user-select: none;
     -webkit-tap-highlight-color: transparent;
   }
+  .bg {
+    position: absolute; inset: 0;
+    transition: opacity 0.9s ease;
+  }
   #cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   #hud {
     position: absolute; top: 0; left: 0; right: 0;
-    display: none; align-items: center; justify-content: space-between;
-    flex-wrap: wrap; row-gap: 6px;
-    padding: 10px 12px; pointer-events: none; z-index: 5; gap: 8px;
+    display: none; flex-direction: column;
+    padding: 10px 12px 0; pointer-events: none; z-index: 5; gap: 7px;
+  }
+  #hud .row {
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; row-gap: 6px; gap: 8px;
   }
   #hud .title {
     font-size: 16px; font-weight: 800; color: #5b4632;
     background: rgba(255,255,255,.8); border-radius: 999px; padding: 6px 12px;
     max-width: 34vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
-  #hud .prog {
+  #hud .prog, #hud .combo {
     font-size: 16px; font-weight: 800; color: #5b4632; white-space: nowrap;
     background: rgba(255,255,255,.8); border-radius: 999px; padding: 6px 12px;
   }
+  #hud .combo { color: #c2431f; min-width: 74px; text-align: center; }
   #hud .btns { display: flex; gap: 8px; pointer-events: auto; }
   #hud button {
     font-size: 19px; font-weight: 800; border: none; font-family: inherit;
@@ -38,6 +45,23 @@
     cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,.25);
   }
   #hud button.mode { background: #e2703a; }
+  #pbar {
+    position: relative; height: 14px; border-radius: 999px;
+    background: rgba(255,255,255,.55);
+    box-shadow: inset 0 1px 3px rgba(90,60,20,.35);
+    margin: 2px 2px 0;
+  }
+  #pfill {
+    position: absolute; left: 0; top: 0; bottom: 0; width: 0%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #ffb347, #ff7b39);
+  }
+  .pstar {
+    position: absolute; top: 50%; transform: translate(-50%, -50%);
+    font-size: 21px; line-height: 1; color: #fff;
+    text-shadow: 0 0 3px rgba(90,60,20,.6), 0 1px 2px rgba(90,60,20,.5);
+  }
+  .pstar.got { color: #ffc93c; }
   .panel {
     position: absolute; inset: 0; z-index: 10;
     display: flex; flex-direction: column; align-items: center;
@@ -75,39 +99,54 @@
   .btn.alt { background: #ffe1a8; color: #2b2118; border: 3px solid #e0aa4e; }
   .btn:active { transform: scale(.97); }
   #loading { font-size: 17px; color: #8a5a2b; font-weight: 700; min-height: 22px; text-align: center; margin-bottom: 8px; }
-  #cheer {
-    position: absolute; left: 0; right: 0; top: 16%; z-index: 6;
-    text-align: center; font-size: clamp(30px, 9vw, 46px); font-weight: 900;
-    color: #e2703a; text-shadow: 0 2px 0 #fff, 0 4px 10px rgba(0,0,0,.15);
-    opacity: 0; pointer-events: none; transition: opacity .15s;
-  }
 </style>
 </head>
 <body>
 
 <div id="stage">
+  <div class="bg" id="bgA"></div>
+  <div class="bg" id="bgB" style="opacity:0"></div>
   <canvas id="cv"></canvas>
-  <div id="cheer">Purrfect! ⭐</div>
 
   <div id="hud">
-    <span class="title" id="hud-title"></span>
-    <span class="prog" id="hud-prog"></span>
-    <span class="btns">
-      <button id="hud-mode" class="mode" type="button">🐱 Meow</button>
-      <button id="hud-stop" type="button">✕ Stop</button>
-    </span>
+    <div class="row">
+      <span class="title" id="hud-title"></span>
+      <span class="combo" id="hud-combo">🔥 x0</span>
+      <span class="prog" id="hud-prog"></span>
+      <span class="btns">
+        <button id="hud-mode" class="mode" type="button">🐱 Meow</button>
+        <button id="hud-stop" type="button">✕ Stop</button>
+      </span>
+    </div>
+    <div id="pbar">
+      <div id="pfill"></div>
+      <span class="pstar" data-star="0" style="left:25%">★</span>
+      <span class="pstar" data-star="1" style="left:50%">★</span>
+      <span class="pstar" data-star="2" style="left:75%">★</span>
+      <span class="pstar" data-star="3" style="left:100%">★</span>
+    </div>
   </div>
 
   <div class="panel" id="picker">
     <div class="big-emoji">🐱</div>
     <h1>Cat Tiles</h1>
-    <p class="intro">Tap when the ring closes on the next tile and the cat hops —<br>every hop plays the next note of the song!</p>
+    <p class="intro">The cat bounces along the song all by itself —<br>drag side to side to steer it onto every tile!<br>Land in the middle for a PERFECT!</p>
     <div class="modepick" id="modepick">
       <button type="button" data-mode="piano" class="on">🎹 Piano sounds</button>
       <button type="button" data-mode="meow">🐱 Meow sounds</button>
     </div>
     <div id="loading">Loading piano sounds…</div>
     <div class="songs" id="song-list"></div>
+  </div>
+
+  <div class="panel" id="failpanel" style="display:none">
+    <div class="big-emoji">🙀</div>
+    <h1>Oops! The cat missed a tile!</h1>
+    <p class="msg" id="fail-msg"></p>
+    <div class="row-btns">
+      <button class="btn" id="btn-retry" type="button">▶ Try again</button>
+      <button class="btn alt" id="btn-fail-picker" type="button">🎵 Pick a song</button>
+    </div>
   </div>
 
   <div class="panel" id="endpanel" style="display:none">
@@ -127,10 +166,15 @@
 /* =====================================================================
    Cat Tiles — Out of the Box. Original game in the shape of the
    "cat piano tiles / cat hop" family (Cat Hop, Magic Meow, Cat Cute
-   Tiles): a cat bounces from tile to tile and every landing sounds
-   the next note of the song, in piano voice or in meows. All code,
-   cat artwork and the meow synthesiser are original to Out of the
-   Box; the piano voice uses Salamander samples (CC-BY 3.0) with the
+   Tiles): the cat bounces forward on its own, one bounce per note,
+   and the player drags side to side to steer its landings onto a
+   winding lane of tiles. Landings are judged PERFECT (dead centre)
+   or GREAT (on the tile, off centre) and build a combo; a missed
+   tile ends the run with a friendly tumble. Long notes become long
+   ride-along tiles the cat slides along. Every landing sounds the
+   note of the song, in piano voice or in meows. All code, cat
+   artwork and the meow synthesiser are original to Out of the Box;
+   the piano voice uses Salamander samples (CC-BY 3.0) with the
    established Tone.js / @tonejs/piano (MIT) sampler pattern.
    See CREDITS.txt in this folder.
    ===================================================================== */
@@ -179,19 +223,58 @@ function parseChart(chart) {
     return { name: n, midi: noteToMidi(n), beats: parseFloat(b) };
   });
 }
+
+/* ---------------- Lane generation ----------------------------------
+   Every song gets a winding lane of tiles, one per note. Lateral
+   positions (u, -1..1 across the track) come from a seeded random
+   walk so a song's lane is the same on every play. The step allowed
+   between two tiles is capped by the flight time between them, so
+   every jump is honestly reachable by dragging. Long notes (held
+   notes) become ride-along tiles: the cat slides along them and
+   only hops during the last HOP_TAIL beats, so the step after a
+   long note is capped by that short hop. */
+const LEAD = 2;              // beats of lead-in before the first tile
+const LONG_BEATS = 1.75;     // notes this long (or longer) are rides
+const HOP_TAIL = 0.45;       // beats of hop at the end of a ride tile
+function flightBeats(note) { return note.beats >= LONG_BEATS ? HOP_TAIL : note.beats; }
+function maxStep(fb) { return Math.min(1.05, Math.max(0.35, 0.30 + 0.55 * fb)); }
+function hashSeed(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
 SONGS.forEach(s => {
   s.notes = parseChart(s.chart);
-  // cumulative beat position + lane per note (lane follows pitch)
-  const uniq = [...new Set(s.notes.map(n => n.midi))].sort((a, b) => a - b);
-  let beat = 0, prevLane = 1;
-  s.notes.forEach(n => {
+  const rand = mulberry32(hashSeed(s.id));
+  let beat = 0, u = 0;
+  s.notes.forEach((n, i) => {
     n.beatStart = beat; beat += n.beats;
-    const rank = uniq.indexOf(n.midi);
-    let lane = uniq.length <= 1 ? 1 : Math.round(rank / (uniq.length - 1) * 3);
-    lane = Math.max(prevLane - 2, Math.min(prevLane + 2, lane));
-    n.lane = lane; prevLane = lane;
+    n.landBeat = LEAD + n.beatStart;
+    n.ride = n.beats >= LONG_BEATS;
+    if (i === 0) {
+      u = (rand() * 2 - 1) * 0.35;          // first tile stays near the middle
+    } else {
+      const cap = maxStep(flightBeats(s.notes[i - 1]));
+      let step = (rand() * 2 - 1) * cap - u * 0.12;
+      step = Math.max(-cap, Math.min(cap, step));
+      u += step;
+      if (u > 0.82) u = 1.64 - u;
+      if (u < -0.82) u = -1.64 - u;
+      u = Math.max(-0.82, Math.min(0.82, u));
+    }
+    n.u = u;
   });
   s.totalBeats = beat;
+  s.totalTime = LEAD + beat;                // in beats, incl. lead-in
 });
 
 /* ---------------- Audio: sampled piano + synth meow ---------------- */
@@ -238,12 +321,13 @@ function playPiano(midi) {
 }
 /* A meow, synthesised: pitch glides up then falls (mee-ow) while two
    formant filters sweep down, over a sine core that keeps the note's
-   pitch readable. Original Web Audio recipe, no samples. */
-function playMeow(midi) {
+   pitch readable. Original Web Audio recipe, no samples. Ride tiles
+   pass a longer duration so the meow sustains for the held note. */
+function playMeow(midi, durSec) {
   ensureAudio();
   const f0 = 440 * Math.pow(2, (midi - 69) / 12);
   const t = actx.currentTime + 0.01;
-  const dur = 0.55;
+  const dur = Math.max(0.3, Math.min(1.8, durSec || 0.55));
   const saw = actx.createOscillator(); saw.type = "sawtooth";
   const sub = actx.createOscillator(); sub.type = "sine";
   for (const o of [saw, sub]) {
@@ -283,187 +367,366 @@ function playMeow(midi) {
   saw.start(t); sub.start(t); lfo.start(t);
   saw.stop(t + dur + 0.05); sub.stop(t + dur + 0.05); lfo.stop(t + dur + 0.05);
 }
-function playNote(midi) {
-  if (soundMode === "meow") playMeow(midi); else playPiano(midi);
+/* A soft descending slide for the tumble when a tile is missed. */
+function playTumble() {
+  ensureAudio();
+  const t = actx.currentTime + 0.01;
+  const o = actx.createOscillator(); o.type = "triangle";
+  o.frequency.setValueAtTime(620, t);
+  o.frequency.exponentialRampToValueAtTime(140, t + 0.38);
+  const g = actx.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.25, t + 0.05);
+  g.gain.exponentialRampToValueAtTime(0.001, t + 0.42);
+  o.connect(g); g.connect(master);
+  o.start(t); o.stop(t + 0.45);
+}
+function playNote(midi, durSec) {
+  if (soundMode === "meow") playMeow(midi, durSec); else playPiano(midi);
 }
 
 /* ---------------- Game --------------------------------------------- */
-const LANES = 4;
-const BEAT_LEN = 0.52;          // seconds per beat for the ring
-const PX_BEAT = 92;             // pixels per beat of travel
-const TILE_H = 58;
+const SPB = 0.55;               // seconds per beat
+const PX_BEAT = 118;            // pixels of travel per beat
+const TILE_HALF_U = 0.30;       // landing counts within this of centre
+const PERFECT_U = 0.12;         // PERFECT within this of centre
+const THEMES = [
+  { bg: ["#ffd3ec", "#ff9fd2"], tiles: ["#ff8fc7", "#ffa8d2", "#ff7eb9", "#ffb1dd"] },
+  { bg: ["#aee3ff", "#d8f4fb"], tiles: ["#7ecbf2", "#9adcf7", "#6bb8ea", "#b5e6fb"] },
+  { bg: ["#ffe3b3", "#ffb37a"], tiles: ["#ffb347", "#ffc46b", "#ffa03c", "#ffd08a"] },
+  { bg: ["#e6d4ff", "#c2a4f5"], tiles: ["#b794f6", "#c9a7fa", "#a678f0", "#d8c2fc"] },
+];
 const stage = document.getElementById("stage");
 const cv = document.getElementById("cv");
 const ctx2d = cv.getContext("2d");
-const cheerEl = document.getElementById("cheer");
-let W = 0, H = 0, stepx = 0;
+const bgA = document.getElementById("bgA");
+const bgB = document.getElementById("bgB");
+let W = 0, H = 0, trackHalf = 100;
 
-let mode = "picker";            // picker | playing | done
+let mode = "picker";            // picker | playing | tumbling | failed | done
 let soundMode = "piano";        // piano | meow
 let song = null;
-let cur = -1;                   // tile the cat is standing on (-1 = start pad)
-let hop = null;                 // {from, to, t0} while hopping
-let ringStart = 0;              // when the current target ring cycle began
-let cheerUntil = 0;
+let songTimeSec = 0;            // song clock: accumulated frame time
+let lastFrameMs = 0;
+let catU = 0;                   // cat's lateral position, -1..1
+let targetU = 0;                // where the player's drag wants the cat
+let nextIdx = 0;                // tile the cat lands on next
+let landed = -1;                // tile the cat most recently landed on
+let combo = 0, bestCombo = 0, perfects = 0, greats = 0;
+let lastJudge = null;           // "PERFECT" | "GREAT" | "MISS"
+let judgePop = null;            // {text, sub, t0, x, y, color}
+let particles = [];
+let themeIdx = -1, bgFront = true;
+let tumbleT0 = 0;
 let rafId = null;
 
-function laneX(lane) { return stepx * (lane + 0.5); }
-function catY() { return H * 0.40; }
-function tilePos(i) {
-  // screen position of tile i given the cat stands on `cur`
-  const base = song.notes[Math.max(0, cur)];
-  const refBeat = cur < 0 ? -1 : base.beatStart;
-  const fromBeat = hop ? (hop.from < 0 ? -1 : song.notes[hop.from].beatStart) : 0;
-  const hopShift = hop ? (song.notes[hop.to].beatStart - fromBeat) * hopEase(hop) : 0;
-  const n = song.notes[i];
-  return {
-    x: laneX(n.lane),
-    y: catY() + (n.beatStart - refBeat - hopShift) * PX_BEAT + TILE_H / 2 + 26,
-  };
-}
-function hopEase(h) {
-  const t = Math.min(1, (performance.now() - h.t0) / 210);
-  return t * t * (3 - 2 * t);
-}
+function trackX(u) { return W / 2 + u * trackHalf; }
+function catSurfY() { return H * 0.68; }
+/* The song clock advances by accumulated frame time, clamped per
+   frame — never by raw wall clock. A hitched frame slows the song
+   for a moment instead of skipping landings and failing the run. */
+function songBeat() { return songTimeSec / SPB; }
+function tileSurfY(note, beat) { return catSurfY() - (note.landBeat - beat) * PX_BEAT; }
+
 function resize() {
   const r = stage.getBoundingClientRect();
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   W = r.width; H = r.height;
   cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
   ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
-  stepx = W / LANES;
+  trackHalf = Math.min(W * 0.38, 200);
 }
 window.addEventListener("resize", resize);
 
+function setTheme(i) {
+  if (i === themeIdx) return;
+  themeIdx = i;
+  const g = "linear-gradient(" + THEMES[i].bg[0] + ", " + THEMES[i].bg[1] + ")";
+  const show = bgFront ? bgB : bgA, hide = bgFront ? bgA : bgB;
+  show.style.background = g;
+  show.style.opacity = 1;
+  hide.style.opacity = 0;
+  bgFront = !bgFront;
+}
+bgA.style.background = "linear-gradient(" + THEMES[0].bg[0] + ", " + THEMES[0].bg[1] + ")";
+
 function startSong(s) {
   song = s;
-  cur = -1; hop = null;
-  ringStart = performance.now();
+  catU = 0; targetU = 0;
+  nextIdx = 0; landed = -1;
+  combo = 0; bestCombo = 0; perfects = 0; greats = 0;
+  landingLog.length = 0;
+  lastJudge = null; judgePop = null; particles = [];
+  themeIdx = -1; setTheme(0);
   mode = "playing";
+  songTimeSec = 0;
+  lastFrameMs = performance.now();
   document.getElementById("picker").style.display = "none";
   document.getElementById("endpanel").style.display = "none";
+  document.getElementById("failpanel").style.display = "none";
   document.getElementById("hud").style.display = "flex";
   document.getElementById("hud-title").textContent = s.title;
   syncModeBtn();
-  updateProg();
+  updateHud();
   if (rafId) cancelAnimationFrame(rafId);
   rafId = requestAnimationFrame(frame);
 }
-function updateProg() {
+function updateHud() {
   document.getElementById("hud-prog").textContent =
-    "🐾 " + Math.max(0, cur + 1) + " / " + (song ? song.notes.length : 0);
+    "🐾 " + Math.max(0, landed + 1) + " / " + (song ? song.notes.length : 0);
+  document.getElementById("hud-combo").textContent = "🔥 x" + combo;
+  if (!song) return;
+  const p = Math.max(0, Math.min(1, songBeat() / song.totalTime));
+  document.getElementById("pfill").style.width = (p * 100).toFixed(1) + "%";
+  document.querySelectorAll(".pstar").forEach((el, i) =>
+    el.classList.toggle("got", p >= (i + 1) / 4 - 0.001));
 }
 function syncModeBtn() {
   document.getElementById("hud-mode").textContent =
     soundMode === "piano" ? "🐱 Meow" : "🎹 Piano";
 }
-function ringPhase(now) {
-  const target = song.notes[cur + 1];
-  const cyc = target.beats * BEAT_LEN * 1000;
-  return ((now - ringStart) % cyc) / cyc;
+
+/* Is the cat riding tile i at this beat? (landed on it, still inside
+   its ride stretch — steering is locked to the tile while riding.) */
+function ridingAt(beat) {
+  if (landed < 0) return false;
+  const n = song.notes[landed];
+  if (!n.ride) return false;
+  return beat < n.landBeat + n.beats - HOP_TAIL;
 }
-function tap() {
-  if (mode !== "playing") return;
-  // A hop lasts 210ms of wall-clock time; expire it here, by the
-  // clock, not only in the render loop — a stalled frame must never
-  // swallow a child's tap.
-  if (hop && hopEase(hop) >= 1) hop = null;
-  if (hop) return;
-  const now = performance.now();
-  const target = song.notes[cur + 1];
-  if (!target) return;
-  const phase = ringPhase(now);
-  playNote(target.midi);
-  if (phase > 0.68 || phase < 0.06) {
-    cheerEl.style.opacity = 1;
-    cheerUntil = now + 650;
+
+const landingLog = [];
+function land(idx, beat, now) {
+  const n = song.notes[idx];
+  const du = Math.abs(catU - n.u);
+  landingLog.push({ idx, du: +du.toFixed(3), catU: +catU.toFixed(3), tileU: n.u, beat: +beat.toFixed(2) });
+  if (du > TILE_HALF_U) {
+    lastJudge = "MISS";
+    mode = "tumbling";
+    tumbleT0 = now;
+    combo = 0;
+    playTumble();
+    updateHud();
+    return;
   }
-  hop = { from: cur, to: cur + 1, t0: now };
-  cur = cur + 1;
-  ringStart = now + 210;
-  updateProg();
-  if (cur >= song.notes.length - 1) {
-    setTimeout(finish, 650);
+  landed = idx;
+  const perfect = du <= PERFECT_U;
+  lastJudge = perfect ? "PERFECT" : "GREAT";
+  if (perfect) perfects++; else greats++;
+  combo++;
+  if (combo > bestCombo) bestCombo = combo;
+  playNote(n.midi, n.ride ? n.beats * SPB : undefined);
+  judgePop = {
+    text: lastJudge,
+    sub: combo > 1 ? "x" + combo : "",
+    t0: now,
+    x: trackX(catU),
+    y: catSurfY() - 118,
+    color: perfect ? "#f23d9b" : "#2f9be8",
+  };
+  if (perfect) {
+    for (let i = 0; i < 9; i++) {
+      const a = (i / 9) * Math.PI * 2 + Math.random() * 0.5;
+      particles.push({
+        x: trackX(catU), y: catSurfY() - 8, t0: now,
+        vx: Math.cos(a) * (40 + Math.random() * 60),
+        vy: Math.sin(a) * (40 + Math.random() * 60) - 60,
+      });
+    }
   }
+  updateHud();
+}
+
+function frame(now) {
+  if (mode !== "playing" && mode !== "tumbling") return;
+  const dt = Math.min(1 / 12, (now - lastFrameMs) / 1000);
+  lastFrameMs = now;
+  if (mode === "playing") songTimeSec += dt;
+  const beat = songBeat();
+  if (mode === "playing") {
+    // steering: while riding, the tile carries the cat (its position
+    // is glued to the tile), but the drag target is left alone so the
+    // player can pre-steer toward the next tile during the ride.
+    if (ridingAt(beat)) {
+      catU = song.notes[landed].u;
+    } else {
+      catU += (targetU - catU) * Math.min(1, dt * 14);
+      catU = Math.max(-1, Math.min(1, catU));
+    }
+    // landings
+    while (nextIdx < song.notes.length && beat >= song.notes[nextIdx].landBeat) {
+      land(nextIdx, beat, now);
+      nextIdx++;
+      if (mode !== "playing") break;
+    }
+    if (mode === "playing") {
+      setTheme(Math.min(3, Math.floor(Math.max(0, beat / song.totalTime) * 4)));
+      if (beat >= song.totalTime + 0.4 && nextIdx >= song.notes.length) {
+        finish();
+        return;
+      }
+    }
+    updateHud();
+  }
+  render(now, beat);
+  if (mode === "tumbling" && now - tumbleT0 > 780) {
+    showFail();
+    return;
+  }
+  rafId = requestAnimationFrame(frame);
+}
+
+function showFail() {
+  mode = "failed";
+  if (rafId) cancelAnimationFrame(rafId);
+  document.getElementById("hud").style.display = "none";
+  document.getElementById("fail-msg").textContent =
+    "“" + song.title + "” — the cat landed " + Math.max(0, landed + 1) +
+    " of " + song.notes.length + " tiles. Best combo: x" + bestCombo + ".";
+  document.getElementById("failpanel").style.display = "flex";
 }
 function finish() {
   mode = "done";
   if (rafId) cancelAnimationFrame(rafId);
-  render(performance.now());
+  render(performance.now(), songBeat());
   document.getElementById("hud").style.display = "none";
   const p = document.getElementById("endpanel");
   p.style.display = "flex";
   document.getElementById("end-msg").textContent =
-    "“" + song.title + "” — all " + song.notes.length + " notes, " +
+    "“" + song.title + "” — all " + song.notes.length + " tiles! " +
+    perfects + " PERFECT, " + greats + " GREAT, best combo x" + bestCombo + " — " +
     (soundMode === "meow" ? "sung in meows by the cat!" : "played on the piano by the cat!");
   document.getElementById("btn-switch").textContent =
     soundMode === "meow" ? "🎹 Hear it on piano" : "🐱 Hear it in meows";
 }
-function frame(now) {
-  if (mode !== "playing") return;
-  if (hop && hopEase(hop) >= 1) hop = null;
-  if (cheerUntil && now > cheerUntil) { cheerEl.style.opacity = 0; cheerUntil = 0; }
-  render(now);
-  rafId = requestAnimationFrame(frame);
+
+/* Where is the cat in its current hop? Returns {p, fromU, toU} for the
+   flight toward the next tile, or null while riding / before start. */
+function hopInfo(beat) {
+  if (nextIdx >= song.notes.length) return null;
+  const target = song.notes[nextIdx];
+  let fromBeat, fromU;
+  if (landed < 0) { fromBeat = 0; fromU = 0; }
+  else {
+    const prev = song.notes[landed];
+    fromU = prev.u;
+    fromBeat = prev.ride ? prev.landBeat + prev.beats - HOP_TAIL : prev.landBeat;
+    if (beat < fromBeat) return null;    // still riding
+  }
+  const span = target.landBeat - fromBeat;
+  const p = span <= 0 ? 1 : Math.max(0, Math.min(1, (beat - fromBeat) / span));
+  return { p, fromU, toU: target.u };
 }
 
-const TILE_COLORS = ["#ffb3c1", "#ffd6a5", "#fdffb6", "#caffbf", "#9bf6ff", "#bdb2ff", "#ffc6ff"];
-function render(now) {
+function render(now, beat) {
   ctx2d.clearRect(0, 0, W, H);
   if (!song) return;
-  // dotted path through upcoming tiles
+  const theme = THEMES[Math.max(0, themeIdx)];
+  // track rails
   ctx2d.save();
-  ctx2d.strokeStyle = "rgba(138,90,43,.35)";
-  ctx2d.lineWidth = 5; ctx2d.setLineDash([2, 14]); ctx2d.lineCap = "round";
-  ctx2d.beginPath();
-  let started = false;
-  for (let i = Math.max(0, cur); i < song.notes.length; i++) {
-    const p = tilePos(i);
-    if (p.y < -80 || p.y > H + 80) continue;
-    if (!started) { ctx2d.moveTo(p.x, p.y); started = true; } else ctx2d.lineTo(p.x, p.y);
+  ctx2d.strokeStyle = "rgba(255,255,255,.5)";
+  ctx2d.lineWidth = 4;
+  for (const e of [-1.06, 1.06]) {
+    ctx2d.beginPath();
+    ctx2d.moveTo(trackX(e), -10);
+    ctx2d.lineTo(trackX(e), H + 10);
+    ctx2d.stroke();
   }
-  ctx2d.stroke();
   ctx2d.restore();
-  // tiles
-  for (let i = 0; i < song.notes.length; i++) {
-    const p = tilePos(i);
-    if (p.y < -70 || p.y > H + 70) continue;
-    const w = stepx * 0.8, h = TILE_H;
-    const x = p.x - w / 2, y = p.y - h / 2;
-    const done = i <= cur;
+  // tiles, far ones first
+  for (let i = song.notes.length - 1; i >= 0; i--) {
+    const n = song.notes[i];
+    const yTop = tileSurfY(n, beat);
+    const depthBeats = n.ride ? (n.beats - HOP_TAIL + 0.35) : 0.62;
+    const depth = depthBeats * PX_BEAT;
+    if (yTop > H + 90 || yTop + depth < -90) continue;
+    const w = TILE_HALF_U * 2 * trackHalf;
+    const x = trackX(n.u) - w / 2;
+    const done = i <= landed;
     ctx2d.save();
     if (done) ctx2d.globalAlpha = 0.45;
-    ctx2d.fillStyle = TILE_COLORS[i % TILE_COLORS.length];
-    roundRect(x, y, w, h, 18); ctx2d.fill();
-    ctx2d.lineWidth = 3; ctx2d.strokeStyle = "rgba(138,90,43,.45)"; ctx2d.stroke();
-    drawPaw(p.x, p.y, Math.min(30, w * 0.3), "rgba(255,255,255,.85)");
-    ctx2d.restore();
-    if (i === cur + 1 && mode === "playing") {
-      // closing ring: tap as it shuts!
-      const ph = ringPhase(now);
-      ctx2d.save();
-      ctx2d.strokeStyle = "#e2703a"; ctx2d.lineWidth = 6; ctx2d.lineCap = "round";
-      ctx2d.beginPath();
-      const r = Math.max(w, h) * 0.62;
-      ctx2d.arc(p.x, p.y, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * ph);
-      ctx2d.stroke();
-      ctx2d.restore();
+    if (!done) {
+      // soft glow skirt (a plain translucent rect — canvas shadow
+      // blur is far too slow on software renderers)
+      ctx2d.fillStyle = "rgba(255,255,255,.35)";
+      roundRect(x - 5, yTop - 5, w + 10, depth + 10, 20); ctx2d.fill();
     }
+    ctx2d.fillStyle = theme.tiles[i % theme.tiles.length];
+    roundRect(x, yTop, w, depth, 16); ctx2d.fill();
+    ctx2d.lineWidth = 3; ctx2d.strokeStyle = "rgba(255,255,255,.85)"; ctx2d.stroke();
+    drawPaw(trackX(n.u), yTop + Math.min(30, depth / 2), Math.min(26, w * 0.26), "rgba(255,255,255,.85)");
+    ctx2d.restore();
+  }
+  // start pad
+  if (landed < 0 && mode !== "tumbling") {
+    const y = catSurfY() - (0 - beat) * PX_BEAT;
+    ctx2d.save();
+    ctx2d.fillStyle = "rgba(255,255,255,.65)";
+    roundRect(trackX(0) - TILE_HALF_U * trackHalf, y, TILE_HALF_U * 2 * trackHalf, 40, 16);
+    ctx2d.fill();
+    ctx2d.restore();
+  }
+  // particles
+  particles = particles.filter(pt => now - pt.t0 < 550);
+  for (const pt of particles) {
+    const t = (now - pt.t0) / 1000;
+    const x = pt.x + pt.vx * t, y = pt.y + pt.vy * t + 190 * t * t;
+    ctx2d.save();
+    ctx2d.globalAlpha = 1 - t / 0.55;
+    drawStar(x, y, 7, "#fff");
+    ctx2d.restore();
   }
   // the cat
-  let cx, cy;
-  if (hop) {
-    const toPos = tilePos(hop.to);
-    const fromLane = hop.from < 0 ? song.notes[hop.to].lane : song.notes[hop.from].lane;
-    const t = hopEase(hop);
-    cx = laneX(fromLane) + (toPos.x - laneX(fromLane)) * t;
-    cy = toPos.y - TILE_H / 2 - Math.sin(t * Math.PI) * 36;
-    drawCat(cx, cy, now, t);
+  const hop = hopInfo(beat);
+  let arc = 0;
+  if (mode === "tumbling") {
+    const t = Math.min(1, (now - tumbleT0) / 780);
+    ctx2d.save();
+    ctx2d.translate(trackX(catU), catSurfY());
+    ctx2d.rotate(t * 1.9);
+    ctx2d.globalAlpha = 1 - t * 0.35;
+    drawCat(0, t * 120, now, 0);
+    ctx2d.restore();
   } else {
-    const p = tilePos(Math.max(0, cur));
-    cx = p.x; cy = p.y - TILE_H / 2;
-    drawCat(cx, cy, now, 0);
+    if (hop) arc = Math.sin(hop.p * Math.PI) * 44;
+    drawCat(trackX(catU), catSurfY() - arc, now, hop && hop.p > 0 && hop.p < 1 ? hop.p : 0);
   }
+  // judgment pop at the cat
+  if (judgePop && now - judgePop.t0 < 750) {
+    const t = (now - judgePop.t0) / 750;
+    const scale = t < 0.18 ? 0.6 + (t / 0.18) * 0.55 : 1.15 - t * 0.15;
+    ctx2d.save();
+    ctx2d.translate(judgePop.x, judgePop.y - t * 34);
+    ctx2d.scale(scale, scale);
+    ctx2d.globalAlpha = t > 0.7 ? 1 - (t - 0.7) / 0.3 : 1;
+    ctx2d.font = "900 34px 'Baloo 2', system-ui, sans-serif";
+    ctx2d.textAlign = "center";
+    ctx2d.lineWidth = 7; ctx2d.strokeStyle = "#fff";
+    ctx2d.strokeText(judgePop.text, 0, 0);
+    ctx2d.fillStyle = judgePop.color;
+    ctx2d.fillText(judgePop.text, 0, 0);
+    if (judgePop.sub) {
+      ctx2d.font = "900 21px 'Baloo 2', system-ui, sans-serif";
+      ctx2d.lineWidth = 5;
+      ctx2d.strokeText(judgePop.sub, 0, 26);
+      ctx2d.fillStyle = "#c2431f";
+      ctx2d.fillText(judgePop.sub, 0, 26);
+    }
+    ctx2d.restore();
+  }
+}
+function drawStar(x, y, r, color) {
+  ctx2d.save();
+  ctx2d.fillStyle = color;
+  ctx2d.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const rad = i % 2 ? r * 0.45 : r;
+    const a = -Math.PI / 2 + i * Math.PI / 5;
+    const px = x + Math.cos(a) * rad, py = y + Math.sin(a) * rad;
+    if (i === 0) ctx2d.moveTo(px, py); else ctx2d.lineTo(px, py);
+  }
+  ctx2d.closePath(); ctx2d.fill();
+  ctx2d.restore();
 }
 function drawPaw(x, y, s, color) {
   ctx2d.save();
@@ -583,11 +846,31 @@ function drawCat(x, groundY, now, hopT) {
   ctx2d.restore();
 }
 
-cv.addEventListener("pointerdown", e => {
+/* ---------------- Steering input ------------------------------------
+   Drag (touch or mouse) anywhere on the stage: the cat chases the
+   finger's sideways position. Mouse users can also steer by simply
+   moving the mouse over the stage while a song plays. */
+let pointerDown = false;
+function steerTo(clientX) {
+  const r = stage.getBoundingClientRect();
+  targetU = Math.max(-1, Math.min(1, (clientX - r.left - W / 2) / trackHalf));
+}
+stage.addEventListener("pointerdown", e => {
   ensureAudio();
-  tap();
-  e.preventDefault();
-}, { passive: false });
+  pointerDown = true;
+  if (mode === "playing") steerTo(e.clientX);
+}, { passive: true });
+stage.addEventListener("pointermove", e => {
+  if (mode !== "playing") return;
+  if (pointerDown || e.pointerType === "mouse") steerTo(e.clientX);
+}, { passive: true });
+window.addEventListener("pointerup", () => { pointerDown = false; });
+window.addEventListener("pointercancel", () => { pointerDown = false; });
+window.addEventListener("keydown", e => {
+  if (mode !== "playing") return;
+  if (e.key === "ArrowLeft") targetU = Math.max(-1, targetU - 0.22);
+  if (e.key === "ArrowRight") targetU = Math.min(1, targetU + 0.22);
+});
 
 /* ---------------- UI wiring ---------------------------------------- */
 let pickedMode = "piano";
@@ -617,40 +900,55 @@ loadSamples().then(() => {
 }).catch(() => {
   document.getElementById("loading").textContent = "Piano sounds could not load — check the box and reload.";
 });
+function toPicker() {
+  mode = "picker";
+  if (rafId) cancelAnimationFrame(rafId);
+  document.getElementById("hud").style.display = "none";
+  document.getElementById("endpanel").style.display = "none";
+  document.getElementById("failpanel").style.display = "none";
+  document.getElementById("picker").style.display = "flex";
+}
 document.getElementById("hud-mode").addEventListener("click", () => {
   soundMode = soundMode === "piano" ? "meow" : "piano";
   pickedMode = soundMode;
   syncModeBtn();
 });
-document.getElementById("hud-stop").addEventListener("click", () => {
-  mode = "picker";
-  if (rafId) cancelAnimationFrame(rafId);
-  document.getElementById("hud").style.display = "none";
-  document.getElementById("endpanel").style.display = "none";
-  document.getElementById("picker").style.display = "flex";
-});
+document.getElementById("hud-stop").addEventListener("click", toPicker);
 document.getElementById("btn-again").addEventListener("click", () => startSong(song));
 document.getElementById("btn-switch").addEventListener("click", () => {
   soundMode = soundMode === "piano" ? "meow" : "piano";
   pickedMode = soundMode;
   startSong(song);
 });
-document.getElementById("btn-picker").addEventListener("click", () => {
-  mode = "picker";
-  document.getElementById("endpanel").style.display = "none";
-  document.getElementById("picker").style.display = "flex";
-});
+document.getElementById("btn-picker").addEventListener("click", toPicker);
+document.getElementById("btn-retry").addEventListener("click", () => startSong(song));
+document.getElementById("btn-fail-picker").addEventListener("click", toPicker);
 
 /* Test hook (used by the box's verification harness). */
 window.__catGame = {
   songs: SONGS.map(s => ({ id: s.id, title: s.title, notes: s.notes.length })),
+  constants: { SPB, LEAD, LONG_BEATS, HOP_TAIL, TILE_HALF_U, PERFECT_U },
+  lanes(i) {
+    return SONGS[i].notes.map(n => ({
+      u: n.u, beats: n.beats, ride: n.ride, landBeat: n.landBeat,
+    }));
+  },
   state() {
+    const next = song && song.notes[nextIdx] ? song.notes[nextIdx] : null;
     return {
-      mode, soundMode, cur,
-      songLen: song ? song.notes.length : 0,
-      currentNote: song && song.notes[cur + 1] ? song.notes[cur + 1].name : null,
-      currentMidi: song && song.notes[cur + 1] ? song.notes[cur + 1].midi : null,
-      samplesReady, W, H,
+      mode, soundMode,
+      songBeat: song ? songBeat() : 0,
+      totalBeats: song ? song.totalTime : 0,
+      landed, nextIdx,
+      combo, bestCombo, perfects, greats, lastJudge,
+      catU, targetU,
+      riding: song ? ridingAt(songBeat()) : false,
+      nextTileU: next ? next.u : null,
+      nextTileX: next ? trackX(next.u) : null,
+      nextTileIn: next ? next.landBeat - songBeat() : null,
+      landingLog: landingLog.slice(),
+      catX: trackX(catU),
+      trackHalf, W, H, samplesReady,
     };
   },
   startSong(i, m) {
@@ -658,7 +956,7 @@ window.__catGame = {
     return loadSamples().then(() => startSong(SONGS[i]));
   },
   setMode(m) { soundMode = m; pickedMode = m; syncModeBtn(); },
-  tap,
+  steer(u) { targetU = Math.max(-1, Math.min(1, u)); },
   playMeow, playPiano,
 };
 

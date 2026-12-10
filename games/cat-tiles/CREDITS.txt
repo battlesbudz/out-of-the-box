@@ -4,8 +4,12 @@ An original Out of the Box game in the shape of the "cat piano
 tiles / cat hop" games Sophia likes (Cat Hop, Magic Meow: Music Cat
 Tiles, Cat Cute Tiles — commercial games by other studios; this page
 is an independent, original implementation and is not affiliated
-with them): a cat bounces from tile to tile, every landing plays the
-next note of the song, and the whole song can be sung in meows.
+with them): the cat bounces forward on its own along a winding lane
+of tiles and the player drags side to side to steer its landings —
+dead-centre landings are PERFECT, off-centre ones GREAT, and a missed
+tile ends the run. Long notes are long ride-along tiles. Every
+landing plays the next note of the song, and the whole song can be
+sung in meows.
 All page code, the cat artwork and the meow synthesiser are original
 to Out of the Box.
 
