@@ -40,10 +40,24 @@ sampler pattern established by Tone.js and @tonejs/piano (MIT,
 (c) Yotam Mann and contributors).
 
 SONGS
-All melodies are traditional / public-domain tunes (Twinkle Twinkle
-Little Star, Mary Had a Little Lamb, Ode to Joy, Hot Cross Buns,
-Frère Jacques, Jingle Bells, Happy Birthday, Old MacDonald, Row Row
-Row Your Boat). Note charts were written for Out of the Box.
+All melodies are traditional / public-domain tunes. Songs: Twinkle
+Twinkle Little Star, Mary Had a Little Lamb, Hot Cross Buns, Frère
+Jacques, Jingle Bells, Happy Birthday, Old MacDonald, Row Row Row
+Your Boat, Yankee Doodle, London Bridge, Baa Baa Black Sheep, Itsy
+Bitsy Spider, The Wheels on the Bus, If You're Happy and You Know
+It, Auld Lang Syne, Amazing Grace, When the Saints Go Marching In,
+Pop Goes the Weasel, The Farmer in the Dell, Hickory Dickory Dock,
+Three Blind Mice, BINGO, Lightly Row, Go Tell Aunt Rhody, Skip to
+My Lou, Camptown Races, Oh! Susanna, Oh My Darling Clementine,
+Danny Boy (the Londonderry Air), Scarborough Fair, Greensleeves,
+This Old Man, The Muffin Man. Classical pieces: Ode to Joy and Für
+Elise and Moonlight Sonata (Beethoven), Canon in D (Pachelbel),
+Spring (Vivaldi), Eine kleine Nachtmusik (Mozart), Brahms' Lullaby,
+The Trout (Schubert), The Blue Danube (Strauss), In the Hall of the
+Mountain King (Grieg), Swan Lake Theme and Nutcracker March
+(Tchaikovsky), William Tell Overture (Rossini). Note charts were
+written for Out of the Box from the traditional / public-domain
+melodies themselves; no copyrighted arrangement was copied.
 
 No ads, no trackers, no external requests: everything on this page
 loads from the box itself.

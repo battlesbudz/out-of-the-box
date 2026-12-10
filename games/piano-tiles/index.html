@@ -43,6 +43,9 @@
   .panel h1 { font-size: clamp(30px, 8vw, 44px); color: #8a5a2b; margin: 6px 0 2px; text-align: center; }
   .panel p.intro { font-size: 18px; color: #5b4632; margin: 2px 0 16px; text-align: center; }
   .songs { display: flex; flex-direction: column; gap: 12px; width: min(520px, 94vw); }
+  .songs h2.song-group {
+    font-size: 23px; font-weight: 800; color: #8a5a2b; margin: 12px 2px 0;
+  }
   .song-btn {
     display: flex; align-items: center; justify-content: space-between; gap: 10px;
     font-family: inherit; font-size: 21px; font-weight: 800; color: #2b2118;
@@ -118,7 +121,7 @@ const SONGS = [
   { id: "mary",     title: "Mary Had a Little Lamb", chart:
     "E4:1 D4:1 C4:1 D4:1 E4:1 E4:1 E4:2 D4:1 D4:1 D4:2 E4:1 G4:1 G4:2 " +
     "E4:1 D4:1 C4:1 D4:1 E4:1 E4:1 E4:1 E4:1 D4:1 D4:1 E4:1 D4:1 C4:4" },
-  { id: "ode",      title: "Ode to Joy", chart:
+  { id: "ode",      title: "Ode to Joy", cat: "classical", chart:
     "E4:1 E4:1 F4:1 G4:1 G4:1 F4:1 E4:1 D4:1 C4:1 C4:1 D4:1 E4:1 E4:1.5 D4:0.5 D4:2 " +
     "E4:1 E4:1 F4:1 G4:1 G4:1 F4:1 E4:1 D4:1 C4:1 C4:1 D4:1 E4:1 D4:1.5 C4:0.5 C4:2" },
   { id: "buns",     title: "Hot Cross Buns", chart:
@@ -140,6 +143,127 @@ const SONGS = [
   { id: "rowboat",  title: "Row, Row, Row Your Boat", chart:
     "C4:3 C4:1 C4:1 D4:1 E4:3 E4:1 D4:1 E4:1 F4:1 G4:6 " +
     "C6:1 C6:1 C6:1 G4:1 G4:1 G4:1 E4:1 E4:1 E4:1 C4:1 C4:1 C4:1 G4:1 F4:1 E4:1 D4:1 C4:6" },
+  { id: "yankee",   title: "Yankee Doodle", chart:
+    "C4:1 C4:1 D4:1 E4:1 C4:1 E4:1 D4:1 G3:1 C4:1 C4:1 D4:1 E4:1 C4:2 B3:1 " +
+    "C4:1 C4:1 D4:1 E4:1 F4:1 E4:1 D4:1 C4:1 B3:1 G3:1 A3:1 B3:1 C4:1.5 C4:0.5 C4:2" },
+  { id: "london",   title: "London Bridge", chart:
+    "G4:1.5 A4:0.5 G4:1 F4:1 E4:1 F4:1 G4:2 D4:1 E4:1 F4:2 E4:1 F4:1 G4:2 " +
+    "G4:1.5 A4:0.5 G4:1 F4:1 E4:1 F4:1 G4:2 D4:1 F4:1 E4:1 C4:2" },
+  { id: "baabaa",   title: "Baa Baa Black Sheep", chart:
+    "C4:1 C4:1 G4:1 G4:1 A4:1 A4:1 A4:1 A4:1 G4:2 F4:1 F4:1 E4:1 E4:1 D4:1 D4:1 C4:2 " +
+    "G4:1 G4:1 F4:1 F4:1 E4:1 E4:1 D4:2 G4:1 G4:1 F4:1 F4:1 E4:1 E4:1 D4:2 " +
+    "C4:1 C4:1 G4:1 G4:1 A4:1 A4:1 A4:1 A4:1 G4:2 F4:1 F4:1 E4:1 E4:1 D4:1 D4:1 C4:2" },
+  { id: "itsy",     title: "Itsy Bitsy Spider", chart:
+    "D4:1 G4:1 G4:1 G4:1 A4:1 B4:1 B4:2 B4:1 A4:1 G4:1 A4:1 B4:1 G4:2 " +
+    "B4:1 B4:1 C5:1 C5:1 B4:2 A4:1 G4:1 A4:1 B4:1 G4:2 " +
+    "D4:1 G4:1 G4:1 G4:1 A4:1 B4:1 B4:2 B4:1 A4:1 G4:1 A4:1 B4:1 G4:2" },
+  { id: "wheels",   title: "The Wheels on the Bus", chart:
+    "C4:1 F4:1 F4:1 F4:1 F4:1 A4:1 C5:1 A4:1 F4:1 G4:1 E4:1 C4:2 " +
+    "F4:1 F4:1 F4:1 F4:1 A4:1 C5:1 A4:1 F4:1 G4:1 C4:1 C4:2" },
+  { id: "happy",    title: "If You're Happy and You Know It", chart:
+    "D4:1 D4:1 G4:1 G4:1 G4:1 G4:1 F#4:1 G4:1 A4:2 A4:1 A4:1 B4:1 B4:1 B4:1 B4:1 A4:1 B4:1 C5:2 " +
+    "B4:1 B4:1 C5:1 C5:1 C5:1 C5:1 B4:1 C5:1 D5:2 D4:1 D4:1 G4:1 G4:1 G4:1 G4:1 F#4:1 G4:1 A4:1 G4:2" },
+  { id: "auldlang", title: "Auld Lang Syne", chart:
+    "D4:1 G4:1 G4:1 G4:1 B4:1 A4:1 B4:1 D5:1 B4:2 B4:1 G4:1 G4:1 B4:1 A4:1 A4:1 G4:1 E4:1 D4:2 " +
+    "D4:1 G4:1 G4:1 G4:1 B4:1 A4:1 B4:1 D5:1 B4:2 D5:1 D5:1 B4:1 G4:1 A4:1 G4:1 E4:1 D4:2" },
+  { id: "grace",    title: "Amazing Grace", chart:
+    "D4:1 G4:2 B4:0.5 G4:0.5 B4:2 A4:1 G4:2 E4:1 D4:2 D4:1 G4:2 B4:0.5 G4:0.5 B4:2 A4:1 G4:3 " +
+    "D4:1 G4:2 B4:0.5 G4:0.5 B4:2 A4:1 G4:2 E4:1 D4:2 D4:1 G4:2 B4:0.5 G4:0.5 B4:2 A4:1 G4:3" },
+  { id: "saints",   title: "When the Saints Go Marching In", chart:
+    "C4:1 E4:1 F4:1 G4:3 C4:1 E4:1 F4:1 G4:3 C4:1 E4:1 F4:1 G4:3 " +
+    "C4:1 E4:1 F4:1 G4:2 C4:1 E4:1 F4:1 G4:1 E4:1 F4:1 E4:1 D4:1 C4:1 E4:1 D4:2 " +
+    "C4:1 D4:1 E4:1 G3:1 C4:3" },
+  { id: "weasel",   title: "Pop Goes the Weasel", chart:
+    "C4:1 C4:1 D4:1 D4:1 E4:1 G4:1 E4:1 C4:1 C4:1 C4:1 D4:1 D4:1 E4:1 C4:2 " +
+    "A3:1 A3:1 D4:1 F4:1 E4:1 G4:1 E4:1 C4:1 C4:1 C4:1 D4:1 D4:1 E4:1 C5:1 C4:2" },
+  { id: "farmer",   title: "The Farmer in the Dell", chart:
+    "C4:1 G4:1 G4:1 G4:1 G4:1 C5:1 C5:1 C5:1 A4:1 F4:1 G4:1 A4:1 G4:2 " +
+    "C4:1 G4:1 G4:1 G4:1 G4:1 C5:1 C5:1 C5:1 A4:1 F4:1 G4:1 C4:2" },
+  { id: "hickory",  title: "Hickory Dickory Dock", chart:
+    "C4:1 F4:1 F4:1 E4:1 F4:1 G4:1 C5:2 C4:1 F4:1 F4:1 E4:1 F4:1 G4:2 " +
+    "A4:1 G4:1 F4:1 E4:1 D4:1 E4:1 F4:2" },
+  { id: "mice",     title: "Three Blind Mice", chart:
+    "E4:1 D4:1 C4:2 E4:1 D4:1 C4:2 G4:1 F4:1 F4:1 E4:2 G4:1 F4:1 F4:1 E4:2 " +
+    "G4:1 C5:1 C5:1 B4:1 A4:1 B4:1 C5:1 G4:2 G4:1 C5:1 C5:1 B4:1 A4:1 B4:1 C5:1 G4:2 " +
+    "E4:1 D4:1 C4:2" },
+  { id: "bingo",    title: "BINGO", chart:
+    "G4:1 C5:1 C5:1 B4:1 A4:1 G4:1 A4:1 B4:1 C5:2 G4:1 C5:1 C5:1 B4:1 A4:1 G4:1 A4:1 B4:1 C5:2 " +
+    "G4:1 A4:1 B4:1 C5:1 D5:1 D5:2 G4:1 A4:1 B4:1 C5:1 D5:2 G4:1 C5:1 B4:1 A4:1 B4:1 C5:2" },
+  { id: "lightly",  title: "Lightly Row", chart:
+    "C4:1 E4:1 G4:1 G4:2 E4:1 A4:1 G4:1 E4:2 D4:1 E4:1 F4:1 D4:2 C4:2 " +
+    "G4:1 G4:1 A4:1 A4:2 G4:1 E4:1 D4:1 C4:1 D4:1 E4:2 " +
+    "C4:1 E4:1 G4:1 G4:2 E4:1 A4:1 G4:1 E4:2 D4:1 E4:1 F4:1 D4:2 C4:2" },
+  { id: "rhody",    title: "Go Tell Aunt Rhody", chart:
+    "D5:1 B4:1 G4:1 A4:1 B4:2 D5:1 B4:1 G4:1 A4:1 B4:2 " +
+    "D5:1 B4:1 G4:1 A4:1 B4:1 A4:1 G4:2" },
+  { id: "skip",     title: "Skip to My Lou", chart:
+    "C4:1 G3:1 C4:1 G3:1 C4:1 E4:1 G4:2 C4:1 G3:1 C4:1 G3:1 C4:1 E4:1 C4:2 " +
+    "F4:1 A4:1 G4:1 E4:1 D4:1 E4:1 C4:2" },
+  { id: "camptown", title: "Camptown Races", chart:
+    "G4:1 G4:1 E4:1 G4:1 B4:1 D5:1 B4:2 A4:1 B4:1 A4:1 E4:1 A4:2 " +
+    "G4:1 E4:1 D4:1 G4:2 B4:1 A4:1 G4:1 E4:1 D4:1 G4:2" },
+  { id: "susanna",  title: "Oh! Susanna", chart:
+    "C4:1 D4:1 E4:1 G4:1 G4:1 A4:1 G4:1 E4:1 C4:1 D4:1 E4:1 E4:1 D4:1 C4:1 D4:2 " +
+    "C4:1 D4:1 E4:1 G4:1 G4:1 A4:1 G4:1 E4:1 C4:1 D4:1 E4:1 E4:1 D4:1 D4:1 C4:2 " +
+    "F4:1 F4:1 F4:1 F4:1 A4:1 G4:1 G4:1 E4:1 C4:1 D4:1 E4:1 E4:1 D4:1 D4:1 C4:2" },
+  { id: "clementine", title: "Oh My Darling, Clementine", chart:
+    "C4:1 C4:1 C4:1 E4:1 G4:2 G4:1 E4:1 A4:1 G4:1 E4:1 D4:3 D4:1 E4:1 F4:1 E4:1 D4:1 C4:3 " +
+    "G4:1 G4:1 G4:1 B4:1 D5:2 D5:1 B4:1 C5:1 B4:1 A4:1 G4:3 G4:1 A4:1 B4:1 A4:1 G4:1 E4:1 D4:1 E4:1 D4:1 C4:3" },
+  { id: "dannyboy", title: "Danny Boy (Londonderry Air)", chart:
+    "E4:1 G4:1 A4:1 G4:1 E4:1 C4:1 D4:1 E4:2 D4:1 C4:1 D4:3 " +
+    "E4:1 G4:1 A4:1 G4:1 E4:1 C4:1 D4:1 E4:2 D4:1 C4:3" },
+  { id: "scarborough", title: "Scarborough Fair", chart:
+    "D4:2 D4:1 A4:2 A4:1 E4:1 F4:1 E4:1 D4:2 " +
+    "F4:1 G4:1 A4:1 D5:1 C5:1 A4:1 B4:1 A4:1 G4:1 F4:1 E4:1 D4:2" },
+  { id: "greensleeves", title: "Greensleeves", chart:
+    "A4:1 C5:1 D5:1 E5:1.5 F5:0.5 E5:1 D5:1 B4:1 G4:1 A4:1 B4:1 C5:1 A4:2 " +
+    "A4:1 G#4:1 A4:1 B4:1 G#4:1 E4:2 " +
+    "A4:1 C5:1 D5:1 E5:1.5 F5:0.5 E5:1 D5:1 B4:1 G4:1 A4:1 B4:1 C#5:1 B4:1 A4:2" },
+  { id: "oldman",   title: "This Old Man", chart:
+    "E4:0.5 E4:0.5 E4:0.5 D4:0.5 E4:0.5 F4:0.5 G4:1 C5:0.5 C5:0.5 D5:0.5 C5:0.5 B4:0.5 A4:0.5 G4:1 " +
+    "E4:0.5 E4:0.5 E4:0.5 D4:0.5 E4:0.5 F4:0.5 G4:0.5 F4:0.5 E4:0.5 D4:0.5 C4:1" },
+  { id: "muffin",   title: "The Muffin Man", chart:
+    "G4:1 G4:1 A4:1 B4:1 C5:1 B4:1 A4:1 G4:2 E4:1 E4:1 F4:1 G4:1 A4:1 G4:1 F4:1 E4:2 " +
+    "G4:1 G4:1 A4:1 B4:1 C5:1 B4:1 A4:1 G4:2 F4:1 E4:1 D4:1 E4:1 C4:2" },
+  { id: "furelise", title: "Für Elise (Beethoven)", cat: "classical", chart:
+    "E5:0.5 D#5:0.5 E5:0.5 D#5:0.5 E5:0.5 B4:0.5 D5:0.5 C5:0.5 C4:1 E4:0.5 A4:1 B4:1.5 E4:0.5 G#4:0.5 B4:1 C5:1.5 E4:0.5 " +
+    "E5:0.5 D#5:0.5 E5:0.5 D#5:0.5 E5:0.5 B4:0.5 D5:0.5 C5:0.5 C4:1 E4:0.5 A4:1 B4:1.5 E4:0.5 C5:0.5 B4:0.5 A4:2" },
+  { id: "canon",    title: "Canon in D (Pachelbel)", cat: "classical", chart:
+    "B4:2 A4:2 G4:2 F#4:2 E4:2 D4:2 E4:2 F#4:2 " +
+    "A4:0.5 B4:0.5 D5:0.5 C5:0.5 E5:0.5 D5:0.5 C5:0.5 B4:0.5 A4:0.5 G4:0.5 B4:0.5 A4:0.5 C5:0.5 B4:0.5 G4:1" },
+  { id: "spring",   title: "Spring (Vivaldi)", cat: "classical", chart:
+    "G4:1 B4:1 D5:1 D5:2 D5:1 E5:1 D5:1 C5:1 B4:1 A4:1 G4:2 " +
+    "G4:1 B4:1 D5:1 D5:2 D5:1 E5:1 D5:1 C5:1 B4:1 A4:1 G4:2" },
+  { id: "einekleine", title: "Eine kleine Nachtmusik (Mozart)", cat: "classical", chart:
+    "G4:1 D4:1 G4:1 D4:1 G4:1 B4:1 D5:2 C5:1 A4:1 F#4:1 D4:1 F#4:1 A4:1 C5:2 " +
+    "B4:1 G4:1 B4:1 D5:1 C5:1 A4:1 F#4:1 D4:2" },
+  { id: "moonlight", title: "Moonlight Sonata (Beethoven)", cat: "classical", chart:
+    "A4:0.5 C5:0.5 E5:0.5 A4:0.5 C5:0.5 E5:0.5 A4:0.5 C5:0.5 E5:0.5 A4:0.5 C5:0.5 E5:0.5 " +
+    "A4:0.5 C5:0.5 E5:0.5 A4:0.5 C5:0.5 E5:0.5 A4:0.5 C5:0.5 E5:0.5 A4:0.5 C5:0.5 E5:0.5 " +
+    "F4:0.5 A4:0.5 D5:0.5 F4:0.5 A4:0.5 D5:0.5 E4:0.5 G#4:0.5 B4:0.5 E4:0.5 G#4:0.5 B4:0.5 " +
+    "A4:0.5 C5:0.5 E5:0.5 A4:0.5 C5:0.5 E5:1" },
+  { id: "brahms",   title: "Brahms' Lullaby", cat: "classical", chart:
+    "C4:0.5 C4:0.5 E4:1 G4:1 C4:0.5 C4:0.5 E4:1 G4:1 A4:0.5 A4:0.5 G4:2 F4:1 E4:1 D4:1 E4:1 F4:1 D4:1 C4:2 " +
+    "C5:0.5 C5:0.5 A4:1 F4:1 D4:0.5 D4:0.5 B3:1 G4:1 F4:1 E4:1 D4:1 E4:1 F4:1 D4:1 C4:2" },
+  { id: "trout",    title: "The Trout (Schubert)", cat: "classical", chart:
+    "A4:1 D5:1 C#5:1 B4:1 A4:1 F#4:1 D4:1 F#4:1 A4:2 " +
+    "D5:1 C#5:1 B4:1 A4:1 F#4:1 G4:1 A4:1 B4:1 C#5:1 D5:2" },
+  { id: "bluedanube", title: "The Blue Danube (Strauss)", cat: "classical", chart:
+    "C4:1 C4:1 E4:1 G4:1 G4:2 G4:1 E4:2 C4:1 C4:1 E4:1 G4:1 G4:2 G4:1 E4:2 " +
+    "G4:1 G4:1 C5:1 C5:2 C5:1 G4:2 E4:1 E4:1 D4:1 D4:2 D4:1 B3:2 C4:3" },
+  { id: "mountainking", title: "In the Hall of the Mountain King (Grieg)", cat: "classical", chart:
+    "B3:0.5 D4:0.5 E4:0.5 F#4:0.5 G4:0.5 E4:0.5 G4:1 A#4:0.5 G4:0.5 E4:0.5 A#4:1 B4:1.5 " +
+    "B3:0.5 D4:0.5 E4:0.5 F#4:0.5 G4:0.5 E4:0.5 G4:1 F#4:0.5 D#4:0.5 F#4:0.5 D#4:0.5 E4:1.5" },
+  { id: "swanlake", title: "Swan Lake Theme (Tchaikovsky)", cat: "classical", chart:
+    "B4:2 F#4:1 A4:1 B4:1 C#5:1 D5:1 C#5:1 B4:1 A4:1 B4:1 F#4:2 " +
+    "F#4:1 A4:1 B4:1 C#5:1 D5:1 E5:1 D5:1 C#5:1 B4:1 A4:1 B4:2" },
+  { id: "nutcracker", title: "Nutcracker March (Tchaikovsky)", cat: "classical", chart:
+    "B4:0.5 A4:0.5 G4:0.5 F#4:0.5 G4:1 D4:1 B4:0.5 A4:0.5 G4:0.5 F#4:0.5 G4:1 D4:1 " +
+    "B4:0.5 C5:0.5 D5:0.5 B4:0.5 A4:1 G4:1 F#4:0.5 G4:0.5 A4:0.5 B4:0.5 C5:1 A4:1 G4:2" },
+  { id: "williamtell", title: "William Tell Overture (Rossini)", cat: "classical", chart:
+    "A4:0.5 A4:0.5 A4:0.5 A4:0.5 A4:0.5 A4:0.5 A4:0.5 C#5:0.5 E5:0.5 A5:1.5 " +
+    "E5:0.5 D5:0.5 C#5:0.5 B4:0.5 A4:0.5 B4:0.5 C#5:1.5 " +
+    "E4:0.5 E4:0.5 E4:0.5 E4:0.5 E4:0.5 E4:0.5 E4:0.5 G#4:0.5 B4:0.5 E5:1.5" },
 ];
 const NOTE_OFF = { C:0, D:2, E:4, F:5, G:7, A:9, B:11 };
 function noteToMidi(name) {
@@ -375,10 +499,21 @@ function render() {
     roundRect(wrongMark.x + 3, wrongMark.y + 3, stepx - 6, stepy - 6, 12); ctx2d.fill();
   }
   if (mode === "ready") {
-    ctx2d.fillStyle = "rgba(43,33,24,.55)";
-    ctx2d.font = "700 " + Math.min(22, W * 0.055) + "px system-ui, sans-serif";
-    ctx2d.textAlign = "center";
-    ctx2d.fillText("Tap the green tile to start!", W / 2, 34);
+    // Title card: a cream pill mid-screen, clear of the HUD bar at the
+    // top and readable over the stacked tiles behind it.
+    const pw = Math.min(W - 24, 430), ph = 84, px = (W - pw) / 2, py = H / 2 - ph / 2 - 30;
+    ctx2d.save();
+    ctx2d.shadowColor = "rgba(90,60,20,.35)"; ctx2d.shadowBlur = 12; ctx2d.shadowOffsetY = 3;
+    ctx2d.fillStyle = "rgba(255,253,247,.97)";
+    roundRect(px, py, pw, ph, 18); ctx2d.fill();
+    ctx2d.restore();
+    ctx2d.fillStyle = "#5b4632";
+    ctx2d.font = "800 " + Math.min(23, W * 0.058) + "px system-ui, sans-serif";
+    ctx2d.textAlign = "center"; ctx2d.textBaseline = "middle";
+    ctx2d.fillText("🎵 " + song.title, W / 2, py + 30, pw - 20);
+    ctx2d.fillStyle = "rgba(43,33,24,.6)";
+    ctx2d.font = "700 " + Math.min(18, W * 0.047) + "px system-ui, sans-serif";
+    ctx2d.fillText("Tap the green tile to start!", W / 2, py + 60, pw - 20);
   }
 }
 function roundRect(x, y, w, h, r) {
@@ -431,12 +566,20 @@ cv.addEventListener("pointerdown", e => {
 
 /* ---------------- UI wiring ---------------------------------------- */
 const listEl = document.getElementById("song-list");
-SONGS.forEach(s => {
-  const b = document.createElement("button");
-  b.className = "song-btn"; b.type = "button"; b.disabled = true;
-  b.innerHTML = "<span>" + s.title + "</span><span class='n'>" + s.notes.length + " notes</span>";
-  b.addEventListener("click", () => { ensureAudio(); loadSamples().then(() => startSong(s)); });
-  listEl.appendChild(b);
+[["songs", "🎵 Songs"], ["classical", "🎻 Classical Pieces"]].forEach(([cat, label]) => {
+  const group = SONGS.filter(s => (s.cat || "songs") === cat);
+  if (!group.length) return;
+  const h = document.createElement("h2");
+  h.className = "song-group";
+  h.textContent = label;
+  listEl.appendChild(h);
+  group.forEach(s => {
+    const b = document.createElement("button");
+    b.className = "song-btn"; b.type = "button"; b.disabled = true;
+    b.innerHTML = "<span>" + s.title + "</span><span class='n'>" + s.notes.length + " notes</span>";
+    b.addEventListener("click", () => { ensureAudio(); loadSamples().then(() => startSong(s)); });
+    listEl.appendChild(b);
+  });
 });
 loadSamples().then(() => {
   document.getElementById("loading").textContent = "Pick a song to play!";
