@@ -127,7 +127,12 @@
     width: 100%;
     max-width: 560px;
     flex: 1;
-    align-content: space-around;
+    align-content: start;
+    /* fifteen sets no longer fit one screen: the shelf scrolls,
+       cards keep their size instead of being squeezed */
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 4px 2px 12px;
   }
   .pkgCard {
     background: none;
@@ -690,8 +695,8 @@
     function paintDough(ctx, p) {
       var stops = tintStops(p);
       var grad = ctx.createLinearGradient(0, 0, 0, 256);
-      if (p.rainbow) {
-        var bands = ["#ff8fa8", "#ffb37e", "#ffe98a", "#a8e6a1", "#8ec9ff", "#cdb2ff"];
+      if (p.rainbow || p.bands) {
+        var bands = p.bands || ["#ff8fa8", "#ffb37e", "#ffe98a", "#a8e6a1", "#8ec9ff", "#cdb2ff"];
         for (var b = 0; b < bands.length; b++) {
           grad.addColorStop(b / (bands.length - 1), bands[b]);
         }
@@ -1025,6 +1030,213 @@
         }
         ctx.globalAlpha = 1;
       }
+
+      // JEWEL DOTS: round cut gems studded all over the dough, each
+      // with a shaded seat, a bright facet and a soft lower bounce
+      if (p.gemDots) {
+        var gemCols = p.gemCols || ["#ff5d6e", "#57b8e8", "#8fd45e", "#c58aff"];
+        for (var gj = 0; gj < 26; gj++) {
+          var jx = rng() * 512, jy = rng() * 256, jr = 5 + rng() * 5;
+          ctx.fillStyle = "rgba(70,30,60,0.30)";
+          ctx.beginPath(); ctx.arc(jx, jy + 1.6, jr, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = gemCols[gj % gemCols.length];
+          ctx.beginPath(); ctx.arc(jx, jy, jr, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "rgba(255,255,255,0.9)";
+          ctx.beginPath(); ctx.arc(jx - jr * 0.32, jy - jr * 0.34, jr * 0.30, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "rgba(255,255,255,0.45)";
+          ctx.beginPath(); ctx.arc(jx + jr * 0.28, jy + jr * 0.32, jr * 0.18, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+
+      // PEARL SHEEN: slow iridescent streaks drifting across the
+      // dough, with a scatter of tiny pearl beads
+      if (p.pearlSheen) {
+        var sheenCols = ["rgba(255,183,213,0.20)", "rgba(174,233,255,0.20)", "rgba(255,243,160,0.20)", "rgba(205,178,255,0.20)"];
+        for (var psn = 0; psn < 7; psn++) {
+          ctx.save();
+          ctx.translate(rng() * 512, rng() * 256);
+          ctx.rotate(-0.6);
+          ctx.fillStyle = sheenCols[psn % sheenCols.length];
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 60 + rng() * 50, 10 + rng() * 8, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+        for (var pbd = 0; pbd < 22; pbd++) {
+          var pbx = rng() * 512, pby = rng() * 256, pbr = 2.2 + rng() * 2.2;
+          ctx.fillStyle = "rgba(255,255,255,0.95)";
+          ctx.beginPath(); ctx.arc(pbx, pby, pbr, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "rgba(190,180,220,0.55)";
+          ctx.beginPath(); ctx.arc(pbx + pbr * 0.3, pby + pbr * 0.35, pbr * 0.55, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+
+      // FLOWER GARDEN: little five-petal flowers printed on the
+      // dough, with tiny leaves in between
+      if (p.flowerPattern) {
+        var fCols = p.flowerCols || ["#ff8fb8", "#ffb37e", "#c58aff", "#ffffff"];
+        for (var flw = 0; flw < 30; flw++) {
+          var flx = rng() * 512, fly = rng() * 256, flr = 5 + rng() * 4.5;
+          ctx.fillStyle = fCols[flw % fCols.length];
+          for (var ptl = 0; ptl < 5; ptl++) {
+            var pla = ptl / 5 * Math.PI * 2 + flw;
+            ctx.beginPath();
+            ctx.ellipse(flx + Math.cos(pla) * flr * 0.72, fly + Math.sin(pla) * flr * 0.72, flr * 0.55, flr * 0.38, pla, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.fillStyle = "#ffd94d";
+          ctx.beginPath(); ctx.arc(flx, fly, flr * 0.34, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.fillStyle = "rgba(88,179,104,0.75)";
+        for (var lvs = 0; lvs < 18; lvs++) {
+          ctx.save();
+          ctx.translate(rng() * 512, rng() * 256);
+          ctx.rotate(rng() * Math.PI);
+          ctx.beginPath(); ctx.ellipse(0, 0, 6.5, 2.6, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      // POLKA DOTS: big soft spots (one colour, or a gumball mix)
+      if (p.polkaDots) {
+        var dotCols = p.dotCols || [p.dotColor || "#ffffff"];
+        ctx.globalAlpha = 0.85;
+        for (var pdt = 0; pdt < 34; pdt++) {
+          ctx.fillStyle = dotCols[pdt % dotCols.length];
+          ctx.beginPath();
+          ctx.arc(rng() * 512, rng() * 256, 6 + rng() * 8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      // CANDY STRIPES: rings around the dough, or a diagonal candy
+      // twist when stripeDiag is set
+      if (p.stripes) {
+        ctx.save();
+        ctx.fillStyle = p.stripeColor || "#e2452f";
+        if (p.stripeDiag) {
+          ctx.translate(256, 128); ctx.rotate(0.5); ctx.translate(-256, -128);
+          for (var sdd = -256; sdd < 768; sdd += 64) ctx.fillRect(sdd, -160, 30, 576);
+        } else {
+          for (var srg = 18; srg < 256; srg += 62) ctx.fillRect(0, srg, 512, 26);
+        }
+        ctx.restore();
+      }
+
+      // SNOWFLAKES: hand-drawn six-armed flakes, no two alike
+      if (p.snowflakes) {
+        ctx.strokeStyle = "rgba(255,255,255,0.92)";
+        ctx.lineCap = "round";
+        ctx.lineWidth = 2.2;
+        for (var sfl = 0; sfl < 20; sfl++) {
+          var sfx = rng() * 512, sfy = rng() * 256, sfr = 7 + rng() * 7;
+          for (var arm = 0; arm < 6; arm++) {
+            var aaa = arm / 6 * Math.PI * 2 + sfl;
+            var aax = Math.cos(aaa), aay = Math.sin(aaa);
+            ctx.beginPath();
+            ctx.moveTo(sfx, sfy);
+            ctx.lineTo(sfx + aax * sfr, sfy + aay * sfr);
+            ctx.stroke();
+            [-0.6, 0.6].forEach(function (bba) {
+              var bbx = sfx + aax * sfr * 0.62, bby = sfy + aay * sfr * 0.62;
+              ctx.beginPath();
+              ctx.moveTo(bbx, bby);
+              ctx.lineTo(bbx + Math.cos(aaa + bba) * sfr * 0.42, bby + Math.sin(aaa + bba) * sfr * 0.42);
+              ctx.stroke();
+            });
+          }
+          ctx.fillStyle = "rgba(255,255,255,0.95)";
+          ctx.beginPath(); ctx.arc(sfx, sfy, 1.8, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+
+      // PEPPERMINT SWIRLS: red pinwheels on the white dough
+      if (p.swirlPattern) {
+        var swCol = p.swirlColor || "#e2452f";
+        for (var swl = 0; swl < 16; swl++) {
+          var swx = rng() * 512, swy = rng() * 256, swr = 11 + rng() * 8;
+          ctx.fillStyle = "#ffffff";
+          ctx.beginPath(); ctx.arc(swx, swy, swr, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = swCol;
+          for (var swa = 0; swa < 6; swa++) {
+            var sang = swa / 6 * Math.PI * 2 + swl;
+            ctx.beginPath();
+            ctx.moveTo(swx, swy);
+            ctx.arc(swx, swy, swr, sang, sang + 0.55);
+            ctx.closePath();
+            ctx.fill();
+          }
+          ctx.strokeStyle = "rgba(180,40,50,0.35)";
+          ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.arc(swx, swy, swr, 0, Math.PI * 2); ctx.stroke();
+        }
+      }
+
+      // STAR SKY: five-point stars, gold and white
+      if (p.starPattern) {
+        var stCols = p.starCols || ["#ffd94d", "#ffffff", "#ffe98a"];
+        for (var stp = 0; stp < 30; stp++) {
+          var stx2 = rng() * 512, sty2 = rng() * 256, str2 = 4.5 + rng() * 5.5;
+          ctx.fillStyle = stCols[stp % stCols.length];
+          ctx.beginPath();
+          for (var spp = 0; spp < 10; spp++) {
+            var srad = spp % 2 === 0 ? str2 : str2 * 0.45;
+            var sang2 = spp * Math.PI / 5 - Math.PI / 2 + stp;
+            var spx = stx2 + Math.cos(sang2) * srad, spy = sty2 + Math.sin(sang2) * srad;
+            if (spp === 0) ctx.moveTo(spx, spy); else ctx.lineTo(spx, spy);
+          }
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+
+      // GALAXY: nebula clouds in violet, pink and blue, with stars
+      // shining through them
+      if (p.galaxy) {
+        var nebCols = ["rgba(150,80,220,0.30)", "rgba(255,93,143,0.26)", "rgba(87,184,232,0.28)", "rgba(120,90,255,0.26)"];
+        for (var nbb = 0; nbb < 9; nbb++) {
+          var nbx = rng() * 512, nby = rng() * 256, nbr = 34 + rng() * 52;
+          var ngd = ctx.createRadialGradient(nbx, nby, 2, nbx, nby, nbr);
+          ngd.addColorStop(0, nebCols[nbb % nebCols.length]);
+          ngd.addColorStop(1, "rgba(0,0,0,0)");
+          ctx.fillStyle = ngd;
+          ctx.beginPath(); ctx.arc(nbx, nby, nbr, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.fillStyle = "#ffffff";
+        for (var gst = 0; gst < 90; gst++) {
+          ctx.globalAlpha = 0.4 + rng() * 0.6;
+          ctx.beginPath();
+          ctx.arc(rng() * 512, rng() * 256, 0.9 + rng() * 1.6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      // MOON CRATERS: soft grey rings with a lit floor
+      if (p.craters) {
+        for (var crn = 0; crn < 22; crn++) {
+          var crx = rng() * 512, cry = rng() * 256, crr = 6 + rng() * 13;
+          ctx.fillStyle = "rgba(160,148,120,0.35)";
+          ctx.beginPath(); ctx.arc(crx, cry, crr, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "rgba(255,252,240,0.5)";
+          ctx.beginPath(); ctx.arc(crx - crr * 0.18, cry - crr * 0.22, crr * 0.72, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+
+      // STRAWBERRY SEEDS: little pale teardrops all over the berry
+      if (p.berrySeeds) {
+        ctx.fillStyle = "rgba(255,233,168,0.95)";
+        for (var bsd = 0; bsd < 60; bsd++) {
+          ctx.save();
+          ctx.translate(rng() * 512, 20 + rng() * 226);
+          ctx.rotate((rng() - 0.5) * 0.6);
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 2.1, 3.6, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
     }
 
     // The face itself — always a mirrored pair, always centred.
@@ -1336,7 +1548,41 @@
         ctx.fillStyle = dark;
       }
 
-      switch (p.mouth || "smile") {
+      // a bear's nose: one glossy black oval on the muzzle, dead
+      // centre between the eyes and the mouth
+      if (p.bearNose) {
+        ctx.fillStyle = "#33302e";
+        ctx.beginPath();
+        ctx.ellipse(cx, my - 14, 13, 9, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "rgba(255,255,255,0.55)";
+        ctx.beginPath();
+        ctx.ellipse(cx - 4, my - 17, 4.5, 2.8, -0.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = dark;
+      }
+
+      // a penguin's beak: a little orange diamond where the nose
+      // would be — it IS the penguin's mouth, so no smile under it
+      if (p.beak) {
+        ctx.fillStyle = "#f28c28";
+        ctx.beginPath();
+        ctx.moveTo(cx - 13, my - 18);
+        ctx.lineTo(cx + 13, my - 18);
+        ctx.lineTo(cx, my - 1);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = "rgba(255,255,255,0.45)";
+        ctx.beginPath();
+        ctx.moveTo(cx - 13, my - 18);
+        ctx.lineTo(cx + 13, my - 18);
+        ctx.lineTo(cx, my - 10);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = dark;
+      }
+
+      if (!p.beak) switch (p.mouth || "smile") {
         case "happy": openSmile(17); break;
         case "grin": openSmile(23, false); break;
         case "fang": fangSmile(22); break;
@@ -1356,7 +1602,7 @@
       }
     }
 
-    // ---------- the dumpling designs: six sets of four ----------
+    // ---------- the dumpling designs: fifteen sets of four ----------
     // Every set has exactly four dumplings, and a basket holds all
     // four of them, one in each wrapped package — shuffled, so which
     // package hides which dumpling changes, but every dumpling in the
@@ -1473,6 +1719,172 @@
             { name: "Boba Pearl", tint: "#f3d9b0", eyes: "open", mouth: "tiny", jelly: 0.55, jellyAlpha: 0.45,
               tea: true, inside: "pearls", props: ["straw"], seed: 604 })
         ]
+      },
+      {
+        name: "Jewels", band: "#1f8a70", bandDark: "#146653", lid: "#ffd94d",
+        designs: [
+          Object.assign(geo({ squashY: 0.80, plump: 1.05 }),
+            { name: "Ruby", tint: "#f26076", eyes: "open", mouth: "smile", glitter: "#ffb3c0",
+              gemDots: true, gemCols: ["#e01e3c", "#ff5d6e", "#c21430"], shine: true,
+              props: ["gem"], gemColor: 0xd92038, seed: 701 }),
+          Object.assign(geo({ squashY: 0.82, plump: 1.03 }),
+            { name: "Sapphire", tint: "#6f9df2", eyes: "open", mouth: "grin", glitter: "#bcd2ff",
+              gemDots: true, gemCols: ["#2456d6", "#57b8e8", "#173f9e"], shine: true,
+              props: ["gem"], gemColor: 0x2456d6, seed: 702 }),
+          Object.assign(geo({ squashY: 0.79, plump: 1.06 }),
+            { name: "Emerald", tint: "#5fce8d", eyes: "happy", mouth: "happy", glitter: "#baffd9",
+              gemDots: true, gemCols: ["#0f9d58", "#34c759", "#0a6e3e"],
+              props: ["gem"], gemColor: 0x0f9d58, seed: 703 }),
+          Object.assign(geo({ squashY: 0.81, plump: 1.04 }),
+            { name: "Amethyst", tint: "#b18ce8", eyes: "open", mouth: "cat", lashes: true, glitter: "#e3ccff",
+              gemDots: true, gemCols: ["#7d3ff2", "#a678e8", "#5b21b6"], blushScale: 1.2,
+              props: ["gem"], gemColor: 0x7d3ff2, seed: 704 })
+        ]
+      },
+      {
+        name: "Pearl", band: "#8f7fb8", bandDark: "#6a5a94", lid: "#fdf6ec",
+        designs: [
+          Object.assign(geo({ squashY: 0.82, plump: 1.03 }),
+            { name: "Pearl", tint: "#fdf6ec", eyes: "happy", mouth: "cat", pearlSheen: true,
+              props: ["pearl"], blushScale: 1.3, seed: 801 }),
+          Object.assign(geo({ squashY: 0.80, plump: 1.05 }),
+            { name: "Blush Pearl", tint: "#ffd9e4", eyes: "open", mouth: "smile", lashes: true, pearlSheen: true,
+              props: ["pearl"], pearlColor: 0xffe3ee, seed: 802 }),
+          Object.assign(geo({ squashY: 0.84, plump: 1.01 }),
+            { name: "Moon Pearl", tint: "#dfe4ff", eyes: "sleepy", mouth: "tiny", pearlSheen: true,
+              glitter: "#ffffff", props: ["pearl"], pearlColor: 0xe8eeff, seed: 803 }),
+          Object.assign(geo({ squashY: 0.81, plump: 1.04 }),
+            { name: "Golden Pearl", tint: "#ffe9a8", eyes: "open", mouth: "grin", pearlSheen: true,
+              shine: true, metal: 0.15, rough: 0.3, props: ["pearl"], pearlColor: 0xffe9a8, seed: 804 })
+        ]
+      },
+      {
+        name: "Butterfly Garden", band: "#58b368", bandDark: "#3e7d46", lid: "#ff9ecb",
+        designs: [
+          Object.assign(geo({ squashY: 0.79, plump: 1.06 }),
+            { name: "Butterfly", tint: "#c9a7ff", eyes: "open", mouth: "cat", lashes: true,
+              flowerPattern: true, flowerCols: ["#ff8fb8", "#ffffff", "#ffd94d"],
+              props: ["antennae", "wings"], wingColor: 0xdcc8ff, antennaColor: 0xff8fb8, seed: 901 }),
+          Object.assign(geo({ squashY: 0.82, plump: 1.04 }),
+            { name: "Flower", tint: "#fff3b0", eyes: "happy", mouth: "happy",
+              flowerPattern: true, flowerCols: ["#ff8fb8", "#ff5d8f", "#c58aff"],
+              props: ["flower"], flowerColor: 0xff8fb8, seed: 902 }),
+          Object.assign(geo({ squashY: 0.78, plump: 1.07 }),
+            { name: "Ladybug", tint: "#f25555", eyes: "open", mouth: "smile",
+              polkaDots: true, dotColor: "#33302e",
+              props: ["antennae"], antennaColor: 0x33302e, seed: 903 }),
+          Object.assign(geo({ squashY: 0.80, plump: 1.05 }),
+            { name: "Honey Bee", tint: "#ffd94d", eyes: "happy", mouth: "grin",
+              stripes: true, stripeColor: "#4a3428",
+              props: ["antennae", "wings"], wingColor: 0xffffff, antennaColor: 0x4a3428, seed: 904 })
+        ]
+      },
+      {
+        name: "Winter Sparkle", band: "#57b8e8", bandDark: "#2f7fb8", lid: "#ffffff",
+        designs: [
+          Object.assign(geo({ squashY: 0.81, plump: 1.04 }),
+            { name: "Snowflake", tint: "#a8d8ff", eyes: "open", mouth: "smile",
+              snowflakes: true, glitter: "#ffffff", seed: 1001 }),
+          Object.assign(geo({ squashY: 0.83, plump: 1.02 }),
+            { name: "Ice Crystal", tint: "#cdf3ff", eyes: "happy", mouth: "ooh",
+              snowflakes: true, glitter: "#ffffff", props: ["gem"], gemColor: 0x9fe4ff, seed: 1002 }),
+          Object.assign(geo({ squashY: 0.80, plump: 1.06 }),
+            { name: "Polar Bear", tint: "#ffffff", eyes: "open", mouth: "tiny",
+              snowDots: true, muzzle: true, bearNose: true, props: ["bearEars"], seed: 1003 }),
+          Object.assign(geo({ squashY: 0.82, plump: 1.03 }),
+            { name: "Penguin", tint: "#4a4a55", eyes: "open", mouth: "tiny",
+              belly: true, beak: true, props: ["sideFins"], seed: 1004 })
+        ]
+      },
+      {
+        name: "Candy", band: "#3fbfae", bandDark: "#2a8a7e", lid: "#ff8fb8",
+        designs: [
+          Object.assign(geo({ squashY: 0.81, plump: 1.04 }),
+            { name: "Peppermint", tint: "#ffffff", eyes: "open", mouth: "smile",
+              swirlPattern: true, swirlColor: "#e2452f", seed: 1101 }),
+          Object.assign(geo({ squashY: 0.83, plump: 1.02 }),
+            { name: "Candy Cane", tint: "#fff6f6", eyes: "happy", mouth: "happy",
+              stripes: true, stripeColor: "#e2452f", stripeDiag: true, seed: 1102 }),
+          Object.assign(geo({ squashY: 0.79, plump: 1.07 }),
+            { name: "Gumball", tint: "#ff8fb8", eyes: "open", mouth: "ooh", shine: true,
+              polkaDots: true, dotCols: ["#ffffff", "#ffd94d", "#57b8e8", "#8fd45e"], seed: 1103 }),
+          Object.assign(geo({ squashY: 0.80, plump: 1.05 }),
+            { name: "Lollipop", tint: "#ffb37e", eyes: "open", mouth: "grin",
+              rainbowArc: true, sprinkles: true, seed: 1104 })
+        ]
+      },
+      {
+        name: "Galaxy", band: "#3a3566", bandDark: "#28234a", lid: "#cdb2ff",
+        designs: [
+          Object.assign(geo({ squashY: 0.81, plump: 1.04 }),
+            { name: "Galaxy", tint: "#4a3f8f", eyes: "open", mouth: "ooh",
+              galaxy: true, glitter: "#cdb2ff", seed: 1201 }),
+          Object.assign(geo({ squashY: 0.82, plump: 1.03 }),
+            { name: "Starlight", tint: "#2f3a6e", eyes: "happy", mouth: "smile",
+              starPattern: true, starCols: ["#ffd94d", "#ffffff", "#ffe98a"], glitter: "#ffe98a", seed: 1202 }),
+          Object.assign(geo({ squashY: 0.85, plump: 1.0 }),
+            { name: "Moon", tint: "#f2ead2", eyes: "sleepy", mouth: "yawn",
+              craters: true, seed: 1203 }),
+          Object.assign(geo({ squashY: 0.80, plump: 1.05 }),
+            { name: "Comet", tint: "#3fa8a0", eyes: "open", mouth: "grin",
+              starPattern: true, starCols: ["#ffffff", "#bfe8dd"], glitter: "#bfe8dd",
+              props: ["star"], seed: 1204 })
+        ]
+      },
+      {
+        name: "Sky", band: "#ffb37e", bandDark: "#d98a4a", lid: "#8ec9ff",
+        designs: [
+          Object.assign(geo({ squashY: 0.82, plump: 1.03 }),
+            { name: "Angel", tint: "#fffaf0", eyes: "happy", mouth: "smile",
+              glitter: "#fff3a0", props: ["halo"], blushScale: 1.3, seed: 1301 }),
+          Object.assign(geo({ squashY: 0.80, plump: 1.05 }),
+            { name: "Sunshine", tint: "#ffd94d", eyes: "happy", mouth: "happy",
+              shine: true, props: ["rays"], seed: 1302 }),
+          Object.assign(geo({ squashY: 0.84, plump: 1.01 }),
+            { name: "Sunset", tint: "#ffb37e", eyes: "sleepy", mouth: "tiny",
+              bands: ["#ffe98a", "#ffb37e", "#ff8fa8", "#c58aff"], seed: 1303 }),
+          Object.assign(geo({ squashY: 0.81, plump: 1.04 }),
+            { name: "Starry Sky", tint: "#35508f", eyes: "open", mouth: "cat",
+              moonStars: true, seed: 1304 })
+        ]
+      },
+      {
+        name: "Princess", band: "#e56ba2", bandDark: "#b84a80", lid: "#ffd94d",
+        designs: [
+          Object.assign(geo({ squashY: 0.81, plump: 1.04 }),
+            { name: "Princess", tint: "#ffc7dd", eyes: "open", mouth: "cat", lashes: true,
+              gemDots: true, gemCols: ["#ff8fb8", "#ffb7d5", "#e56ba2"], glitter: "#ffd9e9",
+              props: ["tiara"], gemColor: 0xe33e6e, blushScale: 1.4, seed: 1401 }),
+          Object.assign(geo({ squashY: 0.82, plump: 1.03 }),
+            { name: "Royal", tint: "#a678e8", eyes: "open", mouth: "smile",
+              gemDots: true, gemCols: ["#cdb2ff", "#a678e8", "#7d4fc4"], glitter: "#e3ccff",
+              props: ["crown"], seed: 1402 }),
+          Object.assign(geo({ squashY: 0.80, plump: 1.05 }),
+            { name: "Rose", tint: "#ff9db0", eyes: "happy", mouth: "happy",
+              flowerPattern: true, flowerCols: ["#e33e6e", "#ff5d8f", "#ffb7d5"],
+              props: ["flower"], flowerColor: 0xe33e6e, seed: 1403 }),
+          Object.assign(geo({ squashY: 0.83, plump: 1.02 }),
+            { name: "Ice Princess", tint: "#cdeef2", eyes: "open", mouth: "smile",
+              starPattern: true, starCols: ["#ffffff", "#aee9ff", "#e3f6ff"], glitter: "#ffffff",
+              props: ["tiara"], tiaraColor: 0xdfe9f5, gemColor: 0x57b8e8, seed: 1404 })
+        ]
+      },
+      {
+        name: "Dessert", band: "#b5763a", bandDark: "#8a5a2b", lid: "#ff9ecb",
+        designs: [
+          Object.assign(geo({ squashY: 0.81, plump: 1.04 }),
+            { name: "Cupcake", tint: "#fff1d6", eyes: "happy", mouth: "happy",
+              sprinkles: true, props: ["frosting", "cherry"], frostingColor: 0xff8fb8, seed: 1501 }),
+          Object.assign(geo({ squashY: 0.79, plump: 1.06 }),
+            { name: "Strawberry", tint: "#ff5d6e", eyes: "open", mouth: "smile",
+              berrySeeds: true, props: ["leaf"], seed: 1502 }),
+          Object.assign(geo({ squashY: 0.82, plump: 1.03 }),
+            { name: "Blueberry", tint: "#6a7fd7", eyes: "open", mouth: "tiny", shine: true,
+              polkaDots: true, dotColor: "#aebcf0", props: ["leaf"], seed: 1503 }),
+          Object.assign(geo({ squashY: 0.80, plump: 1.05 }),
+            { name: "Choco Bao", tint: "#8a5a3a", eyes: "open", mouth: "grin",
+              glitter: "#d9a066", shine: true, props: ["bow"], seed: 1504 })
+        ]
       }
     ];
     THEMES.forEach(function (t, ti) {
@@ -1510,21 +1922,34 @@
         knotBall.position.set(0, topY + 0.02, 0.02);
         g.add(knotBall);
       } else if (name === "santaHat") {
+        // a proper Santa hat, rebuilt for bao-14: the old one was a
+        // stiff cone tilted inside a flat ring, so the ring read as
+        // a loose hoop floating around the cone and the pom hovered
+        // beside the tip. Now the brim is a fat white band sunk into
+        // the dome so it hugs the head, the cap is a plump cloth
+        // mound, and the tip FLOPS over in a chain of shrinking
+        // spheres with the pom sitting right on the end of the flop.
         var hat = new THREE.Group();
-        var cone = new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.62, 16), stdMat(0xd92f2f, 0.6));
-        cone.position.y = 0.26;
-        cone.rotation.z = 0.38;
-        cone.position.x = 0.10;
-        hat.add(cone);
-        var brim = new THREE.Mesh(new THREE.TorusGeometry(0.335, 0.075, 8, 18), stdMat(0xffffff, 0.8));
-        brim.rotation.x = Math.PI / 2;
-        brim.scale.y = 1; brim.position.y = 0.0;
-        hat.add(brim);
-        var pom = new THREE.Mesh(new THREE.SphereGeometry(0.10, 10, 8), stdMat(0xffffff, 0.85));
-        pom.position.set(0.36, 0.52, 0);
+        var hatRed = stdMat(0xd92f2f, 0.62);
+        var hatWhite = stdMat(0xffffff, 0.85);
+        var capMound = new THREE.Mesh(new THREE.SphereGeometry(0.335, 16, 12), hatRed);
+        capMound.scale.set(1, 0.80, 1);
+        capMound.position.y = 0.10;
+        hat.add(capMound);
+        [[0.07, 0.30, 0.245], [0.21, 0.40, 0.20], [0.34, 0.42, 0.155], [0.44, 0.37, 0.115]].forEach(function (fseg) {
+          var segMesh = new THREE.Mesh(new THREE.SphereGeometry(fseg[2], 12, 10), hatRed);
+          segMesh.position.set(fseg[0], fseg[1], 0);
+          hat.add(segMesh);
+        });
+        var pom = new THREE.Mesh(new THREE.SphereGeometry(0.115, 12, 10), hatWhite);
+        pom.position.set(0.50, 0.33, 0);
         hat.add(pom);
-        hat.position.set(-0.16, topY - 0.04, 0);
-        hat.rotation.z = -0.10;
+        var brim = new THREE.Mesh(new THREE.TorusGeometry(0.315, 0.105, 10, 20), hatWhite);
+        brim.rotation.x = Math.PI / 2;
+        brim.position.y = 0.0;
+        hat.add(brim);
+        hat.position.set(-0.05, topY - 0.10, 0);
+        hat.rotation.z = -0.06;
         g.add(hat);
       } else if (name === "antlers") {
         var antMat = stdMat(0x8a5a33, 0.7);
@@ -1694,6 +2119,146 @@
         straw.position.set(0.38, topY + 0.22, -0.08);
         straw.rotation.z = -0.32;
         g.add(straw);
+      } else if (name === "gem") {
+        // a big cut jewel crowning the dumpling, on a little gold cup
+        var gemMesh = new THREE.Mesh(new THREE.OctahedronGeometry(0.21),
+          new THREE.MeshStandardMaterial({ color: (p && p.gemColor) || 0xe33e6e, roughness: 0.12, metalness: 0.1, flatShading: true }));
+        gemMesh.scale.y = 1.35;
+        gemMesh.position.set(0, topY + 0.15, 0);
+        gemMesh.rotation.y = 0.6;
+        g.add(gemMesh);
+        var gemCup = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.18, 0.08, 10), stdMat(0xffcf3f, 0.3, 0.6));
+        gemCup.position.set(0, topY - 0.01, 0);
+        g.add(gemCup);
+      } else if (name === "pearl") {
+        // one perfect pearl on a gold ring, like a ring-box jewel
+        var pearlMesh = new THREE.Mesh(new THREE.SphereGeometry(0.155, 14, 12),
+          new THREE.MeshStandardMaterial({ color: (p && p.pearlColor) || 0xffffff, roughness: 0.15, metalness: 0.05 }));
+        pearlMesh.position.set(0.05, topY + 0.10, 0.02);
+        g.add(pearlMesh);
+        var pearlRing = new THREE.Mesh(new THREE.TorusGeometry(0.10, 0.035, 8, 14), stdMat(0xffcf3f, 0.3, 0.6));
+        pearlRing.rotation.x = Math.PI / 2;
+        pearlRing.position.set(0.05, topY - 0.01, 0.02);
+        g.add(pearlRing);
+      } else if (name === "flower") {
+        // a six-petal flower with a golden middle, worn at a tilt
+        var flwGroup = new THREE.Group();
+        var petalMat = stdMat((p && p.flowerColor) || 0xff8fb8, 0.5);
+        for (var fpi = 0; fpi < 6; fpi++) {
+          var fang = fpi / 6 * Math.PI * 2;
+          var petalMesh = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), petalMat);
+          petalMesh.scale.set(0.115, 0.045, 0.075);
+          petalMesh.position.set(Math.cos(fang) * 0.115, 0, Math.sin(fang) * 0.115);
+          petalMesh.rotation.y = -fang;
+          flwGroup.add(petalMesh);
+        }
+        var fMid = new THREE.Mesh(new THREE.SphereGeometry(0.062, 10, 8), stdMat(0xffd94d, 0.4));
+        fMid.position.y = 0.015;
+        flwGroup.add(fMid);
+        flwGroup.position.set(0.17, topY + 0.02, 0.06);
+        flwGroup.rotation.z = -0.15;
+        g.add(flwGroup);
+      } else if (name === "antennae") {
+        // two springy antennae with shiny ball tips
+        var antMat3 = stdMat(0x4a3428, 0.6);
+        [-1, 1].forEach(function (s) {
+          var aStalk = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.02, 0.30, 6), antMat3);
+          aStalk.position.set(s * 0.20, topY + 0.10, 0);
+          aStalk.rotation.z = s * -0.5;
+          g.add(aStalk);
+          var aTip = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8),
+            stdMat((p && p.antennaColor) || 0xffd94d, 0.4));
+          aTip.position.set(s * 0.275, topY + 0.235, 0);
+          g.add(aTip);
+        });
+      } else if (name === "wings") {
+        // soft see-through wings at the back shoulders: they peek
+        // out at the sides from the front and show from behind
+        var wingMat2 = new THREE.MeshStandardMaterial({
+          color: (p && p.wingColor) || 0xffffff, roughness: 0.35,
+          transparent: true, opacity: 0.75, side: THREE.DoubleSide
+        });
+        [-1, 1].forEach(function (s) {
+          var wShape2 = new THREE.Shape();
+          wShape2.moveTo(0, 0);
+          wShape2.quadraticCurveTo(0.36, 0.32, 0.46, 0.02);
+          wShape2.quadraticCurveTo(0.32, -0.22, 0, -0.13);
+          wShape2.lineTo(0, 0);
+          var wingMesh = new THREE.Mesh(
+            new THREE.ExtrudeGeometry(wShape2, { depth: 0.03, bevelEnabled: false }), wingMat2);
+          wingMesh.position.set(s * 0.58, 1.02, -0.48);
+          wingMesh.rotation.set(-0.25, s * 0.85, s * 0.45);
+          if (s < 0) wingMesh.scale.x = -1;
+          g.add(wingMesh);
+        });
+      } else if (name === "bearEars") {
+        // round bear ears with pink inners, in the body's own colour
+        var bearMat2 = stdMat((p && p.tint) ? new THREE.Color(p.tint) : 0xffffff, 0.55);
+        [-1, 1].forEach(function (s) {
+          var bearEar = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), bearMat2);
+          bearEar.scale.set(1, 0.9, 0.55);
+          bearEar.position.set(s * 0.52, topY - 0.03, -0.02);
+          g.add(bearEar);
+          var bearInner = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), stdMat(0xffc7dd, 0.6));
+          bearInner.scale.set(1, 0.9, 0.4);
+          bearInner.position.set(s * 0.52, topY - 0.03, 0.045);
+          g.add(bearInner);
+        });
+      } else if (name === "halo") {
+        // a golden halo, hovering the way halos do
+        var haloMesh = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.038, 8, 20), stdMat(0xffd94d, 0.25, 0.7));
+        haloMesh.rotation.x = Math.PI / 2 - 0.35;
+        haloMesh.position.set(0, topY + 0.32, 0);
+        g.add(haloMesh);
+      } else if (name === "rays") {
+        // sun rays standing around the knot like a little crown
+        var rayMat2 = stdMat(0xffb52e, 0.35, 0.3);
+        for (var ryi = 0; ryi < 8; ryi++) {
+          var rang = ryi / 8 * Math.PI * 2;
+          var rayMesh = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.24, 6), rayMat2);
+          var rdx = Math.cos(rang), rdz = Math.sin(rang);
+          rayMesh.position.set(rdx * 0.30, topY + 0.06, rdz * 0.30);
+          rayMesh.rotation.set(rdz * 1.1, 0, -rdx * 1.1);
+          g.add(rayMesh);
+        }
+      } else if (name === "tiara") {
+        // a princess tiara: an arch over the forehead with three
+        // points and a jewel in the middle
+        var tiaraGroup = new THREE.Group();
+        var tiaraMat = stdMat((p && p.tiaraColor) || 0xffcf3f, 0.25, 0.7);
+        var tiaraBand = new THREE.Mesh(new THREE.TorusGeometry(0.29, 0.034, 8, 20, Math.PI), tiaraMat);
+        tiaraGroup.add(tiaraBand);
+        [0.45, Math.PI / 2, Math.PI - 0.45].forEach(function (tang) {
+          var tSpike2 = new THREE.Mesh(new THREE.ConeGeometry(0.038, 0.13, 6), tiaraMat);
+          tSpike2.position.set(Math.cos(tang) * 0.29, Math.sin(tang) * 0.29 + 0.045, 0);
+          tSpike2.rotation.z = tang - Math.PI / 2;
+          tiaraGroup.add(tSpike2);
+        });
+        var tiaraGem = new THREE.Mesh(new THREE.OctahedronGeometry(0.055),
+          new THREE.MeshStandardMaterial({ color: (p && p.gemColor) || 0xe33e6e, roughness: 0.15, flatShading: true }));
+        tiaraGem.position.set(0, 0.31, 0.01);
+        tiaraGroup.add(tiaraGem);
+        tiaraGroup.position.set(0, topY - 0.10, 0.34);
+        tiaraGroup.rotation.x = -0.15;
+        g.add(tiaraGroup);
+      } else if (name === "frosting") {
+        // soft-serve frosting swirled on top of the cupcake bao
+        var fPts2 = [];
+        [[0.001, 0.00], [0.30, 0.00], [0.335, 0.07], [0.27, 0.15], [0.235, 0.23], [0.165, 0.31], [0.115, 0.39], [0.05, 0.46], [0.001, 0.50]]
+          .forEach(function (fpp) { fPts2.push(new THREE.Vector2(fpp[0], fpp[1])); });
+        var frostingMesh = new THREE.Mesh(new THREE.LatheGeometry(fPts2, 18),
+          stdMat((p && p.frostingColor) || 0xff8fb8, 0.38));
+        frostingMesh.position.set(0, topY - 0.06, 0);
+        g.add(frostingMesh);
+      } else if (name === "cherry") {
+        // the cherry on top, its stem leaning
+        var cherryMesh = new THREE.Mesh(new THREE.SphereGeometry(0.105, 12, 10), stdMat(0xd92038, 0.18));
+        cherryMesh.position.set(0.03, topY + 0.46, 0);
+        g.add(cherryMesh);
+        var cherryStem = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.018, 0.20, 6), stdMat(0x5d7a2e, 0.7));
+        cherryStem.position.set(0.075, topY + 0.57, 0);
+        cherryStem.rotation.z = -0.4;
+        g.add(cherryStem);
       }
       return g;
     }
@@ -2992,7 +3557,7 @@
     // The package, the way the real toy comes: a round bamboo steamer
     // basket with a woven dome lid and a paper band around its middle.
     // The band is our own design — the set's colour, a cute dumpling
-    // face and stars — and its tint is what tells the six sets apart.
+    // face and stars — and its tint is what tells the sets apart.
     function drawPackageArt(c, theme) {
       var S = c.canvas.width;
       var cx = S / 2;
@@ -3428,7 +3993,7 @@
     // A small handle so the page can be checked from outside: the
     // stage flow, the designs, and the squish engine's state.
     window.DumplingScene = {
-      version: "bao-13",
+      version: "bao-14",
       THREE: THREE,
       scene: scene,
       camera: camera,
