@@ -121,11 +121,13 @@
     else if (x > 0.78) turn(1);
   });
 
+  var preparing = false; // a flow book's images/fonts are still loading
+
   var resizeTimer = null;
   window.addEventListener("resize", function () {
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(function () {
-      if (flowBlocks) { paginate(); }
+      if (flowBlocks && !preparing) { paginate(); }
       render();
     }, 180);
   });
@@ -134,7 +136,7 @@
     big = !big;
     rdEl.classList.toggle("rd-big", big);
     this.textContent = big ? "A−" : "A+";
-    if (flowBlocks) { paginate(); }
+    if (flowBlocks && !preparing) { paginate(); }
     render();
   });
 
@@ -142,58 +144,61 @@
   var flowBlocks = null; // array of source block elements (cloned source)
 
   function pageBox() {
-    // Build a probe page to learn the real content box.
-    var probe = document.createElement("div");
-    probe.className = "rd-page";
-    probe.style.visibility = "hidden";
-    probe.style.position = "absolute";
-    spreadEl.appendChild(probe);
-    var w = probe.clientWidth - 36;   // padding 18+18
-    var h = probe.clientHeight - 44 - 24; // padding + page-number strip
-    probe.remove();
-    return { w: Math.max(200, w), h: Math.max(240, h) };
+    // Measure REAL probe pages laid out in the spread exactly as
+    // render() will lay them out. (The old probe was absolutely
+    // positioned, which took it out of the flex row: it collapsed to
+    // padding-only size — 36x44 — so every book was paginated against
+    // the 200x240 floor box. On phones the rendered page was far
+    // bigger than the measured one and text stopped ~40% down; on
+    // tablets books shattered into dozens of near-empty pages.)
+    var vis = visibleCount();
+    spreadEl.innerHTML = "";
+    var probe = null;
+    for (var i = 0; i < vis; i++) {
+      var p = document.createElement("div");
+      p.className = "rd-page";
+      p.style.visibility = "hidden";
+      spreadEl.appendChild(p);
+      if (!probe) probe = p;
+    }
+    var cs = getComputedStyle(probe);
+    var box = {
+      w: Math.max(200, probe.clientWidth -
+        (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0)),
+      h: Math.max(240, probe.clientHeight -
+        (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0)),
+      outerW: probe.offsetWidth,
+      outerH: probe.offsetHeight
+    };
+    spreadEl.innerHTML = "";
+    return box;
   }
 
   function makeMeasurer(box) {
+    // A real .rd-page, off-screen inside #rd, so every typography
+    // rule (font size, headings, paragraph margins, the A+ size, the
+    // wide-screen size) applies to the measurement exactly as it
+    // will to the rendered page. Its border-box width is the real
+    // page's, and its height grows with the content being measured.
     var m = document.createElement("div");
-    m.style.cssText = "position:absolute;visibility:hidden;left:-9999px;" +
-      "top:0;width:" + box.w + "px;font-size:" + (big ? 22 : 19) +
-      "px;line-height:1.52;font-family:inherit;";
-    m.className = "rd-measure";
-    document.body.appendChild(m);
+    m.className = "rd-page";
+    m.style.cssText = "position:absolute;visibility:hidden;" +
+      "left:-9999px;top:0;height:auto;overflow:visible;" +
+      "width:" + box.outerW + "px;box-sizing:border-box;";
+    rdEl.appendChild(m);
     return m;
   }
 
   function fits(m, html) {
     m.innerHTML = html;
-    return m.scrollHeight <= pageBoxCache.h;
+    // 6px of slack: a device's real font rendering can differ from
+    // the measurer's by a few px (verse pages set in italic measured
+    // 4px shorter than they rendered), and a page packed to the
+    // exact pixel would spill its last line into the page number.
+    return m.offsetHeight <= pageBoxCache.outerH - 6;
   }
 
-  var pageBoxCache = { w: 300, h: 400 };
-
-  // Split a long text block into chunks that fit `avail` px of height.
-  function splitTextBlock(tag, text, m, availH) {
-    var words = text.split(/\s+/).filter(Boolean);
-    var chunks = [];
-    var cur = "";
-    function hOf(s) {
-      m.innerHTML = "<" + tag + ">" + s + "</" + tag + ">";
-      return m.scrollHeight;
-    }
-    for (var i = 0; i < words.length; i++) {
-      var trial = cur ? cur + " " + words[i] : words[i];
-      if (hOf(trial) > availH && cur) {
-        chunks.push(cur);
-        cur = words[i];
-      } else {
-        cur = trial;
-      }
-    }
-    if (cur) chunks.push(cur);
-    return chunks.map(function (c) {
-      return "<" + tag + ">" + c + "</" + tag + ">";
-    });
-  }
+  var pageBoxCache = { w: 300, h: 400, outerW: 344, outerH: 468 };
 
   function paginate() {
     pageBoxCache = pageBox();
@@ -204,14 +209,67 @@
     function flush() {
       if (cur.length) { out.push(curHTML()); cur = []; }
     }
+    // Split a text block across pages, FILLING the page already in
+    // `cur` first and then each fresh page in turn — a paragraph
+    // that doesn't fit the rest of a page continues on the next one
+    // instead of leaving the page half empty. Chunk sizes are found
+    // by binary search against the measurer, then confirmed against
+    // the real page content with fits().
+    function fillText(tag, text) {
+      var words = text.split(/\s+/).filter(Boolean);
+      var i = 0;
+      function hOf(s) {
+        m.innerHTML = "<" + tag + ">" + s + "</" + tag + ">";
+        return m.offsetHeight;
+      }
+      while (i < words.length) {
+        var budget;
+        if (!cur.length) {
+          budget = pageBoxCache.outerH;
+        } else {
+          // height left for a chunk measured on its own: the page
+          // total minus what `cur` already uses, with the page's
+          // border+padding (counted in both measurements) added back
+          m.innerHTML = curHTML();
+          budget = pageBoxCache.outerH - m.offsetHeight +
+            (pageBoxCache.outerH - pageBoxCache.h);
+        }
+        var lo = 1, hi = words.length - i, best = 0;
+        while (lo <= hi) {
+          var mid = (lo + hi) >> 1;
+          if (hOf(words.slice(i, i + mid).join(" ")) <= budget) {
+            best = mid; lo = mid + 1;
+          } else { hi = mid - 1; }
+        }
+        if (!best) {
+          if (cur.length) { flush(); continue; }
+          best = 1; // one unbreakable word on a fresh page
+        }
+        var chunk = "<" + tag + ">" +
+          words.slice(i, i + best).join(" ") + "</" + tag + ">";
+        if (cur.length && !fits(m, cur.concat([chunk]).join("\n"))) {
+          flush();
+          continue; // retry the same words on a fresh page
+        }
+        cur.push(chunk);
+        i += best;
+        if (i < words.length) flush();
+      }
+    }
     flowBlocks.forEach(function (srcEl) {
       var html = srcEl.outerHTML;
       var trial = cur.concat([html]).join("\n");
       if (fits(m, trial)) { cur.push(html); return; }
+      var tag = srcEl.tagName;
+      // text blocks split to fill the page (see fillText)
+      if (tag === "P" || tag === "BLOCKQUOTE" || tag === "LI") {
+        var text = srcEl.textContent.replace(/\s+/g, " ").trim();
+        if (text) { fillText(tag.toLowerCase(), text); return; }
+      }
       // doesn't fit whole: if the block alone fits a fresh page, break
       if (fits(m, html)) { flush(); cur.push(html); return; }
       // block alone is taller than a page
-      if (srcEl.tagName === "FIGURE") {
+      if (tag === "FIGURE") {
         flush();
         var img = srcEl.querySelector("img");
         var clone = srcEl.cloneNode(true);
@@ -222,25 +280,25 @@
         out.push(clone.outerHTML);
         return;
       }
-      // split text across pages: fill the current page first, then spill
-      var text = srcEl.textContent.replace(/\s+/g, " ").trim();
-      var tag = srcEl.tagName.toLowerCase();
-      if (!/^(p|blockquote|li)$/.test(tag)) tag = "p";
-      var rest = splitTextBlock(tag, text, m, pageBoxCache.h);
-      rest.forEach(function (chunk) {
-        var t2 = cur.concat([chunk]).join("\n");
-        if (fits(m, t2)) { cur.push(chunk); }
-        else { flush(); cur.push(chunk); }
-      });
+      // last resort for an oversized non-text block: split its words
+      var rest = srcEl.textContent.replace(/\s+/g, " ").trim();
+      if (rest) { fillText("p", rest); return; }
+      flush();
+      out.push(html);
     });
     flush();
-    // keep a heading with the page that follows it
+    // keep a heading with the page that follows it — but only when
+    // the following page can actually absorb it, else the move
+    // would push that page past its box and clip its last lines
     for (var i = 0; i < out.length - 1; i++) {
       var tmp = document.createElement("div");
       tmp.innerHTML = out[i];
       var lastEl = tmp.lastElementChild;
-      if (lastEl && lastEl.tagName === "H2" && tmp.children.length > 1) {
+      if (lastEl && (lastEl.tagName === "H2" || lastEl.tagName === "H3") &&
+          tmp.children.length > 1) {
         var head = lastEl.outerHTML;
+        m.innerHTML = head + "\n" + out[i + 1];
+        if (m.offsetHeight > pageBoxCache.outerH - 6) continue;
         tmp.removeChild(lastEl);
         out[i] = tmp.innerHTML;
         out[i + 1] = head + "\n" + out[i + 1];
@@ -293,14 +351,50 @@
       render();
       return;
     }
-    flowBlocks = [];
-    Array.prototype.forEach.call(holder.children, function (el) {
-      flowBlocks.push(el.cloneNode(true));
+    var kids = Array.prototype.slice.call(holder.children);
+    if (!kids.length) { showError(); return; }
+    // Flow books paginate by measured height, and an illustration's
+    // height is only real once the image has loaded — paginating
+    // earlier packs pages that overflow once the pictures arrive.
+    // Wait for the book's images and the reader font, stamp each
+    // image's natural size onto it (so the measurer reserves the
+    // right height even for a not-yet-painted clone), then paginate.
+    preparing = true;
+    whenReadyForFlow(holder, function () {
+      holder.querySelectorAll("img").forEach(function (img) {
+        if (img.naturalWidth > 0 && !img.getAttribute("width")) {
+          img.setAttribute("width", String(img.naturalWidth));
+          img.setAttribute("height", String(img.naturalHeight));
+        }
+      });
+      flowBlocks = kids.map(function (el) { return el.cloneNode(true); });
+      preparing = false;
+      pos = 0;
+      paginate();
+      render();
     });
-    if (!flowBlocks.length) { showError(); return; }
-    pos = 0;
-    paginate();
-    render();
+  }
+
+  function whenReadyForFlow(holder, done) {
+    var pending = Array.prototype.slice.call(
+      holder.querySelectorAll("img")).filter(function (i) {
+        return !i.complete;
+      });
+    var imgsReady = new Promise(function (resolve) {
+      if (!pending.length) { resolve(); return; }
+      var left = pending.length;
+      var timer = setTimeout(resolve, 3000);
+      function tick() {
+        if (--left <= 0) { clearTimeout(timer); resolve(); }
+      }
+      pending.forEach(function (i) {
+        i.addEventListener("load", tick);
+        i.addEventListener("error", tick);
+      });
+    });
+    var fontsReady = (document.fonts && document.fonts.ready) ||
+      Promise.resolve();
+    Promise.all([imgsReady, fontsReady]).then(function () { done(); });
   }
 
   /* ---------------- loading: My Stuff storybooks ---------------- */

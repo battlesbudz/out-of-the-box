@@ -177,7 +177,7 @@
   height: calc(100dvh - 84px);
   max-width: 1100px;
   margin: 0 auto;
-  padding: 8px 8px 10px;
+  padding: 14px 8px 10px;
   box-sizing: border-box;
 }
 .rd-head {
@@ -257,6 +257,8 @@
 .rd-page p { margin: 0 0 12px; }
 .rd-page figure { margin: 4px 0 12px; text-align: center; }
 .rd-page figure img {
+  display: block;
+  margin: 0 auto;
   max-width: 100%;
   border-radius: 8px;
 }
@@ -264,6 +266,21 @@
 .rd-page ul, .rd-page ol { margin: 0 0 12px; padding-left: 24px; }
 .rd-big .rd-page { font-size: 22px; }
 .rd-big .rd-page h2 { font-size: 26px; }
+
+/* Bigger screens get bigger type and a wider book: a tablet spread
+   should fill the screen, not sit small in the middle of it. The
+   reader measures the real page size before paginating, so these
+   sizes flow into the pagination automatically. */
+@media (min-width: 760px) {
+  .rd-page { font-size: 21px; }
+  .rd-page h2 { font-size: 26px; }
+  .rd-big .rd-page { font-size: 24px; }
+  .rd-big .rd-page h2 { font-size: 30px; }
+}
+@media (min-width: 1150px) {
+  .rd { max-width: 1240px; }
+  .rd-page { max-width: 600px; }
+}
 
 /* picture-book pages: one composed page per reader page */
 .rd-page .bpage { display: flex; flex-direction: column; height: 100%; }
@@ -314,6 +331,11 @@
   color: var(--brown);
   font-size: 16px;
   margin-top: 6px;
+  /* Always one line tall, empty or filled: the reader measures the
+     spread BEFORE this line is written, and if the line grew the
+     spread when the text landed, every measured page would render
+     ~24px shorter than the box it was paginated against. */
+  min-height: 20px;
 }
 .rd-msg {
   text-align: center;
