@@ -17,6 +17,25 @@
     display: flex; align-items: center; justify-content: center;
     color: #ffe1a8; font-size: 20px; text-align: center; padding: 20px;
   }
+  #bios-panel {
+    position: absolute; inset: 0; z-index: 5;
+    display: flex; align-items: center; justify-content: center;
+    background: #17100a; padding: 18px;
+  }
+  #bios-panel .card {
+    max-width: 92vw; width: 430px; text-align: center;
+    color: #ffe1a8;
+  }
+  #bios-panel h2 { margin: 0 0 10px; font-size: 24px; }
+  #bios-panel p { font-size: 17px; line-height: 1.45; margin: 0 0 14px; }
+  #bios-panel .fine { font-size: 14px; opacity: 0.85; }
+  #bios-panel button {
+    display: block; width: 100%; margin: 10px 0; padding: 14px 10px;
+    font-size: 18px; font-weight: 700; border-radius: 12px;
+    border: 2px solid #8a5a2b; background: #8a5a2b; color: #fff8ec;
+    cursor: pointer;
+  }
+  #bios-panel button.secondary { background: transparent; color: #ffe1a8; }
 </style>
 </head>
 <body>
@@ -112,50 +131,195 @@
       document.body.appendChild(s);
     } else {
       var core = q.get("core") || "nes";
-      window.EJS_player = "#game";
-      window.EJS_core = core;
-      window.EJS_gameUrl = url;
-      window.EJS_gameName = name;
-      window.EJS_startOnLoaded = true;
-      window.EJS_color = "#8a5a2b";
-      window.EJS_pathtodata = "https://cdn.emulatorjs.org/4.2.3/data/";
-      window.EJS_ready = function () { msg.style.display = "none"; };
-      var l = document.createElement("script");
-      l.src = "https://cdn.emulatorjs.org/4.2.3/data/loader.js";
-      l.onerror = function () { fail("The game player couldn't load."); };
-      document.body.appendChild(l);
-      // If the emulator UI appears, the loading note can go away even
-      // before the game itself starts.
-      var started = false;
-      var watch = setInterval(function () {
-        if (document.querySelector("#game .ejs--parent, #game canvas")) {
-          started = true;
+
+      function startEmu(biosFile) {
+        window.EJS_player = "#game";
+        window.EJS_core = core;
+        window.EJS_gameUrl = url;
+        window.EJS_gameName = name;
+        window.EJS_startOnLoaded = true;
+        window.EJS_color = "#8a5a2b";
+        window.EJS_pathtodata = "https://cdn.emulatorjs.org/4.2.3/data/";
+        // EmulatorJS accepts a File for the BIOS address and files it
+        // under the file's own name, which is what the PlayStation
+        // core looks for (SCPH1001.bin and friends).
+        if (biosFile) window.EJS_biosUrl = biosFile;
+        window.EJS_ready = function () {
           msg.style.display = "none";
-          clearInterval(watch);
-          return;
-        }
-        // If the emulator itself reports a start error (e.g. a core that
-        // failed to download), surface our plain failure message instead
-        // of leaving the loading note up.
-        var errEl = document.querySelector("#game .ejs_error_text");
-        if (errEl && errEl.textContent.trim()) {
-          clearInterval(watch);
+          if (core === "nds") setTouchMode();
+        };
+        var l = document.createElement("script");
+        l.src = "https://cdn.emulatorjs.org/4.2.3/data/loader.js";
+        l.onerror = function () { fail("The game player couldn't load."); };
+        document.body.appendChild(l);
+        if (core === "nds") watchTouchMode();
+        // If the emulator UI appears, the loading note can go away even
+        // before the game itself starts.
+        var started = false;
+        var watch = setInterval(function () {
+          if (document.querySelector("#game .ejs--parent, #game canvas")) {
+            started = true;
+            msg.style.display = "none";
+            clearInterval(watch);
+            return;
+          }
+          // If the emulator itself reports a start error (e.g. a core
+          // that failed to download), surface our plain failure message
+          // instead of leaving the loading note up.
+          var errEl = document.querySelector("#game .ejs_error_text");
+          if (errEl && errEl.textContent.trim()) {
+            clearInterval(watch);
+            fail("That game couldn't start. Pick another one!");
+          }
+        }, 500);
+        // The loader flags total load failure with this event; swap
+        // the loading note for a plain failure message instead of
+        // hanging.
+        window.addEventListener("ejs-load-failed", function () {
           fail("That game couldn't start. Pick another one!");
-        }
-      }, 500);
-      // The loader flags total load failure with this event; swap the
-      // loading note for a plain failure message instead of hanging.
-      window.addEventListener("ejs-load-failed", function () {
-        fail("That game couldn't start. Pick another one!");
-      });
-      // Watchdog: if no emulator UI has appeared within ~25 s, startup
-      // has failed — say so plainly rather than loading forever.
-      setTimeout(function () {
-        clearInterval(watch);
-        if (!started && msg.style.display !== "none") {
-          fail("That game couldn't start. Pick another one!");
-        }
-      }, 25000);
+        });
+        // Watchdog: if no emulator UI has appeared within ~25 s,
+        // startup has failed — say so plainly rather than loading
+        // forever.
+        setTimeout(function () {
+          clearInterval(watch);
+          if (!started && msg.style.display !== "none") {
+            fail("That game couldn't start. Pick another one!");
+          }
+        }, 25000);
+      }
+
+      // Nintendo DS: EmulatorJS opens its own menu bar over the
+      // bottom of the player when a game starts. In this frame that
+      // bar covers the lower part of the DS touch screen, so taps
+      // there would land on menu buttons instead of the game. DS
+      // games get the whole screen: the menu bar and its toggle
+      // button stay hidden (the shelf's own Stop button is the way
+      // out, as with every other game here).
+      if (core === "nds") {
+        var ndsStyle = document.createElement("style");
+        ndsStyle.textContent =
+          ".ejs_menu_bar, .ejs_virtualGamepad_open { display: none !important; }";
+        document.head.appendChild(ndsStyle);
+      }
+
+      // Nintendo DS: the melonDS core defaults its touch mode to
+      // "Mouse", which this player cannot drive — taps on the bottom
+      // screen would do nothing. "Touch" mode reads the stylus
+      // properly. The variable is set over and over for the first
+      // half minute: the player's own startup also writes core
+      // variables while it initialises, and a set that lands before
+      // that finishes can be overwritten — a set that lands after it
+      // sticks, and setting the same value again is harmless.
+      function setTouchMode() {
+        try {
+          var emu = window.EJS_emulator;
+          if (emu && emu.gameManager && emu.gameManager.functions &&
+              emu.gameManager.functions.setVariable) {
+            emu.gameManager.functions.setVariable("melonds_touch_mode", "Touch");
+          }
+        } catch (e) { /* the watcher below keeps trying for a while */ }
+      }
+      function watchTouchMode() {
+        var tries = 0;
+        var t = setInterval(function () {
+          tries++;
+          setTouchMode();
+          if (tries > 100) clearInterval(t);
+        }, 300);
+      }
+
+      // PlayStation BIOS: the family supplies one BIOS file from their
+      // own PlayStation. It is kept in this browser's IndexedDB
+      // ("out-of-the-box-bios") so it only has to be picked once.
+      // Nothing is bundled with the box.
+      function biosDB() {
+        return new Promise(function (resolve, reject) {
+          var req = indexedDB.open("out-of-the-box-bios", 1);
+          req.onupgradeneeded = function () {
+            if (!req.result.objectStoreNames.contains("files")) {
+              req.result.createObjectStore("files");
+            }
+          };
+          req.onsuccess = function () { resolve(req.result); };
+          req.onerror = function () { reject(req.error); };
+        });
+      }
+      function getStoredBios() {
+        return biosDB().then(function (db) {
+          return new Promise(function (resolve) {
+            var req = db.transaction("files", "readonly")
+              .objectStore("files").get("psx");
+            req.onsuccess = function () { resolve(req.result || null); };
+            req.onerror = function () { resolve(null); };
+          });
+        }).catch(function () { return null; });
+      }
+      function storeBios(rec) {
+        return biosDB().then(function (db) {
+          return new Promise(function (resolve) {
+            var req = db.transaction("files", "readwrite")
+              .objectStore("files").put(rec, "psx");
+            req.onsuccess = function () { resolve(true); };
+            req.onerror = function () { resolve(false); };
+          });
+        }).catch(function () { return false; });
+      }
+
+      function showBiosPanel() {
+        msg.style.display = "none";
+        var panel = document.createElement("div");
+        panel.id = "bios-panel";
+        panel.innerHTML =
+          '<div class="card">' +
+          "<h2>One thing first!</h2>" +
+          "<p>PlayStation games need one BIOS file from your own " +
+          "PlayStation. It is a small file from a PlayStation you own — " +
+          "usually named SCPH1001.bin, SCPH5501.bin or something like " +
+          "that. Pick it once and this box will remember it.</p>" +
+          '<button type="button" id="bios-pick">Pick the BIOS file</button>' +
+          '<button type="button" id="bios-skip" class="secondary">Try without it</button>' +
+          '<p class="fine">Some games play fine without one. If this ' +
+          "game will not start without it, this page will tell you.</p>" +
+          "</div>";
+        var input = document.createElement("input");
+        input.type = "file";
+        input.style.display = "none";
+        panel.appendChild(input);
+        document.body.appendChild(panel);
+        panel.querySelector("#bios-pick").addEventListener("click", function () {
+          input.click();
+        });
+        input.addEventListener("change", function () {
+          var f = input.files && input.files[0];
+          if (!f) return;
+          storeBios({ blob: f, name: f.name }).then(function () {
+            panel.remove();
+            msg.style.display = "flex";
+            msg.textContent = "Loading your game…";
+            startEmu(new File([f], f.name, { type: f.type }));
+          });
+        });
+        panel.querySelector("#bios-skip").addEventListener("click", function () {
+          panel.remove();
+          msg.style.display = "flex";
+          msg.textContent = "Loading your game…";
+          startEmu(null);
+        });
+      }
+
+      if (core === "psx") {
+        getStoredBios().then(function (rec) {
+          if (rec && rec.blob) {
+            startEmu(new File([rec.blob], rec.name || "SCPH5501.bin",
+                               { type: rec.blob.type || "" }));
+          } else {
+            showBiosPanel();
+          }
+        });
+      } else {
+        startEmu(null);
+      }
     }
   })();
 </script>

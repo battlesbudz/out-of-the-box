@@ -136,9 +136,9 @@
   }
   #own-pick:active { background: #6f4520; }
   #own-file { display: none; }
-  #own-zip-systems { margin-top: 16px; }
-  #own-zip-systems p { font-weight: 700; color: #2b2118; }
-  #own-zip-systems .games { max-width: 640px; margin: 0 auto; }
+  #own-zip-systems, #own-bin-systems { margin-top: 16px; }
+  #own-zip-systems p, #own-bin-systems p { font-weight: 700; color: #2b2118; }
+  #own-zip-systems .games, #own-bin-systems .games { max-width: 640px; margin: 0 auto; }
   footer {
     text-align: center;
     color: #8b765e;
@@ -277,15 +277,42 @@
     </div>
   </section>
 
+  <section aria-labelledby="h-psx">
+    <h2 id="h-psx">💿 PlayStation</h2>
+    <p class="shelf-note">PlayStation games ask for one BIOS file from your own
+    PlayStation the first time you play — the player will ask for it.
+    Nothing about that file ever leaves this box.</p>
+    <div class="games">
+      <button class="game" type="button" data-sys="psx" data-url="roms/psx/voxide.bin" data-name="VoXide">
+        <span class="icon">🧊</span><span class="name">VoXide</span>
+        <span class="sub">Explore a blocky world, dig and build</span>
+      </button>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-nds">
+    <h2 id="h-nds">🖊️ Nintendo DS</h2>
+    <p class="shelf-note">DS games use both screens, one on top of the other.
+    Games that need the touch screen listen to your taps on the bottom screen.</p>
+    <div class="games">
+      <button class="game" type="button" data-sys="nds" data-url="roms/nds/acchen.nds" data-name="AcChen">
+        <span class="icon">🐉</span><span class="name">AcChen</span>
+        <span class="sub">Tap two matching tiles to clear them</span>
+      </button>
+    </div>
+  </section>
+
   <div id="own-card">
     <h2>➕ Add your own game</h2>
     <p>Pick a game file from this device and play it right here.<br>
     Works with <b>.nes</b>, <b>.smc</b>, <b>.sfc</b>, <b>.gb</b>, <b>.gbc</b>, <b>.md</b>,
-    <b>.gen</b>, <b>.bin</b> (Genesis), <b>.swf</b> (Flash), and <b>.zip</b> files.<br>
+    <b>.gen</b>, <b>.bin</b> (PlayStation or Genesis — it will ask), <b>.cue</b>,
+    <b>.iso</b>, <b>.pbp</b>, <b>.chd</b> (PlayStation), <b>.nds</b> (Nintendo DS),
+    <b>.swf</b> (Flash), and <b>.zip</b> files.<br>
     Your file stays on this device. Nothing is uploaded, nothing leaves the box.</p>
     <label id="own-pick" for="own-file">📂 Pick a game file</label>
     <input id="own-file" type="file"
-      accept=".nes,.smc,.sfc,.gb,.gbc,.md,.gen,.bin,.swf,.zip">
+      accept=".nes,.smc,.sfc,.gb,.gbc,.md,.gen,.bin,.cue,.iso,.pbp,.chd,.nds,.swf,.zip">
     <div id="own-zip-systems" hidden>
       <p>That was a .zip — what kind of game is inside?</p>
       <div class="games">
@@ -293,6 +320,15 @@
         <button class="game" type="button" data-zipsys="snes"><span class="name">Super Nintendo</span></button>
         <button class="game" type="button" data-zipsys="gb"><span class="name">Game Boy</span></button>
         <button class="game" type="button" data-zipsys="genesis"><span class="name">Sega Genesis</span></button>
+        <button class="game" type="button" data-zipsys="psx"><span class="name">PlayStation</span></button>
+        <button class="game" type="button" data-zipsys="nds"><span class="name">Nintendo DS</span></button>
+      </div>
+    </div>
+    <div id="own-bin-systems" hidden>
+      <p>That was a .bin — which machine is it for?</p>
+      <div class="games">
+        <button class="game" type="button" data-binsys="psx"><span class="name">PlayStation</span></button>
+        <button class="game" type="button" data-binsys="genesis"><span class="name">Sega Genesis</span></button>
       </div>
     </div>
   </div>
@@ -310,16 +346,18 @@
   // the player frame directly (see the message listener below): a
   // blob: address makes Ruffle refuse with its "file: protocol" page.
   (function () {
-    var CORES = { nes: "nes", snes: "snes", gb: "gb", genesis: "segaMD" };
+    var CORES = { nes: "nes", snes: "snes", gb: "gb", genesis: "segaMD", psx: "psx", nds: "nds" };
     var EXT2SYS = {
       nes: "nes", smc: "snes", sfc: "snes", gb: "gb", gbc: "gb",
-      md: "genesis", gen: "genesis", bin: "genesis"
+      md: "genesis", gen: "genesis",
+      cue: "psx", iso: "psx", pbp: "psx", chd: "psx", nds: "nds"
     };
     var box = document.getElementById("player-box");
     var frame = document.getElementById("player-frame");
     var title = document.getElementById("player-title");
     var blobUrl = null;
     var pendingZip = null;
+    var pendingBin = null;
     var pendingSwf = null;
 
     function launch(src, name) {
@@ -356,8 +394,10 @@
       box.hidden = true;
       if (blobUrl) { URL.revokeObjectURL(blobUrl); blobUrl = null; }
       pendingZip = null;
+      pendingBin = null;
       pendingSwf = null;
       document.getElementById("own-zip-systems").hidden = true;
+      document.getElementById("own-bin-systems").hidden = true;
     }
     document.getElementById("player-stop").addEventListener("click", stop);
 
@@ -401,6 +441,19 @@
       });
     }
 
+    var binBtns = document.querySelectorAll("[data-binsys]");
+    for (var k = 0; k < binBtns.length; k++) {
+      binBtns[k].addEventListener("click", function () {
+        if (!pendingBin) return;
+        var sys = this.getAttribute("data-binsys");
+        var f = pendingBin;
+        pendingBin = null;
+        document.getElementById("own-bin-systems").hidden = true;
+        blobUrl = URL.createObjectURL(f);
+        launchEmu(sys, blobUrl, f.name.replace(/\.bin$/i, ""));
+      });
+    }
+
     document.getElementById("own-file").addEventListener("change", function () {
       var f = this.files && this.files[0];
       this.value = "";
@@ -412,6 +465,16 @@
         pendingZip = f;
         document.getElementById("own-zip-systems").hidden = false;
         document.getElementById("own-zip-systems")
+          .scrollIntoView({ behavior: "smooth", block: "center" });
+        return;
+      }
+      if (ext === "bin") {
+        // .bin could be a PlayStation disc or a Genesis cartridge —
+        // ask, rather than guessing wrong and starting the wrong
+        // machine.
+        pendingBin = f;
+        document.getElementById("own-bin-systems").hidden = false;
+        document.getElementById("own-bin-systems")
           .scrollIntoView({ behavior: "smooth", block: "center" });
         return;
       }
@@ -429,7 +492,8 @@
         launchEmu(EXT2SYS[ext], blobUrl, f.name.replace(/\.[^.]+$/, ""));
       } else {
         alert("Sorry, that kind of file can't play here. " +
-              "Try a .nes, .smc, .sfc, .gb, .gbc, .md, .gen, .bin, .swf or .zip file.");
+              "Try a .nes, .smc, .sfc, .gb, .gbc, .md, .gen, .bin, .cue, " +
+              ".iso, .pbp, .chd, .nds, .swf or .zip file.");
         stop();
       }
     });

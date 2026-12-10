@@ -62,11 +62,26 @@ Flash
 - No Flash games are bundled: we could not find one with a clearly free
   license. The Flash shelf plays any .swf file you add yourself.
 
+PlayStation
+- VoXide (PSoXide) v0.4.2 — by Bonnie Studios / Ebonura. GPL-2.0-or-later,
+  released free by its author on itch.io (part of the PSoXide demo disc).
+  A blocky explore-dig-and-build world, written in Rust for the PS1.
+  Source: https://bonnie-studios.itch.io/psoxide-demo-disc
+  Music inside the game: Mulula VGM Loops, CC BY 4.0.
+  PlayStation games also need a BIOS file from your own PlayStation;
+  no BIOS is bundled — the player asks for yours and keeps it on the box.
+
+Nintendo DS
+- AcChen (v0.81) — by Preussie. Freeware homebrew, released free by
+  its author and listed on GameBrew.
+  Source: https://www.gamebrew.org (List of DS homebrew games)
+
 PLAYERS (the software that runs the games)
 ------------------------------------------
 - EmulatorJS 4.2.3 — GPLv3. https://emulatorjs.org
   with these RetroArch cores, each free software:
-  FCEUmm (NES), Snes9x (SNES), Gambatte (Game Boy), Genesis Plus GX (Genesis).
+  FCEUmm (NES), Snes9x (SNES), Gambatte (Game Boy), Genesis Plus GX (Genesis),
+  PCSX-ReARMed (PlayStation, GPLv2), melonDS (Nintendo DS, GPLv3).
 - Ruffle (Flash player) — MIT / Apache-2.0 dual license. https://ruffle.rs
   License texts are in the ruffle/ folder.
 
@@ -95,3 +110,4 @@ On demand:
 All other games had no upstream copy that a browser is allowed to
 fetch directly (their downloads sit behind release pages a web page
 cannot read), so the preview keeps hosting those few files itself.
+That includes VoXide (PlayStation) and AcChen (Nintendo DS).

@@ -38,7 +38,7 @@
     <button type="button" id="jd-random">🎲 Surprise me!</button>
     <label class="jd-add" for="jd-file">➕ Add a game file</label>
     <input id="jd-file" type="file" hidden
-      accept=".nes,.smc,.sfc,.gb,.gbc,.md,.gen,.bin,.swf,.zip">
+      accept=".nes,.smc,.sfc,.gb,.gbc,.md,.gen,.bin,.cue,.iso,.pbp,.chd,.nds,.swf,.zip">
   </div>
   <div id="jd-zip" hidden>
     <p class="jd-note">That was a .zip — what kind of game is inside?
@@ -46,6 +46,14 @@
       <button type="button" data-zipsys="snes">Super Nintendo</button>
       <button type="button" data-zipsys="gb">Game Boy</button>
       <button type="button" data-zipsys="genesis">Sega Genesis</button>
+      <button type="button" data-zipsys="psx">PlayStation</button>
+      <button type="button" data-zipsys="nds">Nintendo DS</button>
+    </p>
+  </div>
+  <div id="jd-bin" hidden>
+    <p class="jd-note">That was a .bin — which machine is it for?
+      <button type="button" data-binsys="psx">PlayStation</button>
+      <button type="button" data-binsys="genesis">Sega Genesis</button>
     </p>
   </div>
 
@@ -57,7 +65,9 @@
   <p class="jd-note" id="jd-empty">
     The drawer is empty! Games from a USB stick go here: tap “➕ Add a game file”
     and pick one — <b>.nes</b>, <b>.smc</b>, <b>.sfc</b>, <b>.gb</b>, <b>.gbc</b>,
-    <b>.md</b>, <b>.gen</b>, <b>.bin</b> (Genesis), <b>.swf</b> (Flash) or <b>.zip</b>.
+    <b>.md</b>, <b>.gen</b>, <b>.bin</b> (PlayStation or Genesis — it will ask),
+    <b>.cue</b>, <b>.iso</b>, <b>.pbp</b>, <b>.chd</b> (PlayStation), <b>.nds</b>
+    (Nintendo DS), <b>.swf</b> (Flash) or <b>.zip</b>.
     The game is copied into the drawer on this tablet and stays here — nothing is
     uploaded, nothing leaves the box. (On the big box, the Pi's USB watcher fills
     this same drawer by itself.)
@@ -75,12 +85,14 @@
   // including its raw-bytes handover for Flash games.
   (function () {
     "use strict";
-    var CORES = { nes: "nes", snes: "snes", gb: "gb", genesis: "segaMD" };
-    var SYSNAMES = { nes: "Nintendo (NES)", snes: "Super Nintendo", gb: "Game Boy", genesis: "Sega Genesis", flash: "Flash" };
-    var SYSICONS = { nes: "🎮", snes: "🕹️", gb: "🐢", genesis: "🦔", flash: "⚡" };
+    var CORES = { nes: "nes", snes: "snes", gb: "gb", genesis: "segaMD", psx: "psx", nds: "nds" };
+    var SYSNAMES = { nes: "Nintendo (NES)", snes: "Super Nintendo", gb: "Game Boy", genesis: "Sega Genesis", psx: "PlayStation", nds: "Nintendo DS", flash: "Flash" };
+    var SYSICONS = { nes: "🎮", snes: "🕹️", gb: "🐢", genesis: "🦔", psx: "💿", nds: "🖊️", flash: "⚡" };
     var EXT2SYS = {
       nes: "nes", smc: "snes", sfc: "snes", gb: "gb", gbc: "gb",
-      md: "genesis", gen: "genesis", bin: "genesis", swf: "flash"
+      md: "genesis", gen: "genesis",
+      cue: "psx", iso: "psx", pbp: "psx", chd: "psx", nds: "nds",
+      swf: "flash"
     };
 
     /* ---------------- the drawer (IndexedDB) ---------------- */
@@ -295,6 +307,8 @@
     /* ---------------- adding games ---------------- */
     var pendingZip = null;
     var zipBox = document.getElementById("jd-zip");
+    var pendingBin = null;
+    var binBox = document.getElementById("jd-bin");
     function addFile(file, sys) {
       var name = file.name.replace(/\.[^.]+$/, "");
       var g = {
@@ -316,6 +330,15 @@
         addFile(f, btn.getAttribute("data-zipsys")).then(function (g) { playGame(g); });
       });
     });
+    document.querySelectorAll("[data-binsys]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        if (!pendingBin) return;
+        var f = pendingBin;
+        pendingBin = null;
+        binBox.hidden = true;
+        addFile(f, btn.getAttribute("data-binsys")).then(function (g) { playGame(g); });
+      });
+    });
     document.getElementById("jd-file").addEventListener("change", function () {
       var f = this.files && this.files[0];
       this.value = "";
@@ -328,11 +351,20 @@
         zipBox.scrollIntoView({ behavior: "smooth", block: "center" });
         return;
       }
+      if (ext === "bin") {
+        // .bin could be a PlayStation disc or a Genesis cartridge —
+        // ask, rather than guessing wrong.
+        pendingBin = f;
+        binBox.hidden = false;
+        binBox.scrollIntoView({ behavior: "smooth", block: "center" });
+        return;
+      }
       if (EXT2SYS[ext]) {
         addFile(f, EXT2SYS[ext]).then(function (g) { playGame(g); });
       } else {
         alert("Sorry, that kind of file can't play here. " +
-              "Try a .nes, .smc, .sfc, .gb, .gbc, .md, .gen, .bin, .swf or .zip file.");
+              "Try a .nes, .smc, .sfc, .gb, .gbc, .md, .gen, .bin, .cue, " +
+              ".iso, .pbp, .chd, .nds, .swf or .zip file.");
       }
     });
 
