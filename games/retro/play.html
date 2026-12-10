@@ -201,7 +201,7 @@
 {"block":true,"fontSize":14,"id":"r2","input_value":13,"left":145,"location":"center","text":"R2","type":"button"}
       ];
 
-      function startEmu(biosFile) {
+      function startEmu(biosFile, biosFromBox) {
         window.EJS_player = "#game";
         window.EJS_core = EJS_CORES[core] || core;
         window.EJS_gameUrl = url;
@@ -261,7 +261,7 @@
             fail("That game couldn't start. Pick another one!");
           }
         }, 25000);
-        watchBoot(biosFile);
+        watchBoot(biosFile, biosFromBox);
       }
 
       // Big-play mode: the player frame is small in portrait, which
@@ -332,7 +332,7 @@
           });
         }).catch(function () { return false; });
       }
-      function showStuckPanel(biosFile) {
+      function showStuckPanel(biosFile, biosFromBox) {
         if (document.getElementById("stuck-panel")) return;
         msg.style.display = "none";
         var gate = BIOS_GATES[core];
@@ -343,7 +343,11 @@
           "<h2>This game didn't start.</h2>" +
           "<p>The screen stayed dark while the game was loading, " +
           "so something went wrong.</p>";
-        if (biosFile && gate) {
+        if (biosFile && gate && biosFromBox) {
+          html += "<p>It might be the BIOS file on this box. " +
+            "That file can't be taken out from here, but you " +
+            "can try this game without it this once.</p>";
+        } else if (biosFile && gate) {
           html += "<p>It might be the BIOS file saved on this " +
             "box. You can take that BIOS out and try the game " +
             "without it.</p>";
@@ -352,8 +356,10 @@
           '<button type="button" id="stuck-retry">Try again</button>';
         if (biosFile && gate) {
           html += '<button type="button" id="stuck-nobios" ' +
-            'class="secondary">Take the BIOS out and try ' +
-            "without it</button>";
+            'class="secondary">' +
+            (biosFromBox ? "Try without it this once"
+                         : "Take the BIOS out and try without it") +
+            "</button>";
         }
         html +=
           '<button type="button" id="stuck-back" ' +
@@ -372,7 +378,16 @@
             // game with no BIOS (the gate would otherwise show
             // its panel again).
             try { sessionStorage.setItem("ootb-skip-bios", gate.key); } catch (e) { /* ignore */ }
-            deleteBios(gate.key).then(function () { location.reload(); });
+            // A BIOS from the box's own folder cannot be deleted
+            // from here, and a copy picked earlier and saved in
+            // the browser is not the one that just failed — so
+            // in that case just reload with the skip flag. Only
+            // a browser-saved BIOS gets taken out.
+            if (biosFromBox) {
+              location.reload();
+            } else {
+              deleteBios(gate.key).then(function () { location.reload(); });
+            }
           });
         }
         panel.querySelector("#stuck-back").addEventListener("click", function () {
@@ -383,7 +398,7 @@
           }
         });
       }
-      function watchBoot(biosFile) {
+      function watchBoot(biosFile, biosFromBox) {
         var began = Date.now();
         var failedAt = 0;
         var t = setInterval(function () {
@@ -393,13 +408,13 @@
             if (!failedAt) failedAt = Date.now();
             if (Date.now() - failedAt > 3000) {
               clearInterval(t);
-              showStuckPanel(biosFile);
+              showStuckPanel(biosFile, biosFromBox);
             }
             return;
           }
           if (Date.now() - began > 90000) {
             clearInterval(t);
-            showStuckPanel(biosFile);
+            showStuckPanel(biosFile, biosFromBox);
           }
         }, 2000);
       }
@@ -450,12 +465,22 @@
       // TurboGrafx-CD (the System Card file). The file is kept in
       // this browser's IndexedDB ("out-of-the-box-bios", one record
       // per system) so it only has to be picked once. Nothing is
-      // bundled with the box. EmulatorJS files the picked file under
+      // bundled with the box. One exception, PlayStation only:
+      // the family's own box carries their BIOS dump in a folder
+      // next to this page (bios/SCPH1001.BIN) that is never part
+      // of the published preview — the same way the encyclopedia
+      // files stay off it. The player checks that folder first;
+      // where it does not exist (the preview) the check fails
+      // quietly and the pick-once panel below works as before.
+      // If both a folder copy and a browser-saved copy exist,
+      // the folder copy wins: it is the one the family placed.
+      // EmulatorJS files the picked file under
       // the name it is handed, which is the name the core looks for,
       // so each gate maps the family's file name to the filed name.
       var BIOS_GATES = {
         psx: {
           key: "psx",
+          boxBios: "bios/SCPH1001.BIN",
           body: "PlayStation games need one BIOS file from your own " +
             "PlayStation. It is a small file from a PlayStation you " +
             "own — usually named SCPH1001.bin, SCPH5501.bin or " +
@@ -578,7 +603,7 @@
           skipBiosOnce = true;
         }
       } catch (e) { /* ignore */ }
-      if (gate && !skipBiosOnce) {
+      function storedOrPanel() {
         getStoredBios(gate.key).then(function (rec) {
           if (rec && rec.blob) {
             startEmu(new File([rec.blob], rec.name || gate.filedName(""),
@@ -587,6 +612,23 @@
             showBiosPanel(gate);
           }
         });
+      }
+      if (gate && !skipBiosOnce && gate.boxBios) {
+        // PlayStation on the family's own box: their BIOS dump
+        // sits in the bios folder next to this page, so the game
+        // starts with no panel at all. Any failure here — the
+        // folder missing on the published preview, a file that
+        // is not a real 512 KB BIOS dump — falls through to the
+        // saved-copy check and the pick-once panel, unchanged.
+        fetch(gate.boxBios, { cache: "no-store" }).then(function (r) {
+          if (!r.ok) throw new Error("no box BIOS");
+          return r.blob();
+        }).then(function (blob) {
+          if (blob.size !== 524288) throw new Error("not a BIOS dump");
+          startEmu(new File([blob], "SCPH1001.BIN"), true);
+        }).catch(function () { storedOrPanel(); });
+      } else if (gate && !skipBiosOnce) {
+        storedOrPanel();
       } else {
         startEmu(null);
       }

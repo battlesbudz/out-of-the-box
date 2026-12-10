@@ -69,7 +69,10 @@ PlayStation
   Source: https://bonnie-studios.itch.io/psoxide-demo-disc
   Music inside the game: Mulula VGM Loops, CC BY 4.0.
   PlayStation games also need a BIOS file from your own PlayStation;
-  no BIOS is bundled — the player asks for yours and keeps it on the box.
+  no BIOS is bundled with the box. On the family's own box, a copy
+  placed in games/retro/bios/ (never part of the published preview)
+  is used automatically; anywhere else the player asks for yours
+  once and keeps it in the browser.
 
 Nintendo DS
 - AcChen (v0.81) — by Preussie. Freeware homebrew, released free by
