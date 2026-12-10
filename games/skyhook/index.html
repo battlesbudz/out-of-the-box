@@ -37,44 +37,7 @@
     background: #8a6a4a;
     touch-action: none;
   }
-  #meter-wrap { max-width: 320px; margin: 8px auto 0; }
-  #meter-label { font-size: 14px; font-weight: 700; color: #5b4632; }
-  #meter {
-    position: relative;
-    height: 18px;
-    border: 3px solid #1e3f8f;
-    border-radius: 999px;
-    background: #fff;
-    overflow: hidden;
-  }
-  #meter .zone {
-    position: absolute;
-    top: 0; bottom: 0;
-    left: 32.5%; width: 35%;
-    background: #58b368;
-  }
-  #meter .dot {
-    position: absolute;
-    top: 1px;
-    width: 12px; height: 12px;
-    border-radius: 50%;
-    background: #ef5350;
-    border: 2px solid #1e3f8f;
-    margin-left: -7px;
-  }
   .row { display: flex; gap: 10px; justify-content: center; margin-top: 10px; flex-wrap: wrap; }
-  .big-btn {
-    font: inherit;
-    font-size: 22px;
-    font-weight: 800;
-    color: #fff;
-    background: #ef5350;
-    border: 4px solid #1e3f8f;
-    border-radius: 999px;
-    padding: 12px 26px;
-    cursor: pointer;
-  }
-  .big-btn:active { transform: scale(.96); }
   .small-btn {
     font: inherit;
     font-size: 16px;
@@ -96,15 +59,8 @@
     <div id="alt-box">Altitude <span id="alt">0</span> m</div>
     <div id="best">Best: 0 m · Goal: 100 m</div>
   </div>
-  <div id="msg">Tap the cliff (or the big button) to fire your hook at the next ledge!</div>
+  <div id="msg">Drag on the cliff to aim your hook at a ledge — let go to fire! You pick the ledge.</div>
   <canvas id="cv" width="400" height="560"></canvas>
-  <div id="meter-wrap">
-    <div id="meter-label">⛓️ Rope swing — wobbly ledges (the cracked orange ones) only catch in the green!</div>
-    <div id="meter"><div class="zone"></div><div class="dot" id="meter-dot"></div></div>
-  </div>
-  <div class="row">
-    <button class="big-btn" id="fire" type="button">🪝 Fire the hook!</button>
-  </div>
   <div class="row">
     <button class="small-btn" id="finish" type="button">Finish climb</button>
     <button class="small-btn" id="again" type="button">↩ Start over</button>
@@ -120,12 +76,15 @@
   var PPM = 13;              // pixels per metre
   var STEP_M = 4;            // each ledge is 4 m above the last
   var GOAL = 100;
+  var RANGE = 198;           // max rope length, px — a ledge 2-3 up can be reached if you aim well
+  var HOOK_SPEED = 980;      // px per second
+  var HOIST_SPEED = 320;     // px per second up the rope
+  var RETRACT_SPEED = 760;   // px per second
   var cv = document.getElementById("cv");
   var ctx = cv.getContext("2d");
   var altEl = document.getElementById("alt");
   var bestEl = document.getElementById("best");
   var msgEl = document.getElementById("msg");
-  var dotEl = document.getElementById("meter-dot");
 
   var best = 0;
   try { best = Number(localStorage.getItem("oob-skyhook-best") || 0) || 0; } catch (e) {}
@@ -151,24 +110,41 @@
     }
     return ledges[i];
   }
-  ledge(30);
+  ledge(40);
 
-  /* --- climber state ------------------------------------------------- */
+  /* --- climber + hook state ------------------------------------------ */
   var cur = 0;               // current ledge index
+  var standX = null;         // canvas x where he stands on his ledge (null = centre)
   var camM = 0;              // camera: metres at the bottom of the screen
-  var state = "idle";        // idle | firing | hoist | slip
-  var anim = 0;              // animation progress 0..1
-  var fromPos = null, toPos = null;
+  var state = "idle";        // idle | fly | swing | hoist | slip | retract
   var goalDone = false;
   var particles = [];
-  var startedAt = performance.now();
 
+  // aiming (pointer drag, or held Space + arrows)
+  var aiming = false;
+  var aimPt = null;          // canvas coords of the aim endpoint (clamped to RANGE)
+  var kbAim = null;          // {ang, len} while Space is held
+
+  // flight plan, computed honestly at fire time and previewed while aiming
+  var plan = null;           // {kind:"catch"|"slip"|"miss", ledge, hx, hy, dist}
+  var hook = null;           // {x, y} current hook position (canvas coords)
+  var hookT = 0;             // distance travelled along the shot
+  var swingT = 0;            // seconds in the swing phase
+  var slipDrop = 0;          // px the slipped hook has fallen
+
+  function ledgeStandX(L) {
+    if (standX != null && L.i === cur) { return standX; }
+    return L.x + L.w / 2;
+  }
   function climberPos() {
     var L = ledge(cur);
-    return { x: L.x + L.w / 2, m: L.m };
+    return { x: ledgeStandX(L), m: L.m };
+  }
+  function handPos() {
+    var c = climberPos();
+    return { x: c.x, y: screenY(c.m) - 40 };
   }
   function screenY(m) { return H - (m - camM) * PPM; }
-  function meterValue(t) { return Math.sin(t / 520); }
 
   function say(t) { msgEl.textContent = t; }
   function altitude() { return ledge(cur).m; }
@@ -192,20 +168,82 @@
     showAlt();
   }
 
+  /* --- the honest shot solver -----------------------------------------
+     Cast a ray from the climber's hand along (dx,dy) up to RANGE px.
+     The first ledge top the ray crosses is the one the hook catches —
+     exactly what the aim preview shows, so what you aim at is what
+     you get. Wobbly (cracked orange) ledges only hold in their solid
+     middle; catching a cracked edge slips. No ledge crossed = a miss. */
+  function solveShot(dx, dy) {
+    var len = Math.sqrt(dx * dx + dy * dy);
+    if (len < 1) { return { kind: "miss", hx: handPos().x, hy: handPos().y, dist: 0 }; }
+    var ux = dx / len, uy = dy / len;
+    var o = handPos();
+    var reach = Math.min(len, RANGE);
+    var bestHit = null;
+    if (uy < -0.04) { // must be travelling upward to cross a ledge top
+      for (var i = cur + 1; i < cur + 8; i++) {
+        var L = ledge(i);
+        var ly = screenY(L.m);
+        var t = (ly - o.y) / uy;
+        if (t <= 4 || t > reach) { continue; }
+        var hx = o.x + ux * t;
+        if (hx < L.x - 3 || hx > L.x + L.w + 3) { continue; }
+        if (!bestHit || t < bestHit.dist) {
+          bestHit = { ledge: L, hx: hx, hy: ly, dist: t };
+        }
+      }
+    }
+    if (!bestHit) {
+      return { kind: "miss", hx: o.x + ux * reach, hy: o.y + uy * reach, dist: reach };
+    }
+    var Lg = bestHit.ledge;
+    if (Lg.wobbly) {
+      var s0 = Lg.x + Lg.w * 0.27, s1 = Lg.x + Lg.w * 0.73;
+      if (bestHit.hx < s0 || bestHit.hx > s1) {
+        return { kind: "slip", ledge: Lg, hx: bestHit.hx, hy: bestHit.hy, dist: bestHit.dist };
+      }
+    }
+    return { kind: "catch", ledge: Lg, hx: bestHit.hx, hy: bestHit.hy, dist: bestHit.dist };
+  }
+
+  function currentAimVector() {
+    var o = handPos();
+    if (aiming && aimPt) { return { dx: aimPt.x - o.x, dy: aimPt.y - o.y }; }
+    if (kbAim) {
+      return { dx: Math.cos(kbAim.ang) * kbAim.len, dy: Math.sin(kbAim.ang) * kbAim.len };
+    }
+    return null;
+  }
+  function aimPreview() {
+    var v = currentAimVector();
+    if (!v) { return null; }
+    var len = Math.sqrt(v.dx * v.dx + v.dy * v.dy);
+    if (len < 14) { return { tooShort: true }; }
+    var s = solveShot(v.dx, v.dy);
+    s.len = len;
+    return s;
+  }
+
   function fire() {
-    if (state !== "idle") { return; }
-    var target = ledge(cur + 1);
-    var mv = meterValue(performance.now() - startedAt);
-    var c = climberPos();
-    fromPos = { x: c.x, m: c.m };
-    toPos = { x: target.x + target.w / 2, m: target.m };
-    anim = 0;
-    if (target.wobbly && Math.abs(mv) > 0.35) {
-      state = "slip";
-      say("The hook slipped off the wobbly ledge! Wait for the swing to settle in the green, then fire again.");
+    var p = aimPreview();
+    aiming = false; aimPt = null; kbAim = null;
+    if (!p || p.tooShort) {
+      say("Drag on the cliff to aim at a ledge — a longer drag throws the hook further. Let go to fire!");
+      return;
+    }
+    plan = p;
+    var o = handPos();
+    hook = { x: o.x, y: o.y };
+    hookT = 0;
+    slipDrop = 0;
+    state = "fly";
+    if (p.kind === "catch") {
+      say(p.ledge.wobbly ? "Hook away — right at the wobbly ledge's strong middle…" : "Hook away…");
+    } else if (p.kind === "slip") {
+      say("Hook away…");
     } else {
-      state = "firing";
-      say(target.wobbly ? "Caught the wobbly ledge — nice timing!" : "Hook away…");
+      say("Hook away…");
     }
   }
 
@@ -233,7 +271,7 @@
     } else if (a >= GOAL) {
       say("Still climbing past the goal — " + a + " m! Tap Finish climb to put your height on the table.");
     } else {
-      say(a + " metres! " + (GOAL - a) + " to go — fire the hook again!");
+      say(a + " metres! " + (GOAL - a) + " to go — aim the hook at your next ledge!");
     }
   }
 
@@ -273,6 +311,51 @@
     ctx.beginPath(); ctx.arc(0, -39, 7.6, Math.PI, Math.PI * 2); ctx.fill();
     ctx.fillRect(-8, -40, 16, 3);
     ctx.restore();
+  }
+
+  function drawAim() {
+    var p = aimPreview();
+    if (!p) { return; }
+    var o = handPos();
+    if (p.tooShort) {
+      ctx.strokeStyle = "rgba(255,255,255,0.65)";
+      ctx.lineWidth = 2;
+      ctx.setLineDash([4, 5]);
+      ctx.beginPath(); ctx.moveTo(o.x, o.y); ctx.lineTo(aimPt.x, aimPt.y); ctx.stroke();
+      ctx.setLineDash([]);
+      return;
+    }
+    var endX = p.kind === "miss" ? p.hx : p.hx;
+    var endY = p.kind === "miss" ? p.hy : p.hy;
+    // rope line: solid green to a catch, amber to a crumbling edge, grey to a miss
+    ctx.lineWidth = 3;
+    ctx.setLineDash([7, 6]);
+    ctx.strokeStyle = p.kind === "catch" ? "#58b368" : (p.kind === "slip" ? "#f59e1b" : "rgba(255,255,255,0.8)");
+    ctx.beginPath(); ctx.moveTo(o.x, o.y); ctx.lineTo(endX, endY); ctx.stroke();
+    ctx.setLineDash([]);
+    // hook head at the end of the throw
+    ctx.fillStyle = p.kind === "miss" ? "#cfd8dc" : "#263238";
+    ctx.beginPath(); ctx.arc(endX, endY, 6, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#fff";
+    ctx.beginPath(); ctx.arc(endX, endY, 2.4, 0, Math.PI * 2); ctx.fill();
+    if (p.kind !== "miss") {
+      // highlight the ledge this shot will catch
+      var L = p.ledge;
+      var ly = screenY(L.m);
+      ctx.strokeStyle = p.kind === "catch" ? "#58b368" : "#ef5350";
+      ctx.lineWidth = 4;
+      ctx.strokeRect(L.x - 3, ly - 8, L.w + 6, 22);
+      ctx.font = "800 15px 'Baloo 2', system-ui, sans-serif";
+      ctx.fillStyle = "#fff8dc";
+      var label = p.kind === "catch" ? ("This one — " + L.m + " m!") : "Cracked edge — it will crumble!";
+      var tw = ctx.measureText(label).width;
+      var lx = Math.min(Math.max(6, L.x + L.w / 2 - tw / 2), W - tw - 6);
+      ctx.fillText(label, lx, ly - 14);
+    } else {
+      ctx.font = "800 15px 'Baloo 2', system-ui, sans-serif";
+      ctx.fillStyle = "rgba(255,248,220,0.9)";
+      ctx.fillText("No ledge there!", Math.min(Math.max(6, endX - 44), W - 116), endY - 12);
+    }
   }
 
   function draw() {
@@ -337,38 +420,51 @@
         ctx.moveTo(L.x + L.w * 0.3, ly + 1); ctx.lineTo(L.x + L.w * 0.42, ly + 11);
         ctx.moveTo(L.x + L.w * 0.62, ly + 1); ctx.lineTo(L.x + L.w * 0.55, ly + 12);
         ctx.stroke();
+        // the strong middle is visibly lighter — aim there
+        ctx.fillStyle = "rgba(255,230,160,0.55)";
+        ctx.fillRect(L.x + L.w * 0.27, ly - 4, L.w * 0.46, 5);
       }
     }
+    // aim preview under the rope/climber
+    if (state === "idle") { drawAim(); }
     // rope + climber
     var c = climberPos();
     if (state === "idle") {
       drawClimber(c.x, c.m, null);
-    } else {
-      var t = anim;
-      var hx = fromPos.x + (toPos.x - fromPos.x) * Math.min(1, t * 1.6);
-      var hm = fromPos.m + (toPos.m - fromPos.m) * Math.min(1, t * 1.6);
-      if (state === "firing" || state === "slip") {
-        ctx.strokeStyle = "#263238";
-        ctx.lineWidth = 2.5;
-        ctx.beginPath();
-        ctx.moveTo(fromPos.x, screenY(fromPos.m) - 40);
-        ctx.lineTo(hx, screenY(hm) - 2);
-        ctx.stroke();
-        ctx.fillStyle = "#90a4ae";
-        ctx.beginPath(); ctx.arc(hx, screenY(hm) - 2, 4.5, 0, Math.PI * 2); ctx.fill();
-        drawClimber(fromPos.x, fromPos.m, 0);
-      } else if (state === "hoist") {
-        var ht = Math.max(0, (t - 0.35) / 0.65);
-        var cx = fromPos.x + (toPos.x - fromPos.x) * ht;
-        var cm = fromPos.m + (toPos.m - fromPos.m) * ht;
-        ctx.strokeStyle = "#263238";
-        ctx.lineWidth = 2.5;
-        ctx.beginPath();
-        ctx.moveTo(toPos.x, screenY(toPos.m) - 2);
-        ctx.lineTo(cx, screenY(cm) - 42);
-        ctx.stroke();
-        drawClimber(cx, cm, ht);
+    } else if (state === "fly" || state === "retract") {
+      var o = handPos();
+      ctx.strokeStyle = "#263238";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(o.x, o.y); ctx.lineTo(hook.x, hook.y); ctx.stroke();
+      ctx.fillStyle = "#90a4ae";
+      ctx.beginPath(); ctx.arc(hook.x, hook.y, 5, 0, Math.PI * 2); ctx.fill();
+      drawClimber(c.x, c.m, 0);
+    } else if (state === "slip") {
+      ctx.strokeStyle = "#263238";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(handPos().x, handPos().y);
+      ctx.lineTo(plan.hx, plan.hy + slipDrop); ctx.stroke();
+      ctx.fillStyle = "#90a4ae";
+      ctx.beginPath(); ctx.arc(plan.hx, plan.hy + slipDrop, 5, 0, Math.PI * 2); ctx.fill();
+      drawClimber(c.x, c.m, 0);
+    } else if (state === "swing" || state === "hoist") {
+      // climber hangs from the catch point, swings, then hoists up
+      var px = plan.hx, py = plan.hy;
+      var cx, cy;
+      if (state === "swing") {
+        var settle = Math.max(0, 1 - swingT / 0.85);
+        var ang = plan.ang0 * settle + Math.sin(swingT * 7) * 0.10 * settle;
+        cx = px + Math.sin(ang) * plan.ropeLen;
+        cy = py + Math.cos(ang) * plan.ropeLen;
+      } else {
+        var left = Math.max(0, plan.ropeLen - hoistDone);
+        cx = px;
+        cy = py + left;
       }
+      ctx.strokeStyle = "#263238";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(cx, cy - 40); ctx.stroke();
+      drawClimber(cx, camM + (H - cy) / PPM, 0.5);
     }
     // confetti
     particles = particles.filter(function (p) { return p.life > 0; });
@@ -381,21 +477,66 @@
     });
   }
 
+  var hoistDone = 0;
   var lastTs = 0;
   function frame(ts) {
-    var now = performance.now();
-    dotEl.style.left = ((meterValue(now - startedAt) * 0.5 + 0.5) * 100) + "%";
-    if (state === "firing" || state === "slip") {
-      anim += 1 / 22;
-      if (anim >= 1) {
-        if (state === "firing") { state = "hoist"; anim = 0; }
-        else { state = "idle"; }
+    var dt = Math.min(0.05, lastTs ? (ts - lastTs) / 1000 : 0.016);
+    lastTs = ts;
+    if (state === "fly") {
+      hookT += HOOK_SPEED * dt;
+      var o = handPos();
+      var ux = (plan.hx - o.x) / (plan.dist || 1), uy = (plan.hy - o.y) / (plan.dist || 1);
+      if (plan.kind === "miss") {
+        // the hook flies to the end of the throw, then comes back
+        var tt = Math.min(hookT, plan.dist);
+        hook.x = o.x + ux * tt; hook.y = o.y + uy * tt;
+        if (hookT >= plan.dist) {
+          state = "retract";
+          say("Missed — no ledge there! Aim at a ledge top and let go.");
+        }
+      } else {
+        hook.x = o.x + ux * Math.min(hookT, plan.dist);
+        hook.y = o.y + uy * Math.min(hookT, plan.dist);
+        if (hookT >= plan.dist) {
+          if (plan.kind === "catch") {
+            // rope length measured catch point -> climber's feet, for the swing
+            plan.ropeLen = Math.max(24, Math.sqrt(
+              Math.pow(plan.hx - climberPos().x, 2) + Math.pow(plan.hy - screenY(climberPos().m), 2)));
+            plan.ang0 = Math.atan2(climberPos().x - plan.hx,
+                                   screenY(climberPos().m) - plan.hy);
+            swingT = 0;
+            state = "swing";
+            say("Caught it! Up he goes…");
+          } else { // slip
+            slipDrop = 0;
+            state = "slip";
+            say("The cracked edge crumbled! Wobbly ledges only hold in their strong middle — aim there.");
+          }
+        }
       }
+    } else if (state === "retract") {
+      var o2 = handPos();
+      var dx = o2.x - hook.x, dy = o2.y - hook.y;
+      var d = Math.sqrt(dx * dx + dy * dy);
+      var step = RETRACT_SPEED * dt;
+      if (d <= step) { state = "idle"; hook = null; plan = null; }
+      else { hook.x += dx / d * step; hook.y += dy / d * step; }
+    } else if (state === "slip") {
+      slipDrop += 340 * dt;
+      if (slipDrop > 74) {
+        state = "retract";
+        hook = { x: plan.hx, y: plan.hy + slipDrop };
+      }
+    } else if (state === "swing") {
+      swingT += dt;
+      if (swingT >= 0.85) { hoistDone = 0; state = "hoist"; }
     } else if (state === "hoist") {
-      anim += 1 / 34;
-      if (anim >= 1) {
-        cur += 1;
+      hoistDone += HOIST_SPEED * dt;
+      if (hoistDone >= plan.ropeLen) {
+        cur = plan.ledge.i;
+        standX = Math.min(Math.max(plan.hx, plan.ledge.x + 14), plan.ledge.x + plan.ledge.w - 14);
         state = "idle";
+        hook = null; plan = null;
         landed();
       }
     }
@@ -406,20 +547,50 @@
     requestAnimationFrame(frame);
   }
 
+  /* --- input: drag to aim, let go to fire ------------------------------ */
+  function toCanvas(e) {
+    var r = cv.getBoundingClientRect();
+    return {
+      x: (e.clientX - r.left) * (W / r.width),
+      y: (e.clientY - r.top) * (H / r.height)
+    };
+  }
   cv.addEventListener("pointerdown", function (e) {
+    if (state !== "idle") { return; }
     e.preventDefault();
+    aiming = true;
+    kbAim = null;
+    aimPt = toCanvas(e);
+    try { cv.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+  cv.addEventListener("pointermove", function (e) {
+    if (!aiming) { return; }
+    aimPt = toCanvas(e);
+  });
+  cv.addEventListener("pointerup", function (e) {
+    if (!aiming) { return; }
+    aimPt = toCanvas(e);
     fire();
   });
-  document.getElementById("fire").addEventListener("click", fire);
+  cv.addEventListener("pointercancel", function () {
+    aiming = false; aimPt = null;
+  });
   document.addEventListener("keydown", function (e) {
-    if (e.code === "Space" || e.code === "ArrowUp") {
+    if (state !== "idle") { return; }
+    if (e.code === "Space") {
       e.preventDefault();
-      fire();
-    }
+      if (!kbAim) { kbAim = { ang: -Math.PI / 2, len: 150 }; aiming = false; aimPt = null; }
+    } else if (kbAim && e.code === "ArrowLeft") { e.preventDefault(); kbAim.ang -= 0.07; }
+    else if (kbAim && e.code === "ArrowRight") { e.preventDefault(); kbAim.ang += 0.07; }
+    else if (kbAim && e.code === "ArrowUp") { e.preventDefault(); kbAim.len = Math.min(RANGE, kbAim.len + 9); }
+    else if (kbAim && e.code === "ArrowDown") { e.preventDefault(); kbAim.len = Math.max(30, kbAim.len - 9); }
+  });
+  document.addEventListener("keyup", function (e) {
+    if (e.code === "Space" && kbAim) { e.preventDefault(); fire(); }
   });
   document.getElementById("finish").addEventListener("click", function () {
     if (altitude() <= 0) {
-      say("Climb a little first — fire the hook to get going!");
+      say("Climb a little first — drag on the cliff to aim your hook, then let go!");
       return;
     }
     postScore();
@@ -427,11 +598,40 @@
   });
   document.getElementById("again").addEventListener("click", function () {
     cur = 0;
+    standX = null;
     goalDone = false;
     state = "idle";
-    say("Back at the bottom. Fresh cliff, fresh climb — fire the hook!");
+    aiming = false; aimPt = null; kbAim = null; plan = null; hook = null;
+    say("Back at the bottom. Drag to aim at your first ledge — you pick which one!");
     showAlt();
   });
+
+  /* Read-only snapshot for the box's verification harness. */
+  window.Skyhook = {
+    snap: function () {
+      var o = handPos();
+      var p = state === "idle" ? aimPreview() : null;
+      var list = [];
+      for (var i = 0; i <= cur + 7 && i < 60; i++) {
+        var L = ledge(i);
+        list.push({
+          i: L.i, m: L.m, x: L.x, w: L.w, y: screenY(L.m), wobbly: L.wobbly,
+          solid: L.wobbly ? [L.x + L.w * 0.27, L.x + L.w * 0.73] : [L.x, L.x + L.w]
+        });
+      }
+      return {
+        state: state, cur: cur, alt: altitude(), camM: camM,
+        hand: { x: o.x, y: o.y },
+        climber: { x: climberPos().x, y: screenY(climberPos().m) },
+        preview: p ? {
+          kind: p.tooShort ? "short" : p.kind,
+          ledge: p.ledge ? p.ledge.i : null,
+          hx: p.hx, hy: p.hy
+        } : null,
+        ledges: list
+      };
+    }
+  };
 
   showAlt();
   requestAnimationFrame(frame);

@@ -400,8 +400,9 @@
     "skyhook": function () {
       var w = el("div", "widget");
       w.appendChild(el("h3", null, "🧗 Skyhook Climber"));
-      var face = el("div", null, "🧗");
-      face.style.cssText = "font-size:44px;line-height:1.1;text-align:center;";
+      var face = el("div", null, "");
+      face.style.cssText = "line-height:1;text-align:center;";
+      face.innerHTML = (window.Climber && Climber.figure) ? Climber.figure(58) : "🧗";
       w.appendChild(face);
       var sign = el("p", "sky-sign", "");
       w.appendChild(sign);
