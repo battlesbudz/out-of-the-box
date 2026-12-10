@@ -76,12 +76,64 @@ Nintendo DS
   its author and listed on GameBrew.
   Source: https://www.gamebrew.org (List of DS homebrew games)
 
+Game Boy Advance
+- Anguna: Warriors of Virtue — by Nathan Tolbert (Bite the Chili
+  Productions), art by Chris Hildenbrand (2008). Freeware homebrew,
+  released free by its author: a top-down adventure with five
+  dungeons, in the spirit of the earliest Zelda games.
+  Source: http://www.tolberts.net/anguna/ (also listed on GameBrew)
+
+Sega Master System
+- Flight of Pigarus v1.11 — by Kagesan (2018/2019). Freeware
+  homebrew, released free by its author on SMS Power!: a caravan
+  shoot-'em-up about a flying pig, in 2- or 5-minute rounds.
+  Source: https://www.smspower.org/Homebrew/FlightOfPigarus-SMS
+
+Game Gear
+- The Sword of Stone (demo) — by cireza (2024). Freeware homebrew,
+  released free by its author on SMS Power!: a story adventure;
+  this demo is the whole first chapter.
+  Source: https://www.smspower.org/Homebrew/SwordOfStone-GG
+
+Sega CD
+- Riley's Letter Recycle — by bgvanbur (2011). Freeware homebrew,
+  released free by its author: collect letters and spell
+  three-letter words, made for the author's four-year-old son.
+  Source: https://sourceforge.net/projects/rileyrecycle/
+  Sega CD games also need a BIOS file from your own Sega CD
+  (bios_CD_U.bin, bios_CD_E.bin or bios_CD_J.bin, by region);
+  no BIOS is bundled — the player asks for yours and keeps it
+  on the box.
+
+TurboGrafx-16
+- Santatlantean — by Aetherbyte Studios (2014). Freeware homebrew,
+  released free by its authors: a festive space shoot-'em-up in
+  the style of Defender.
+  Source: https://aetherbyte.com (Santatlantean page)
+  TurboGrafx-CD games also need the System Card file from your
+  own TurboGrafx-CD (usually named syscard3.pce); it is not
+  bundled — the player asks for yours and keeps it on the box.
+
+Arcade
+- No arcade games are bundled. Arcade games come as .zip files
+  and play on the FBNeo core; add one with "Add your own game".
+  Honest warning: Neo Geo arcade games also need the Neo Geo
+  BIOS file set (neogeo.zip), which is not bundled and cannot
+  be — a Neo Geo game without it will say it can't start.
+
 PLAYERS (the software that runs the games)
 ------------------------------------------
 - EmulatorJS 4.2.3 — GPLv3. https://emulatorjs.org
   with these RetroArch cores, each free software:
-  FCEUmm (NES), Snes9x (SNES), Gambatte (Game Boy), Genesis Plus GX (Genesis),
-  PCSX-ReARMed (PlayStation, GPLv2), melonDS (Nintendo DS, GPLv3).
+  FCEUmm (NES), Snes9x (SNES), Gambatte (Game Boy), Genesis Plus GX (Genesis,
+  Master System, Game Gear, Sega CD — non-commercial use licence, see below),
+  PCSX-ReARMed (PlayStation, GPLv2), melonDS (Nintendo DS, GPLv3),
+  mGBA (Game Boy Advance, MPL-2.0),
+  Beetle PCE / mednafen_pce (TurboGrafx-16 and TurboGrafx-CD, GPLv2),
+  FBNeo (Arcade — free for non-commercial use under the FBNeo licence;
+  its source may not be sold and modified versions must stay open).
+  Genesis Plus GX is likewise free for non-commercial use under its
+  own licence (the MAME-style licence its COPYING file carries).
 - Ruffle (Flash player) — MIT / Apache-2.0 dual license. https://ruffle.rs
   License texts are in the ruffle/ folder.
 
@@ -110,4 +162,10 @@ On demand:
 All other games had no upstream copy that a browser is allowed to
 fetch directly (their downloads sit behind release pages a web page
 cannot read), so the preview keeps hosting those few files itself.
-That includes VoXide (PlayStation) and AcChen (Nintendo DS).
+That includes VoXide (PlayStation), AcChen (Nintendo DS), Anguna
+(Game Boy Advance), Flight of Pigarus (Master System), The Sword
+of Stone demo (Game Gear), Riley's Letter Recycle (Sega CD) and
+Santatlantean (TurboGrafx-16). The new emulator cores (mGBA,
+FBNeo, Beetle PCE) are likewise bundled with the box; in the
+preview the same cores load from the EmulatorJS CDN like the
+rest of the engine.

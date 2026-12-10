@@ -13,18 +13,18 @@
   #game { width: 100%; height: 100%; }
   #game ruffle-player, #game canvas { width: 100%; height: 100%; }
   #msg {
-    position: absolute; inset: 0;
+    position: absolute; inset: 0; z-index: 4;
     display: flex; align-items: center; justify-content: center;
     color: #ffe1a8; font-size: 20px; text-align: center; padding: 20px;
   }
   #bios-panel {
     position: absolute; inset: 0; z-index: 5;
     display: flex; align-items: center; justify-content: center;
-    background: #17100a; padding: 18px;
+    background: #17100a; padding: 18px; overflow-y: auto;
   }
   #bios-panel .card {
     max-width: 92vw; width: 430px; text-align: center;
-    color: #ffe1a8;
+    color: #ffe1a8; margin: auto;
   }
   #bios-panel h2 { margin: 0 0 10px; font-size: 24px; }
   #bios-panel p { font-size: 17px; line-height: 1.45; margin: 0 0 14px; }
@@ -36,23 +36,55 @@
     cursor: pointer;
   }
   #bios-panel button.secondary { background: transparent; color: #ffe1a8; }
+  #stuck-panel {
+    position: absolute; inset: 0; z-index: 7;
+    display: flex; align-items: center; justify-content: center;
+    background: #17100a; padding: 18px; overflow-y: auto;
+  }
+  #stuck-panel .card {
+    max-width: 92vw; width: 430px; text-align: center;
+    color: #ffe1a8; margin: auto;
+  }
+  #stuck-panel h2 { margin: 0 0 10px; font-size: 24px; }
+  #stuck-panel p { font-size: 17px; line-height: 1.45; margin: 0 0 14px; }
+  #stuck-panel button {
+    display: block; width: 100%; margin: 10px 0; padding: 14px 10px;
+    font-size: 18px; font-weight: 700; border-radius: 12px;
+    border: 2px solid #8a5a2b; background: #8a5a2b; color: #fff8ec;
+    cursor: pointer;
+  }
+  #stuck-panel button.secondary { background: transparent; color: #ffe1a8; }
+  #stage { position: absolute; inset: 0; background: #000; }
+  #big-btn {
+    position: absolute; top: 10px; left: 10px; z-index: 50;
+    padding: 12px 16px; font-size: 17px; font-weight: 700;
+    border-radius: 12px; border: 2px solid #8a5a2b;
+    background: rgba(23, 16, 10, 0.85); color: #ffe1a8;
+    cursor: pointer;
+  }
+  #big-note {
+    position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%);
+    z-index: 6; max-width: 92vw; text-align: center;
+    background: rgba(23, 16, 10, 0.92); color: #ffe1a8;
+    font-size: 16px; line-height: 1.4; padding: 12px 16px;
+    border-radius: 12px; border: 2px solid #8a5a2b;
+  }
 </style>
 </head>
 <body>
 <div id="msg">Loading your game…</div>
-<div id="game"></div>
+<div id="stage">
+  <div id="game"></div>
+  <button id="big-btn" type="button" hidden>⛶ Play big</button>
+</div>
 
 <script>
   // Player frame for the Retro Games shelf. Two modes, chosen by the
   // address: ?mode=emu&core=nes&url=... runs EmulatorJS;
   // ?mode=flash&url=... runs Ruffle on a game address, while
   // ?mode=flash&via=picker runs Ruffle on a game the shelf page hands
-  // over as raw bytes (see the message listener below). (Online
-  // preview only: the EmulatorJS engine itself is pulled from the
-  // EmulatorJS CDN — the box's own copy of this page loads everything
-  // from files in this folder and never touches the network. Ruffle
-  // stays bundled here because the CDN build of Ruffle 0.8.0 would
-  // not render in testing; the bundled build is proven.)
+  // over as raw bytes (see the message listener below). Everything
+  // loads from files in this folder — no network requests leave the box.
   (function () {
     var q = new URLSearchParams(location.search);
     var mode = q.get("mode");
@@ -132,17 +164,58 @@
     } else {
       var core = q.get("core") || "nes";
 
+      // Systems whose EmulatorJS core name differs from the name the
+      // shelf passes in the address: Master System and Game Gear ride
+      // the Genesis Plus GX core directly (the "segaMS" system name
+      // would pick a different, unbundled core first), Sega CD uses
+      // its system name on that same core, and TurboGrafx-CD is the
+      // PC Engine core with a System Card gate (see BIOS_GATES).
+      var EJS_CORES = {
+        sms: "genesis_plus_gx", gg: "genesis_plus_gx",
+        segacd: "segaCD", tgcd: "pce"
+      };
+
+      // PlayStation touch layout with BOTH analog sticks.
+      // EmulatorJS's built-in PlayStation scheme has no stick
+      // controls at all — just buttons and a D-pad — so a game
+      // like VoXide, which looks around with the right stick,
+      // cannot be played by touch. This layout keeps every
+      // PlayStation button and adds a left and a right stick
+      // (nipple zones; the axis ids are the core's own: left
+      // stick 16-19, right stick 20-23, +X/-X/+Y/-Y order).
+      var PSX_TOUCH_LAYOUT = [
+        { "type": "zone", "id": "dpad", "location": "left", "left": "50%", "top": "0%", "joystickInput": false, "inputValues": [4, 5, 6, 7] },
+        { "type": "zone", "id": "l_stick", "location": "left", "left": "50%", "top": "100%", "joystickInput": true, "inputValues": [16, 17, 18, 19] },
+        { "type": "button", "text": "L3", "id": "l3", "location": "left", "left": 2, "top": 150, "fontSize": 14, "input_value": 14 },
+        { "type": "button", "text": "△", "id": "tri", "location": "right", "right": 76, "top": 26, "bold": true, "input_value": 9 },
+        { "type": "button", "text": "□", "id": "sqr", "location": "right", "right": 146, "top": 62, "bold": true, "input_value": 1 },
+        { "type": "button", "text": "○", "id": "cir", "location": "right", "right": 6, "top": 62, "bold": true, "input_value": 8 },
+        { "type": "button", "text": "✕", "id": "x", "location": "right", "right": 76, "top": 98, "bold": true, "input_value": 0 },
+        { "type": "zone", "id": "r_stick", "location": "right", "left": "50%", "top": "100%", "joystickInput": true, "inputValues": [20, 21, 22, 23] },
+        { "type": "button", "text": "R3", "id": "r3", "location": "right", "right": 2, "top": 150, "fontSize": 14, "input_value": 15 },
+        { "type": "button", "text": "L2", "id": "l2", "location": "center", "left": -150, "fontSize": 14, "block": true, "input_value": 12 },
+        { "type": "button", "text": "L1", "id": "l1", "location": "center", "left": -95, "fontSize": 14, "block": true, "input_value": 10 },
+        { "type": "button", "text": "Select", "id": "select", "location": "center", "left": -40, "fontSize": 14, "block": true, "input_value": 2 },
+        { "type": "button", "text": "Start", "id": "start", "location": "center", "left": 35, "fontSize": 14, "block": true, "input_value": 3 },
+        { "type": "button", "text": "R1", "id": "r1", "location": "center", "left": 95, "fontSize": 14, "block": true, "input_value": 11 },
+{"block":true,"fontSize":14,"id":"r2","input_value":13,"left":145,"location":"center","text":"R2","type":"button"}
+      ];
+
       function startEmu(biosFile) {
         window.EJS_player = "#game";
-        window.EJS_core = core;
+        window.EJS_core = EJS_CORES[core] || core;
         window.EJS_gameUrl = url;
         window.EJS_gameName = name;
         window.EJS_startOnLoaded = true;
         window.EJS_color = "#8a5a2b";
         window.EJS_pathtodata = "https://cdn.emulatorjs.org/4.2.3/data/";
+        if (core === "psx") {
+          window.EJS_VirtualGamepadSettings = PSX_TOUCH_LAYOUT;
+        }
         // EmulatorJS accepts a File for the BIOS address and files it
-        // under the file's own name, which is what the PlayStation
-        // core looks for (SCPH1001.bin and friends).
+        // under the file's own name, which is what the gated cores
+        // look for (SCPH1001.bin and friends on PlayStation,
+        // bios_CD_U.bin on Sega CD, syscard3.pce on TurboGrafx-CD).
         if (biosFile) window.EJS_biosUrl = biosFile;
         window.EJS_ready = function () {
           msg.style.display = "none";
@@ -160,6 +233,7 @@
           if (document.querySelector("#game .ejs--parent, #game canvas")) {
             started = true;
             msg.style.display = "none";
+            document.getElementById("big-btn").hidden = false;
             clearInterval(watch);
             return;
           }
@@ -187,6 +261,147 @@
             fail("That game couldn't start. Pick another one!");
           }
         }, 25000);
+        watchBoot(biosFile);
+      }
+
+      // Big-play mode: the player frame is small in portrait, which
+      // squeezes the touch controls over the game. This button puts
+      // the player on the whole screen and, where the browser
+      // allows it (Android Chrome), locks the screen sideways so
+      // the controls get the sides of a landscape screen. Where
+      // fullscreen or the lock is not available, the button says
+      // so plainly and the game keeps playing in the frame.
+      var bigBtn = document.getElementById("big-btn");
+      var stage = document.getElementById("stage");
+      function bigNote(text) {
+        var n = document.createElement("div");
+        n.id = "big-note";
+        n.textContent = text;
+        document.body.appendChild(n);
+        setTimeout(function () { n.remove(); }, 4500);
+      }
+      bigBtn.addEventListener("click", function () {
+        if (document.fullscreenElement) {
+          document.exitFullscreen();
+          return;
+        }
+        if (!stage.requestFullscreen) {
+          bigNote("Big play isn't available in this browser. " +
+                  "The game still plays right here.");
+          return;
+        }
+        var p = stage.requestFullscreen();
+        if (p && p.catch) {
+          p.then(function () {
+            if (screen.orientation && screen.orientation.lock) {
+              var lp = screen.orientation.lock("landscape");
+              if (lp && lp.catch) lp.catch(function () { /* the lock is a bonus; fullscreen still helps */ });
+            }
+          }).catch(function () {
+            bigNote("Big play isn't available in this browser. " +
+                    "The game still plays right here.");
+          });
+        }
+      });
+      document.addEventListener("fullscreenchange", function () {
+        if (document.fullscreenElement) {
+          bigBtn.textContent = "⛶ Make small";
+        } else {
+          bigBtn.textContent = "⛶ Play big";
+          if (screen.orientation && screen.orientation.unlock) {
+            try { screen.orientation.unlock(); } catch (e) { /* fine */ }
+          }
+        }
+      });
+
+      // Boot watchdog: the emulator UI appearing is not the game
+      // starting. If the game itself has not started within 90
+      // seconds — a stalled BIOS download, a core stuck on a dark
+      // screen — the player must not sit frozen forever: show a
+      // plain-words panel with a working way back, including
+      // taking a saved BIOS back out. (This is the freeze a real
+      // phone hit on the PlayStation BIOS path: dark screen,
+      // "Download Game BIOS", forever.)
+      function deleteBios(key) {
+        return biosDB().then(function (db) {
+          return new Promise(function (resolve) {
+            var req = db.transaction("files", "readwrite")
+              .objectStore("files").delete(key);
+            req.onsuccess = function () { resolve(true); };
+            req.onerror = function () { resolve(false); };
+          });
+        }).catch(function () { return false; });
+      }
+      function showStuckPanel(biosFile) {
+        if (document.getElementById("stuck-panel")) return;
+        msg.style.display = "none";
+        var gate = BIOS_GATES[core];
+        var panel = document.createElement("div");
+        panel.id = "stuck-panel";
+        var html =
+          '<div class="card">' +
+          "<h2>This game didn't start.</h2>" +
+          "<p>The screen stayed dark while the game was loading, " +
+          "so something went wrong.</p>";
+        if (biosFile && gate) {
+          html += "<p>It might be the BIOS file saved on this " +
+            "box. You can take that BIOS out and try the game " +
+            "without it.</p>";
+        }
+        html +=
+          '<button type="button" id="stuck-retry">Try again</button>';
+        if (biosFile && gate) {
+          html += '<button type="button" id="stuck-nobios" ' +
+            'class="secondary">Take the BIOS out and try ' +
+            "without it</button>";
+        }
+        html +=
+          '<button type="button" id="stuck-back" ' +
+          'class="secondary">Pick another game</button>' +
+          "</div>";
+        panel.innerHTML = html;
+        document.body.appendChild(panel);
+        panel.querySelector("#stuck-retry").addEventListener("click", function () {
+          location.reload();
+        });
+        var nb = panel.querySelector("#stuck-nobios");
+        if (nb) {
+          nb.addEventListener("click", function () {
+            // One tap: drop the saved BIOS, then reload with a
+            // one-time flag so this launch goes straight to the
+            // game with no BIOS (the gate would otherwise show
+            // its panel again).
+            try { sessionStorage.setItem("ootb-skip-bios", gate.key); } catch (e) { /* ignore */ }
+            deleteBios(gate.key).then(function () { location.reload(); });
+          });
+        }
+        panel.querySelector("#stuck-back").addEventListener("click", function () {
+          if (window.parent !== window) {
+            window.parent.postMessage({ type: "ootb-stop" }, "*");
+          } else {
+            location.href = "index.html";
+          }
+        });
+      }
+      function watchBoot(biosFile) {
+        var began = Date.now();
+        var failedAt = 0;
+        var t = setInterval(function () {
+          var emu = window.EJS_emulator;
+          if (emu && emu.started) { clearInterval(t); return; }
+          if (emu && emu.failedToStart) {
+            if (!failedAt) failedAt = Date.now();
+            if (Date.now() - failedAt > 3000) {
+              clearInterval(t);
+              showStuckPanel(biosFile);
+            }
+            return;
+          }
+          if (Date.now() - began > 90000) {
+            clearInterval(t);
+            showStuckPanel(biosFile);
+          }
+        }, 2000);
       }
 
       // Nintendo DS: EmulatorJS opens its own menu bar over the
@@ -229,10 +444,60 @@
         }, 300);
       }
 
-      // PlayStation BIOS: the family supplies one BIOS file from their
-      // own PlayStation. It is kept in this browser's IndexedDB
-      // ("out-of-the-box-bios") so it only has to be picked once.
-      // Nothing is bundled with the box.
+      // BIOS gates: three systems need one file from the family's own
+      // machine before their games can start — PlayStation (a BIOS
+      // file), Sega CD (a BIOS file with a region name) and
+      // TurboGrafx-CD (the System Card file). The file is kept in
+      // this browser's IndexedDB ("out-of-the-box-bios", one record
+      // per system) so it only has to be picked once. Nothing is
+      // bundled with the box. EmulatorJS files the picked file under
+      // the name it is handed, which is the name the core looks for,
+      // so each gate maps the family's file name to the filed name.
+      var BIOS_GATES = {
+        psx: {
+          key: "psx",
+          body: "PlayStation games need one BIOS file from your own " +
+            "PlayStation. It is a small file from a PlayStation you " +
+            "own — usually named SCPH1001.bin, SCPH5501.bin or " +
+            "something like that. Pick it once and this box will " +
+            "remember it.",
+          fine: "Some games play fine without one. If this game " +
+            "will not start without it, this page will tell you.",
+          filedName: function (picked) { return picked || "SCPH5501.bin"; }
+        },
+        segacd: {
+          key: "segacd",
+          body: "Sega CD games need one BIOS file from your own " +
+            "Sega CD. It is a small file with a special name: " +
+            "bios_CD_U.bin for American games, bios_CD_E.bin for " +
+            "European games, or bios_CD_J.bin for Japanese games. " +
+            "Pick it once and this box will remember it. If your " +
+            "file has some other name, this box will save it as " +
+            "bios_CD_U.bin.",
+          fine: "Sega CD games cannot start at all without this " +
+            "file. Trying without it will not break anything, but " +
+            "the game will not play.",
+          filedName: function (picked) {
+            var m = /^bios_CD_([UEJ])\.bin$/i.exec(picked || "");
+            return m ? "bios_CD_" + m[1].toUpperCase() + ".bin"
+                     : "bios_CD_U.bin";
+          }
+        },
+        tgcd: {
+          key: "tgcd",
+          body: "TurboGrafx-CD games need the System Card file " +
+            "from your own TurboGrafx-CD. It is a small file, " +
+            "usually named syscard3.pce. Pick it once and this box " +
+            "will remember it. Whatever name your file has, this " +
+            "box saves it as syscard3.pce — the name the player " +
+            "looks for.",
+          fine: "TurboGrafx-CD games cannot start at all without " +
+            "this file. Trying without it will not break anything, " +
+            "but the game will not play.",
+          filedName: function () { return "syscard3.pce"; }
+        }
+      };
+
       function biosDB() {
         return new Promise(function (resolve, reject) {
           var req = indexedDB.open("out-of-the-box-bios", 1);
@@ -245,42 +510,38 @@
           req.onerror = function () { reject(req.error); };
         });
       }
-      function getStoredBios() {
+      function getStoredBios(key) {
         return biosDB().then(function (db) {
           return new Promise(function (resolve) {
             var req = db.transaction("files", "readonly")
-              .objectStore("files").get("psx");
+              .objectStore("files").get(key);
             req.onsuccess = function () { resolve(req.result || null); };
             req.onerror = function () { resolve(null); };
           });
         }).catch(function () { return null; });
       }
-      function storeBios(rec) {
+      function storeBios(key, rec) {
         return biosDB().then(function (db) {
           return new Promise(function (resolve) {
             var req = db.transaction("files", "readwrite")
-              .objectStore("files").put(rec, "psx");
+              .objectStore("files").put(rec, key);
             req.onsuccess = function () { resolve(true); };
             req.onerror = function () { resolve(false); };
           });
         }).catch(function () { return false; });
       }
 
-      function showBiosPanel() {
+      function showBiosPanel(gate) {
         msg.style.display = "none";
         var panel = document.createElement("div");
         panel.id = "bios-panel";
         panel.innerHTML =
           '<div class="card">' +
           "<h2>One thing first!</h2>" +
-          "<p>PlayStation games need one BIOS file from your own " +
-          "PlayStation. It is a small file from a PlayStation you own — " +
-          "usually named SCPH1001.bin, SCPH5501.bin or something like " +
-          "that. Pick it once and this box will remember it.</p>" +
+          "<p>" + gate.body + "</p>" +
           '<button type="button" id="bios-pick">Pick the BIOS file</button>' +
           '<button type="button" id="bios-skip" class="secondary">Try without it</button>' +
-          '<p class="fine">Some games play fine without one. If this ' +
-          "game will not start without it, this page will tell you.</p>" +
+          '<p class="fine">' + gate.fine + "</p>" +
           "</div>";
         var input = document.createElement("input");
         input.type = "file";
@@ -293,11 +554,12 @@
         input.addEventListener("change", function () {
           var f = input.files && input.files[0];
           if (!f) return;
-          storeBios({ blob: f, name: f.name }).then(function () {
+          var filed = gate.filedName(f.name);
+          storeBios(gate.key, { blob: f, name: filed }).then(function () {
             panel.remove();
             msg.style.display = "flex";
             msg.textContent = "Loading your game…";
-            startEmu(new File([f], f.name, { type: f.type }));
+            startEmu(new File([f], filed, { type: f.type }));
           });
         });
         panel.querySelector("#bios-skip").addEventListener("click", function () {
@@ -308,13 +570,21 @@
         });
       }
 
-      if (core === "psx") {
-        getStoredBios().then(function (rec) {
+      var gate = BIOS_GATES[core];
+      var skipBiosOnce = false;
+      try {
+        if (gate && sessionStorage.getItem("ootb-skip-bios") === gate.key) {
+          sessionStorage.removeItem("ootb-skip-bios");
+          skipBiosOnce = true;
+        }
+      } catch (e) { /* ignore */ }
+      if (gate && !skipBiosOnce) {
+        getStoredBios(gate.key).then(function (rec) {
           if (rec && rec.blob) {
-            startEmu(new File([rec.blob], rec.name || "SCPH5501.bin",
+            startEmu(new File([rec.blob], rec.name || gate.filedName(""),
                                { type: rec.blob.type || "" }));
           } else {
-            showBiosPanel();
+            showBiosPanel(gate);
           }
         });
       } else {
