@@ -608,6 +608,9 @@
       el.hidden = !text;
     }
     function fileHash(file) {
+      // Big disc images: hashing would read the whole disc into
+      // memory on a phone. Over 64 MB, dedupe by name+size+system.
+      if (file.size > 67108864) return Promise.resolve(null);
       if (!window.crypto || !crypto.subtle) return Promise.resolve(null);
       return file.arrayBuffer().then(function (buf) {
         return crypto.subtle.digest("SHA-256", buf);

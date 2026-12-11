@@ -272,11 +272,25 @@
           msg.style.display = "none";
           if (core === "nds") setTouchMode();
         };
-        var l = document.createElement("script");
-        l.src = core === "psx" ? "data/loader.js" :
-          "https://cdn.emulatorjs.org/4.2.3/data/loader.js";
-        l.onerror = function () { fail("The game player couldn't load."); };
-        document.body.appendChild(l);
+        // Load the player engine, with one retry from the other
+        // copy if the first fails (a missing local file or a CDN
+        // hiccup must not dead-end a game that already passed
+        // the BIOS gate).
+        var loaderTried = [];
+        function loadEngine(local) {
+          loaderTried.push(local);
+          window.EJS_pathtodata = local ? "data/" :
+            "https://cdn.emulatorjs.org/4.2.3/data/";
+          var l = document.createElement("script");
+          l.src = local ? "data/loader.js" :
+            "https://cdn.emulatorjs.org/4.2.3/data/loader.js";
+          l.onerror = function () {
+            if (loaderTried.length < 2) loadEngine(!local);
+            else fail("The game player couldn't load.");
+          };
+          document.body.appendChild(l);
+        }
+        loadEngine(core === "psx");
         if (core === "nds") watchTouchMode();
         if (core === "psx") watchDualShock();
         // If the emulator UI appears, the loading note can go away even
