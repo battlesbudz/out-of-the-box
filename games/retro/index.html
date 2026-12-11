@@ -65,6 +65,9 @@
     border-radius: 12px;
     overflow: hidden;
   }
+  /* PlayStation gets a taller frame: game on top, the touch
+     control deck (two sticks, D-pad, buttons) below it. */
+  #player-frame-wrap.psx-deck { aspect-ratio: 4 / 5.4; }
   #player-frame {
     position: absolute;
     inset: 0;
@@ -477,12 +480,14 @@
       box.scrollIntoView({ behavior: "smooth", block: "start" });
     }
     function launchEmu(sys, url, name) {
-      launch("play.html?v=20261211b&mode=emu&core=" + encodeURIComponent(CORES[sys]) +
+      document.getElementById("player-frame-wrap").classList
+        .toggle("psx-deck", sys === "psx");
+      launch("play.html?v=20261211c&mode=emu&core=" + encodeURIComponent(CORES[sys]) +
              "&url=" + encodeURIComponent(url) +
              "&name=" + encodeURIComponent(name), name);
     }
     function launchFlashData(name) {
-      launch("play.html?v=20261211b&mode=flash&via=picker&name=" +
+      launch("play.html?v=20261211c&mode=flash&via=picker&name=" +
              encodeURIComponent(name), name);
     }
     // The player frame announces itself once its Flash player is up;
