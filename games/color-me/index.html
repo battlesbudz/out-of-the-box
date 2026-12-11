@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Color Me!</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#fff7e8;color:#333;touch-action:manipulation}
+header{padding:14px 16px 6px;text-align:center}
+header h1{font-size:34px;letter-spacing:.5px}
+header h1 span:nth-child(1){color:#e63946}header h1 span:nth-child(2){color:#f77f00}
+header h1 span:nth-child(3){color:#2a9d8f}header h1 span:nth-child(4){color:#4361ee}
+#chips{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:10px 12px}
+.chip{border:3px solid #333;background:#fff;border-radius:999px;padding:9px 18px;font-size:18px;font-weight:700;cursor:pointer;min-height:48px}
+.chip.on{background:#ffd166}
+#gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:12px;padding:8px 14px 28px;max-width:900px;margin:0 auto}
+.card{background:#fff;border:3px solid #eee;border-radius:18px;padding:8px;cursor:pointer;text-align:center}
+.card:active{transform:scale(.96)}
+.card img{width:100%;aspect-ratio:1;object-fit:contain;pointer-events:none}
+.card p{font-size:13px;font-weight:600;line-height:1.2;padding-top:4px}
+#studio{display:none;height:100dvh;flex-direction:column}
+#studio.open{display:flex}
+#bar{display:flex;align-items:center;gap:10px;padding:10px 12px}
+#bar h2{flex:1;text-align:center;font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btn{border:3px solid #333;background:#fff;border-radius:999px;padding:8px 16px;font-size:17px;font-weight:700;cursor:pointer;min-height:48px;min-width:52px}
+.btn:active{background:#ffd166}
+#stage{flex:1;display:flex;align-items:center;justify-content:center;padding:4px 12px;min-height:0}
+#paper{background:#fff;border-radius:20px;box-shadow:0 4px 24px rgba(0,0,0,.12);width:min(94vw,640px,max(240px,calc(100dvh - 230px)));aspect-ratio:1;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#paper svg{width:100%;height:100%}
+#paper svg [data-fillable]{cursor:pointer}
+#palette{display:flex;gap:10px;overflow-x:auto;padding:14px 16px 20px;justify-content:flex-start;scrollbar-width:none}
+#palette::-webkit-scrollbar{display:none}
+@media(min-width:760px){#palette{justify-content:center}}
+.swatch{flex:0 0 auto;width:52px;height:52px;border-radius:50%;border:3px solid rgba(0,0,0,.25);cursor:pointer;padding:0}
+.swatch.on{border:4px solid #333;transform:scale(1.15)}
+.sparkle{position:fixed;pointer-events:none;font-size:22px;animation:pop .7s ease-out forwards;z-index:50}
+@keyframes pop{0%{transform:scale(.4);opacity:1}100%{transform:scale(1.6) translateY(-34px);opacity:0}}
+</style>
+</head>
+<body>
+<div id="home">
+  <header><h1><span>Color</span> <span>Me</span><span>!</span></h1></header>
+  <nav id="chips" aria-label="Categories"></nav>
+  <main id="gallery"></main>
+</div>
+<div id="studio">
+  <div id="bar">
+    <button class="btn" id="back" aria-label="Back to pages">&#8592;</button>
+    <h2 id="title"></h2>
+    <button class="btn" id="undo" aria-label="Undo">&#8630;</button>
+    <button class="btn" id="clear" aria-label="Start over">&#10005;</button>
+  </div>
+  <div id="stage"><div id="paper"></div></div>
+  <div id="palette" aria-label="Colors"></div>
+</div>
+<script>
+"use strict";
+var COLORS=["#e63946","#f77f00","#ffd166","#ffe14d","#8ac926","#2a9d8f","#38bdf8","#4361ee","#7b5ce6","#ec4899","#f4a3b4","#a9744f","#8d6e63","#90a4ae","#3a3a44","#ffffff"];
+var color=COLORS[0], sheets=[], current=null, undoStack=[];
+var $=function(id){return document.getElementById(id)};
+
+function storeKey(){return "color-me:"+current.id}
+function save(){
+  var fills={};
+  document.querySelectorAll("#paper svg [data-fillable]").forEach(function(el){
+    if(el.dataset.filled) fills[el.dataset.idx]=el.dataset.filled;
+  });
+  try{localStorage.setItem(storeKey(),JSON.stringify({fills:fills,bg:$("paper").style.background||""}))}catch(e){}
+}
+function load(){
+  try{return JSON.parse(localStorage.getItem(storeKey())||"null")}catch(e){return null}
+}
+
+fetch("sheets.json").then(function(r){return r.json()}).then(function(data){
+  sheets=data;
+  var cats=["All","Animals","Food","Space","Magic"];
+  cats.forEach(function(c){
+    var b=document.createElement("button");b.className="chip"+(c==="All"?" on":"");b.textContent=c;
+    b.onclick=function(){
+      document.querySelectorAll(".chip").forEach(function(x){x.classList.remove("on")});
+      b.classList.add("on");render(c);
+    };
+    $("chips").appendChild(b);
+  });
+  render("All");
+});
+function render(cat){
+  var g=$("gallery");g.innerHTML="";
+  sheets.filter(function(s){return cat==="All"||s.category===cat}).forEach(function(s){
+    var d=document.createElement("div");d.className="card";d.setAttribute("role","button");
+    d.setAttribute("aria-label",s.title);
+    var img=document.createElement("img");img.src=s.file;img.alt="";img.loading="lazy";
+    var p=document.createElement("p");p.textContent=s.title;
+    d.appendChild(img);d.appendChild(p);
+    d.onclick=function(){openPage(s)};
+    g.appendChild(d);
+  });
+}
+function openPage(s){
+  current=s;undoStack=[];
+  $("title").textContent=s.title;
+  $("home").style.display="none";$("studio").classList.add("open");
+  $("paper").style.background="#ffffff";$("paper").innerHTML="";
+  fetch(s.file).then(function(r){return r.text()}).then(function(svgText){
+    $("paper").innerHTML=svgText;
+    var svg=$("paper").querySelector("svg");
+    svg.removeAttribute("width");svg.removeAttribute("height");
+    var saved=load(),idx=0;
+    svg.querySelectorAll("path,circle,ellipse,rect,polygon,polyline").forEach(function(el){
+      var fill=getComputedStyle(el).fill;
+      if(fill==="none"||fill==="rgb(24, 24, 27)"||fill==="rgb(0, 0, 0)")return;
+      el.dataset.fillable="1";el.dataset.idx=idx++;
+      if(saved&&saved.fills&&saved.fills[el.dataset.idx]){
+        el.style.fill=saved.fills[el.dataset.idx];el.dataset.filled=saved.fills[el.dataset.idx];
+      }
+      el.addEventListener("pointerdown",function(ev){
+        ev.stopPropagation();
+        undoStack.push({el:el,prev:el.dataset.filled||""});
+        el.style.fill=color;el.dataset.filled=color;save();sparkle(ev);
+      });
+    });
+    if(saved&&saved.bg)$("paper").style.background=saved.bg;
+  });
+}
+$("paper").addEventListener("pointerdown",function(ev){
+  if(ev.target.closest("[data-fillable]"))return;
+  undoStack.push({bg:$("paper").style.background||"#ffffff"});
+  $("paper").style.background=color;save();sparkle(ev);
+});
+function sparkle(ev){
+  var s=document.createElement("div");s.className="sparkle";s.textContent="\u2728";
+  s.style.left=(ev.clientX-11)+"px";s.style.top=(ev.clientY-11)+"px";
+  document.body.appendChild(s);setTimeout(function(){s.remove()},750);
+}
+COLORS.forEach(function(c,i){
+  var b=document.createElement("button");
+  b.className="swatch"+(i===0?" on":"");b.style.background=c;
+  b.setAttribute("aria-label","Color "+c);
+  b.onclick=function(){
+    color=c;
+    document.querySelectorAll(".swatch").forEach(function(x){x.classList.remove("on")});
+    b.classList.add("on");
+  };
+  $("palette").appendChild(b);
+});
+$("back").onclick=function(){
+  $("studio").classList.remove("open");$("home").style.display="";current=null;
+};
+$("undo").onclick=function(){
+  var h=undoStack.pop();if(!h)return;
+  if(h.el){if(h.prev){h.el.style.fill=h.prev;h.el.dataset.filled=h.prev}
+    else{h.el.style.fill="";delete h.el.dataset.filled}}
+  else $("paper").style.background=h.bg;
+  save();
+};
+$("clear").onclick=function(){
+  document.querySelectorAll("#paper svg [data-fillable]").forEach(function(el){
+    el.style.fill="";delete el.dataset.filled;
+  });
+  $("paper").style.background="#ffffff";undoStack=[];
+  try{localStorage.removeItem(storeKey())}catch(e){}
+};
+</script>
+</body>
+</html>

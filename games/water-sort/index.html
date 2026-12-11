@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Water Sort Puzzle</title>
+<style>
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: #0a0a10;
+    color: #e8e8f0;
+    font-family: system-ui, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    overflow-x: hidden;
+    user-select: none;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    top: -10%;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 700px;
+    height: 500px;
+    background: radial-gradient(ellipse, rgba(100,80,220,0.07) 0%, transparent 65%);
+    pointer-events: none;
+  }
+
+  header {
+    text-align: center;
+    padding: 32px 20px 10px;
+    position: relative;
+    z-index: 1;
+  }
+
+  h1 {
+    font-size: clamp(1.6rem, 5vw, 2.6rem);
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    background: linear-gradient(120deg, #fff 20%, #8b78fa 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .tagline {
+    font-family: ui-monospace, monospace;
+    font-size: 0.68rem;
+    color: #555570;
+    letter-spacing: 0.18em;
+    margin-top: 5px;
+  }
+
+  /* 難易度選択 */
+  .difficulty {
+    display: flex;
+    gap: 0;
+    margin: 18px 0 0;
+    background: #13131c;
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 12px;
+    overflow: hidden;
+    position: relative;
+    z-index: 1;
+  }
+
+  .diff-btn {
+    font-family: system-ui, sans-serif;
+    font-weight: 700;
+    font-size: 0.72rem;
+    letter-spacing: 0.06em;
+    padding: 9px 20px;
+    background: transparent;
+    color: #555570;
+    border: none;
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s;
+  }
+
+  .diff-btn + .diff-btn {
+    border-left: 1px solid rgba(255,255,255,0.07);
+  }
+
+  .diff-btn.active {
+    background: #7c6af7;
+    color: #fff;
+  }
+
+  .diff-btn:not(.active):hover {
+    background: #1c1c2a;
+    color: #ccc;
+  }
+
+  /* 統計 */
+  .stats {
+    display: flex;
+    gap: 0;
+    margin: 16px 0 22px;
+    background: #13131c;
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 14px;
+    overflow: hidden;
+    position: relative;
+    z-index: 1;
+  }
+
+  .stat {
+    padding: 11px 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+  }
+
+  .stat + .stat { border-left: 1px solid rgba(255,255,255,0.07); }
+
+  .stat-val {
+    font-family: ui-monospace, monospace;
+    font-size: 1.4rem;
+    color: #fff;
+    line-height: 1;
+  }
+
+  .stat-lbl {
+    font-size: 0.6rem;
+    color: #555570;
+    letter-spacing: 0.1em;
+  }
+
+  /* ゲームボード */
+  .board {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    justify-content: center;
+    gap: 10px 8px;
+    padding: 4px 16px 16px;
+    width: 100%;
+  }
+
+  /* 試験管 */
+  .tube-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 7px;
+    cursor: pointer;
+    transition: transform 0.2s cubic-bezier(0.34,1.56,0.64,1);
+  }
+
+  .tube-wrap.lifted { transform: translateY(-12px); }
+
+  .tube-outer {
+    position: relative;
+  }
+
+  .tube-glass {
+    position: absolute;
+    inset: 0;
+    border-radius: 2px 2px 50% 50% / 2px 2px 20px 20px;
+    border: 1.5px solid rgba(255,255,255,0.09);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column-reverse;
+    background: rgba(255,255,255,0.025);
+    transition: border-color 0.25s, box-shadow 0.25s;
+  }
+
+  .tube-wrap.lifted .tube-glass {
+    border-color: rgba(255,255,255,0.35);
+    box-shadow: 0 0 24px rgba(130,100,255,0.45), inset 0 0 16px rgba(130,100,255,0.08);
+  }
+
+  .tube-wrap.done .tube-glass {
+    border-color: rgba(255,255,255,0.2);
+    box-shadow: 0 0 14px rgba(255,255,255,0.08);
+  }
+
+  .tube-glass::after {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 38%;
+    height: 100%;
+    background: linear-gradient(90deg, rgba(255,255,255,0.07) 0%, transparent 100%);
+    pointer-events: none;
+    z-index: 5;
+  }
+
+  .layer {
+    width: 100%;
+    flex-shrink: 0;
+    position: relative;
+  }
+
+  .layer::after {
+    content: '';
+    position: absolute;
+    top: 0; left: 6px; right: 6px;
+    height: 2px;
+    background: rgba(255,255,255,0.22);
+    border-radius: 50%;
+  }
+
+  .tube-lbl {
+    font-family: ui-monospace, monospace;
+    font-size: 0.55rem;
+    color: #44445a;
+    letter-spacing: 0.1em;
+    transition: color 0.2s;
+  }
+
+  .tube-wrap.lifted .tube-lbl { color: #8b78fa; }
+
+  /* ヒントハイライト */
+  .tube-wrap.hint-from .tube-glass {
+    border-color: rgba(255,214,0,0.75);
+    box-shadow: 0 0 22px rgba(255,214,0,0.38);
+  }
+  .tube-wrap.hint-to .tube-glass {
+    border-color: rgba(0,230,118,0.75);
+    box-shadow: 0 0 22px rgba(0,230,118,0.38);
+  }
+
+  /* 操作ボタン */
+  .controls {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+    padding: 0 20px 36px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .btn {
+    font-family: system-ui, sans-serif;
+    font-weight: 700;
+    font-size: 0.75rem;
+    letter-spacing: 0.07em;
+    padding: 10px 20px;
+    border-radius: 100px;
+    border: none;
+    cursor: pointer;
+    transition: transform 0.12s, box-shadow 0.12s, opacity 0.15s;
+  }
+
+  .btn:active { transform: scale(0.95) !important; }
+  .btn:disabled { opacity: 0.3; pointer-events: none; }
+
+  .btn-accent {
+    background: #7c6af7;
+    color: #fff;
+    box-shadow: 0 4px 18px rgba(124,106,247,0.4);
+  }
+  .btn-accent:hover { box-shadow: 0 4px 28px rgba(124,106,247,0.6); transform: translateY(-1px); }
+
+  .btn-ghost {
+    background: #16161f;
+    color: #c0c0d8;
+    border: 1px solid rgba(255,255,255,0.08);
+  }
+  .btn-ghost:hover { background: #1e1e2c; transform: translateY(-1px); }
+
+  .btn-hint {
+    background: #1a1a2a;
+    color: #ffd600;
+    border: 1px solid rgba(255,214,0,0.25);
+  }
+  .btn-hint:hover { background: #222235; transform: translateY(-1px); }
+
+  /* 紙吹雪 */
+  .confetti-piece {
+    position: fixed;
+    pointer-events: none;
+    z-index: 300;
+    opacity: 0;
+  }
+
+  /* Stuck banner */
+  .stuck-banner {
+    position: relative;
+    z-index: 1;
+    display: none;
+    align-items: center;
+    gap: 10px;
+    background: rgba(255, 80, 80, 0.1);
+    border: 1px solid rgba(255, 80, 80, 0.35);
+    border-radius: 12px;
+    padding: 12px 18px;
+    margin: 0 20px 16px;
+    max-width: 480px;
+    width: calc(100% - 40px);
+    animation: bannerIn 0.4s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  .stuck-banner.show { display: flex; }
+
+  @keyframes bannerIn {
+    from { opacity: 0; transform: translateY(-8px) scale(0.97); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  .stuck-icon { font-size: 1.1rem; flex-shrink: 0; }
+
+  .stuck-text {
+    font-family: ui-monospace, monospace;
+    font-size: 0.68rem;
+    color: #ff8080;
+    line-height: 1.5;
+    flex: 1;
+  }
+
+  .btn-sm { padding: 7px 14px; font-size: 0.7rem; flex-shrink: 0; }
+
+  /* Win overlay */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(8,8,14,0.88);
+    backdrop-filter: blur(14px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 200;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.4s;
+  }
+  .overlay.show { opacity: 1; pointer-events: all; }
+
+  .win-card {
+    background: #13131c;
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 24px;
+    padding: 44px 52px;
+    text-align: center;
+    transform: scale(0.88) translateY(20px);
+    transition: transform 0.45s cubic-bezier(0.34,1.56,0.64,1);
+    box-shadow: 0 40px 100px rgba(0,0,0,0.6);
+  }
+  .overlay.show .win-card { transform: scale(1) translateY(0); }
+
+  .win-icon  { font-size: 3.2rem; line-height: 1; margin-bottom: 14px; }
+  .win-title { font-size: 2rem; font-weight: 800; margin-bottom: 6px; }
+  .win-detail {
+    font-family: ui-monospace, monospace;
+    color: #555570;
+    font-size: 0.8rem;
+    margin-bottom: 26px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>WATER SORT</h1>
+  <p class="tagline">Sort each color into its own tube</p>
+</header>
+
+<!-- Difficulty -->
+<div class="difficulty">
+  <button class="diff-btn active" data-level="easy">Easy</button>
+  <button class="diff-btn" data-level="normal">Normal</button>
+  <button class="diff-btn" data-level="hard">Hard</button>
+</div>
+
+<!-- Stats -->
+<div class="stats">
+  <div class="stat">
+    <span class="stat-val" id="sMoves">0</span>
+    <span class="stat-lbl">Moves</span>
+  </div>
+  <div class="stat">
+    <span class="stat-val" id="sDone">0</span>
+    <span class="stat-lbl">Done</span>
+  </div>
+  <div class="stat">
+    <span class="stat-val" id="sTubes">12</span>
+    <span class="stat-lbl">Tubes</span>
+  </div>
+</div>
+
+<div class="board" id="board"></div>
+
+<div class="controls">
+  <button class="btn btn-ghost"  id="undoBtn"    disabled>↩ Undo</button>
+  <button class="btn btn-accent" id="shuffleBtn">New Game</button>
+  <button class="btn btn-ghost"  id="resetBtn">Reset</button>
+  <button class="btn btn-hint"   id="hintBtn">💡 Hint</button>
+</div>
+
+<!-- Stuck warning (hidden by default) -->
+<div class="stuck-banner" id="stuckBanner">
+  <span class="stuck-icon">🚫</span>
+  <span class="stuck-text">No valid moves left — this puzzle may be unsolvable.</span>
+  <button class="btn btn-accent btn-sm" onclick="newGame()">New Game</button>
+</div>
+
+<!-- Win overlay -->
+<div class="overlay" id="overlay">
+  <div class="win-card">
+    <div class="win-icon">🎉</div>
+    <div class="win-title">Solved!</div>
+    <div class="win-detail" id="winDetail"></div>
+    <button class="btn btn-accent" onclick="newGame()">Play Again</button>
+  </div>
+</div>
+
+<script>
+// ─── 難易度設定 ────────────────────────────────────────────
+const LEVELS = {
+  easy:   { nColors: 4,  empties: 2 },   //  6 tubes (age-6 first level)
+  normal: { nColors: 6,  empties: 2 },   //  8 tubes
+  hard:   { nColors: 10, empties: 2 },   // 12 tubes
+};
+
+const LAYERS = 4;
+
+// 10色パレット（鮮やか）
+const PALETTE = [
+  '#ff1744', // 赤
+  '#ff6d00', // 深オレンジ
+  '#aaff00', // 黄緑
+  '#00e676', // 緑
+  '#00e5ff', // シアン
+  '#2979ff', // 青
+  '#d500f9', // 紫
+  '#ff69b4', // ホットピンク
+  '#808000', // オリーブ
+  '#808080', // グレー
+  '#8b4513', // ブラウン
+  '#ffd700', // ゴールド
+  '#008b8b', // ダークシアン
+  '#f08080', // ライトコーラル
+];
+
+// ─── 状態 ─────────────────────────────────────────────────
+let currentLevel = 'easy';
+let tubes = [];
+let selected = -1;
+let moves = 0;
+let history = [];
+let initSnapshot = [];
+let animating = false;
+
+// ─── ヘルパー ──────────────────────────────────────────────
+const getTop  = t => t.length ? t[t.length - 1] : null;
+const isFull  = t => t.length === LAYERS;
+const isEmpty = t => t.length === 0;
+const isDone  = t => isFull(t) && t.every(c => c === t[0]);
+const isSolved = () => tubes.every(t => isEmpty(t) || isDone(t));
+const doneTubes = () => tubes.filter(t => isDone(t)).length;
+
+function countTop(t) {
+  if (!t.length) return 0;
+  const c = getTop(t);
+  let n = 0;
+  for (let i = t.length - 1; i >= 0 && t[i] === c; i--) n++;
+  return n;
+}
+
+function canPour(from, to) {
+  if (from === to) return false;
+  if (isEmpty(tubes[from])) return false;
+  if (isFull(tubes[to])) return false;
+  const tc = getTop(tubes[to]);
+  return tc === null || tc === getTop(tubes[from]);
+}
+
+// ─── 生成（プール全体をシャッフルして均等配置） ──────────
+function generate() {
+  const { nColors, empties } = LEVELS[currentLevel];
+  const nTubes = nColors + empties;
+
+  // 全レイヤーをプールに入れてシャッフル
+  let pool = [];
+  for (let c = 0; c < nColors; c++)
+    for (let l = 0; l < LAYERS; l++) pool.push(c);
+
+  // Fisher-Yates で完全シャッフル
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+
+  // 各試験管に均等配置
+  tubes = [];
+  for (let t = 0; t < nColors; t++) tubes.push(pool.splice(0, LAYERS));
+  for (let e = 0; e < empties; e++) tubes.push([]);
+
+  // 完成状態になってしまった場合は再生成
+  if (isSolved()) generate();
+
+  // 「簡単すぎ」チェック：各管の上2層が同色ペアのものが半数以上なら再生成
+  const easyTubes = tubes.filter(t => t.length >= 2 && t[t.length-1] === t[t.length-2]).length;
+  if (easyTubes >= nColors * 0.6) generate();
+}
+
+// ─── ゲーム開始 / リセット ────────────────────────────────
+function newGame() {
+  document.getElementById('overlay').classList.remove('show');
+  document.getElementById('stuckBanner').classList.remove('show');
+  selected = -1; moves = 0; history = []; animating = false;
+  generate();
+  initSnapshot = tubes.map(t => [...t]);
+  updateStaticStats();
+  refresh();
+}
+
+function resetGame() {
+  if (animating) return;
+  tubes = initSnapshot.map(t => [...t]);
+  selected = -1; moves = 0; history = [];
+  refresh();
+}
+
+function updateStaticStats() {
+  document.getElementById('sTubes').textContent = tubes.length;
+}
+
+// ─── 操作 ─────────────────────────────────────────────────
+function doMove(from, to) {
+  const count = Math.min(countTop(tubes[from]), LAYERS - tubes[to].length);
+  history.push({ from, to, count, mv: moves });
+  const chunk = tubes[from].splice(tubes[from].length - count, count);
+  tubes[to].push(...chunk);
+  moves++;
+}
+
+function undo() {
+  if (!history.length) return;
+  const { from, to, count, mv } = history.pop();
+  const chunk = tubes[to].splice(tubes[to].length - count, count);
+  tubes[from].push(...chunk);
+  moves = mv;
+  selected = -1;
+  refresh();
+}
+
+// ─── クリック ─────────────────────────────────────────────
+async function clickTube(idx) {
+  if (animating) return;
+
+  if (selected === -1) {
+    if (isEmpty(tubes[idx])) return;
+    selected = idx;
+    render(); return;
+  }
+
+  if (selected === idx) {
+    selected = -1; render(); return;
+  }
+
+  if (canPour(selected, idx)) {
+    animating = true;
+    const colorIdx = getTop(tubes[selected]);
+    await animDrop(selected, idx, PALETTE[colorIdx]);
+    doMove(selected, idx);
+    selected = -1;
+    render();
+    animating = false;
+    if (isSolved()) setTimeout(() => { launchConfetti(); showWin(); }, 350);
+  } else {
+    selected = isEmpty(tubes[idx]) ? -1 : idx;
+    render();
+  }
+}
+
+// ─── 液体アニメーション ───────────────────────────────────
+function animDrop(from, to, color) {
+  return new Promise(resolve => {
+    const fromEl = document.getElementById(`g${from}`);
+    const toEl   = document.getElementById(`g${to}`);
+    if (!fromEl || !toEl) { resolve(); return; }
+
+    const fr = fromEl.getBoundingClientRect();
+    const tr = toEl.getBoundingClientRect();
+    const drop = document.createElement('div');
+    Object.assign(drop.style, {
+      position: 'fixed',
+      zIndex: 100,
+      width: '10px',
+      borderRadius: '5px',
+      background: color,
+      boxShadow: `0 0 10px ${color}99`,
+      left: (fr.left + fr.width / 2 - 5) + 'px',
+      top: fr.top + 'px',
+      pointerEvents: 'none',
+    });
+    document.body.appendChild(drop);
+    const dist = Math.abs(tr.top - fr.top) + 50;
+    drop.animate([
+      { opacity: 0, height: '0px',  transform: 'translateY(0)' },
+      { opacity: 1, height: '18px', transform: 'translateY(8px)',           offset: 0.12 },
+      { opacity: 1, height: '18px', transform: `translateY(${dist*.75}px)`, offset: 0.75 },
+      { opacity: 0, height: '4px',  transform: `translateY(${dist}px)` },
+    ], { duration: 360, easing: 'cubic-bezier(0.3,0,0.7,1)', fill: 'forwards' })
+      .onfinish = () => { drop.remove(); resolve(); };
+  });
+}
+
+// ─── クリア ───────────────────────────────────────────────
+function showWin() {
+  const levelName = { easy: 'Easy', normal: 'Normal', hard: 'Hard' }[currentLevel];
+  document.getElementById('winDetail').textContent =
+    `Difficulty: ${levelName}  ·  Solved in ${moves} move${moves !== 1 ? 's' : ''}!`;
+  document.getElementById('overlay').classList.add('show');
+}
+
+// ─── 紙吹雪 ───────────────────────────────────────────────
+function launchConfetti() {
+  for (let i = 0; i < 90; i++) {
+    setTimeout(() => {
+      const el = document.createElement('div');
+      el.className = 'confetti-piece';
+      const color = PALETTE[Math.floor(Math.random() * PALETTE.length)];
+      const size  = 6 + Math.random() * 8;
+      const x     = Math.random() * window.innerWidth;
+      const rot   = Math.random() * 360;
+      Object.assign(el.style, {
+        left: x + 'px', top: '-12px',
+        width: size + 'px', height: size + 'px',
+        background: color,
+        borderRadius: Math.random() > 0.5 ? '50%' : '2px',
+        transform: `rotate(${rot}deg)`,
+      });
+      document.body.appendChild(el);
+      el.animate([
+        { opacity: 1, transform: `rotate(${rot}deg) translateY(0)` },
+        { opacity: 0, transform: `rotate(${rot+360}deg) translateY(${window.innerHeight+40}px)` },
+      ], {
+        duration: 1200 + Math.random() * 1000,
+        easing: 'cubic-bezier(0.25,0.46,0.45,0.94)',
+        fill: 'forwards',
+      }).onfinish = () => el.remove();
+    }, i * 16);
+  }
+}
+
+// ─── ヒント ───────────────────────────────────────────────
+let hintTimer = null;
+
+function showHint() {
+  for (let from = 0; from < tubes.length; from++) {
+    for (let to = 0; to < tubes.length; to++) {
+      if (canPour(from, to)) {
+        const wraps = document.querySelectorAll('.tube-wrap');
+        wraps[from].classList.add('hint-from');
+        wraps[to].classList.add('hint-to');
+        clearTimeout(hintTimer);
+        hintTimer = setTimeout(() => {
+          wraps[from].classList.remove('hint-from');
+          wraps[to].classList.remove('hint-to');
+        }, 2000);
+        return;
+      }
+    }
+  }
+}
+
+// ─── 詰まり検出 ───────────────────────────────────────────
+function hasValidMove() {
+  for (let from = 0; from < tubes.length; from++) {
+    for (let to = 0; to < tubes.length; to++) {
+      if (canPour(from, to)) return true;
+    }
+  }
+  return false;
+}
+
+function checkStuck() {
+  const banner = document.getElementById('stuckBanner');
+  if (!isSolved() && !hasValidMove()) {
+    banner.classList.add('show');
+  } else {
+    banner.classList.remove('show');
+  }
+}
+
+
+function refresh() {
+  document.getElementById('sMoves').textContent = moves;
+  document.getElementById('sDone').textContent  = doneTubes();
+  document.getElementById('undoBtn').disabled   = history.length === 0;
+  render();
+  checkStuck();
+}
+
+function render() {
+  document.getElementById('sMoves').textContent = moves;
+  document.getElementById('sDone').textContent  = doneTubes();
+  document.getElementById('undoBtn').disabled   = history.length === 0;
+
+  // 難易度に応じて瓶サイズ・列数を設定
+  const n = tubes.length;
+  let cols, tubeW, tubeH;
+  if (currentLevel === 'easy') {
+    cols = 6; tubeW = 46; tubeH = 180;
+  } else if (currentLevel === 'normal') {
+    cols = 6; tubeW = 52; tubeH = 160;
+  } else {
+    cols = 8; tubeW = 46; tubeH = 150;
+  }
+
+  const board = document.getElementById('board');
+  board.style.gridTemplateColumns = `repeat(${cols}, ${tubeW}px)`;
+  board.innerHTML = '';
+
+  tubes.forEach((tube, idx) => {
+    const wrap = document.createElement('div');
+    wrap.className = 'tube-wrap'
+      + (idx === selected ? ' lifted' : '')
+      + (isDone(tube) ? ' done' : '');
+
+    const outer = document.createElement('div');
+    outer.className = 'tube-outer';
+    outer.style.width  = tubeW + 'px';
+    outer.style.height = tubeH + 'px';
+
+    const glass = document.createElement('div');
+    glass.className = 'tube-glass';
+    glass.id = `g${idx}`;
+
+    tube.forEach(colorIdx => {
+      const layer = document.createElement('div');
+      layer.className = 'layer';
+      layer.style.height = `${100 / LAYERS}%`;
+      layer.style.background = PALETTE[colorIdx];
+      glass.appendChild(layer);
+    });
+
+    outer.appendChild(glass);
+    wrap.appendChild(outer);
+
+    const lbl = document.createElement('div');
+    lbl.className = 'tube-lbl';
+    lbl.textContent = `${tube.length}/${LAYERS}`;
+    wrap.appendChild(lbl);
+
+    wrap.addEventListener('click', () => clickTube(idx));
+    board.appendChild(wrap);
+  });
+}
+
+// ─── 難易度ボタン ─────────────────────────────────────────
+document.querySelectorAll('.diff-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentLevel = btn.dataset.level;
+    newGame();
+  });
+});
+
+// ─── 操作ボタン ───────────────────────────────────────────
+document.getElementById('undoBtn')   .addEventListener('click', undo);
+document.getElementById('shuffleBtn').addEventListener('click', newGame);
+document.getElementById('resetBtn')  .addEventListener('click', resetGame);
+document.getElementById('hintBtn')   .addEventListener('click', showHint);
+
+// ─── 起動 ─────────────────────────────────────────────────
+newGame();
+</script>
+</body>
+</html>

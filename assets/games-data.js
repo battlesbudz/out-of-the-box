@@ -146,6 +146,13 @@
               "Tap the colour dots to change the colour of what they're wearing.",
               "Tap 📦 Save to My Stuff to keep the finished outfit on your shelf!"] },
 
+    { id: "more-games", world: "grab-bag", name: "More Games", icon: "🧺",
+      sub: "Add new touch games to your library", url: "more-games.html", scores: false,
+      about: "A basket of extra games you add yourself: bubble popping, potion matching, colouring pages, sand and water, and more. Tap Add and the game joins your library for good.",
+      howto: ["Tap a game's Add button and it joins your library.",
+              "Tap Play to play it any time — no internet needed.",
+              "Changed your mind? Tap Remove and it goes back in the basket."] },
+
     /* ---------------- Brain Benders ---------------- */
     { id: "chess", world: "brain-benders", name: "Chess", icon: "♟️",
       sub: "Chess against the computer", url: "games/chess/index.html", scores: false,

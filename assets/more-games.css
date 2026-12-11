@@ -1,0 +1,22 @@
+/* More Games shelf — big picture tiles a 6-year-old can drive alone. */
+.mg-status { text-align:center; font-size:17px; font-weight:700; min-height:24px; margin:0 0 12px; }
+.mg-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:14px; max-width:860px; margin:0 auto; }
+@media (min-width:700px){ .mg-grid{ grid-template-columns:repeat(4,1fr);} }
+.mg-tile { border:4px solid var(--ink,#2b2118); border-radius:24px; padding:16px 10px 14px;
+  text-align:center; display:flex; flex-direction:column; align-items:center; gap:6px;
+  box-shadow:0 3px 8px rgba(30,63,143,.14); box-sizing:border-box; min-width:0; }
+.mg-tile .mg-icon { font-size:56px; line-height:1.1; }
+.mg-tile .mg-name { font-size:20px; font-weight:800; line-height:1.15; }
+.mg-tile .mg-sub { font-size:14px; line-height:1.25; color:rgba(43,33,24,.75); flex:1; }
+.mg-tile .mg-size { font-size:12px; font-weight:700; color:rgba(43,33,24,.55); }
+.mg-btn { font:inherit; font-size:19px; font-weight:800; border:3px solid var(--ink,#2b2118);
+  border-radius:999px; padding:10px 22px; cursor:pointer; min-height:52px; min-width:120px;
+  background:#7ed957; color:#173d08; text-decoration:none; display:inline-flex;
+  align-items:center; justify-content:center; box-sizing:border-box; }
+.mg-btn:active { transform:scale(.96); }
+.mg-btn[disabled] { opacity:.55; }
+.mg-btn.mg-play { background:#ffd93d; color:#4d3800; }
+.mg-remove { font:inherit; font-size:14px; font-weight:700; background:none; border:0;
+  color:rgba(43,33,24,.65); text-decoration:underline; cursor:pointer; padding:8px; min-height:40px; }
+.mg-added { font-size:14px; font-weight:800; color:#1e7a1e; }
+.mg-credits { text-align:center; font-size:14px; color:rgba(43,33,24,.65); margin:22px auto 0; max-width:640px; }

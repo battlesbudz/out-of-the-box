@@ -1,0 +1,80 @@
+Color Me Something — offline curated subset for Out of the Box
+Upstream: github.com/sudorandom/colormesomething (commit 3361ee751ab0a2f063b353c5ef6049619e2f2eb3)
+App code license: MIT (see LICENSE). Coloring pages retain their own licenses below:
+CC0-1.0 pages are original colormesomething.com artwork; MIT pages are Pastelki Assets
+(tobob/pastelki-assets, see LICENSE-pastelki.txt), adapted as black-and-white line art upstream.
+No Pokemon/fan-art, CC-BY-SA, or unclear-license pages are included.
+
+Sheet | Category | Author | License | Source
+Playful Panda | Animals | colormesomething.com | CC0-1.0 | colormesomething.com Original
+Sleepy Koala | Animals | colormesomething.com | CC0-1.0 | colormesomething.com Original
+Chill Capybara | Animals | colormesomething.com | CC0-1.0 | colormesomething.com Original
+Happy Lion | Animals | colormesomething.com | CC0-1.0 | colormesomething.com Original
+Gentle Elephant | Animals | colormesomething.com | CC0-1.0 | colormesomething.com Original
+Tall Giraffe | Animals | colormesomething.com | CC0-1.0 | colormesomething.com Original
+Penguin with Bow | Animals | colormesomething.com | CC0-1.0 | colormesomething.com Original
+Playful Kitten | Animals | colormesomething.com | CC0-1.0 | colormesomething.com Original
+Puppy with Ball | Animals | colormesomething.com | CC0-1.0 | colormesomething.com Original
+Friendly Fox | Animals | colormesomething.com | CC0-1.0 | colormesomething.com Original
+Woodland Hedgehog | Animals | colormesomething.com | CC0-1.0 | colormesomething.com Original
+Squirrel with Acorn | Animals | colormesomething.com | CC0-1.0 | colormesomething.com Original
+Pink Flamingo | Animals | colormesomething.com | CC0-1.0 | colormesomething.com Original
+Sea Turtle | Animals | colormesomething.com | CC0-1.0 | colormesomething.com Original
+Jumping Dolphin | Animals | colormesomething.com | CC0-1.0 | colormesomething.com Original
+Happy Whale | Animals | colormesomething.com | CC0-1.0 | colormesomething.com Original
+Friendly Narwhal | Animals | colormesomething.com | CC0-1.0 | colormesomething.com Original
+Curly Seahorse | Animals | colormesomething.com | CC0-1.0 | colormesomething.com Original
+Smiling Shark | Animals | colormesomething.com | CC0-1.0 | colormesomething.com Original
+Snail on a Leaf | Animals | colormesomething.com | CC0-1.0 | colormesomething.com Original
+Jungle Tiger | Animals | colormesomething.com | CC0-1.0 | colormesomething.com Original
+River Hippo | Animals | colormesomething.com | CC0-1.0 | colormesomething.com Original
+Tropical Parrot | Animals | colormesomething.com | CC0-1.0 | colormesomething.com Original
+Gentle Meadow Deer | Animals | colormesomething.com | CC0-1.0 | colormesomething.com Original
+Snowy Arctic Fox | Animals | colormesomething.com | CC0-1.0 | colormesomething.com Original
+Playful Monkey | Animals | colormesomething.com | CC0-1.0 | colormesomething.com Original
+Little Pond Duckling | Animals | colormesomething.com | CC0-1.0 | colormesomething.com Original
+Fluffy Meadow Lamb | Animals | colormesomething.com | CC0-1.0 | colormesomething.com Original
+Floating Sea Otter | Animals | colormesomething.com | CC0-1.0 | colormesomething.com Original
+Fuzzy Bumblebee | Animals | colormesomething.com | CC0-1.0 | colormesomething.com Original
+Friendly T-Rex | Animals | colormesomething.com | CC0-1.0 | colormesomething.com Original
+Baby Dino in an Egg | Animals | colormesomething.com | CC0-1.0 | colormesomething.com Original
+Sunny Banana | Food | colormesomething.com | CC0-1.0 | colormesomething.com Original
+Sweet Watermelon | Food | colormesomething.com | CC0-1.0 | colormesomething.com Original
+Kawaii Cupcake & Sweet Treats | Food | colormesomething.com | CC0-1.0 | colormesomething.com Original
+French Butter Croissant | Food | colormesomething.com | CC0-1.0 | colormesomething.com Original
+Warm Dumplings & Pierogi | Food | colormesomething.com | CC0-1.0 | colormesomething.com Original
+Cheeseburger & Fries | Food | colormesomething.com | CC0-1.0 | colormesomething.com Original
+Berry Pancake Stack | Food | colormesomething.com | CC0-1.0 | colormesomething.com Original
+Boba Tea & Cherry Cupcake | Food | colormesomething.com | CC0-1.0 | colormesomething.com Original
+Ice Cream Cone | Food | Pastelki / tobob | MIT | Pastelki Assets (tobob/pastelki-assets)
+Cheesy Pizza Slice | Food | Pastelki / tobob | MIT | Pastelki Assets (tobob/pastelki-assets)
+Cool Pineapple | Food | Pastelki / tobob | MIT | Pastelki Assets (tobob/pastelki-assets)
+Birthday Cake | Food | Pastelki / tobob | MIT | Pastelki Assets (tobob/pastelki-assets)
+Juicy Strawberry | Food | Pastelki / tobob | MIT | Pastelki Assets (tobob/pastelki-assets)
+Sweet Twin Cherries | Food | Pastelki / tobob | MIT | Pastelki Assets (tobob/pastelki-assets)
+Sweet Grape Cluster | Food | Pastelki / tobob | MIT | Pastelki Assets (tobob/pastelki-assets)
+Chocolate Chip Cookie | Food | Pastelki / tobob | MIT | Pastelki Assets (tobob/pastelki-assets)
+Cardboard Box Spaceship | Space | colormesomething.com | CC0-1.0 | colormesomething.com Original
+Rocket Ship & Friendly UFO | Space | colormesomething.com | CC0-1.0 | colormesomething.com Original
+Rocket Ship & Smiling Moon | Space | colormesomething.com | CC0-1.0 | colormesomething.com Original
+Spinning Planet Earth | Space | colormesomething.com | CC0-1.0 | colormesomething.com Original
+Blazing Comet & Ringed Planet | Space | colormesomething.com | CC0-1.0 | colormesomething.com Original
+Smiling Solar System | Space | colormesomething.com | CC0-1.0 | colormesomething.com Original
+Moon Rover | Space | colormesomething.com | CC0-1.0 | colormesomething.com Original
+Space Rocket | Space | Pastelki / tobob | MIT | Pastelki Assets (tobob/pastelki-assets)
+Friendly Alien | Space | Pastelki / tobob | MIT | Pastelki Assets (tobob/pastelki-assets)
+Ringed Planet | Space | Pastelki / tobob | MIT | Pastelki Assets (tobob/pastelki-assets)
+Astronaut Bear | Space | Pastelki / tobob | MIT | Pastelki Assets (tobob/pastelki-assets)
+Flying Saucer | Space | Pastelki / tobob | MIT | Pastelki Assets (tobob/pastelki-assets)
+Shooting Star | Space | Pastelki / tobob | MIT | Pastelki Assets (tobob/pastelki-assets)
+Space Pup in Helmet | Space | Pastelki / tobob | MIT | Pastelki Assets (tobob/pastelki-assets)
+Magical Pony | Magic | colormesomething.com | CC0-1.0 | colormesomething.com Original
+Baby Unicorn | Magic | Pastelki / tobob | MIT | Pastelki Assets (tobob/pastelki-assets)
+Dragon Hatching Day | Magic | colormesomething.com | CC0-1.0 | colormesomething.com Original
+Curled-Up Sleeping Dragon | Magic | colormesomething.com | CC0-1.0 | colormesomething.com Original
+Dragon with a Daisy | Magic | colormesomething.com | CC0-1.0 | colormesomething.com Original
+Little Griffin | Magic | colormesomething.com | CC0-1.0 | colormesomething.com Original
+Cloud-Hopping Pegasus | Magic | colormesomething.com | CC0-1.0 | colormesomething.com Original
+Snowy Mountain Yeti | Magic | colormesomething.com | CC0-1.0 | colormesomething.com Original
+Cozy Storybook Dragon | Magic | colormesomething.com | CC0-1.0 | colormesomething.com Original
+Wizard Kitten & Spellbooks | Magic | colormesomething.com | CC0-1.0 | colormesomething.com Original

@@ -1,0 +1,4 @@
+Little Explorer Lab by programmism
+Upstream: github.com/programmism/little-explorer-lab (commit debe797eb524c32f4a27ae23140b4632397ff954)
+License: MIT (see LICENSE)
+Offline port for Out of the Box: external/SEO links stripped, relative paths.
