@@ -168,7 +168,10 @@
    "cat piano tiles / cat hop" family (Cat Hop, Magic Meow, Cat Cute
    Tiles): the cat bounces forward on its own, one bounce per note,
    and the player drags side to side to steer its landings onto a
-   winding lane of tiles. Landings are judged PERFECT (dead centre)
+   winding lane of tiles, seen in pseudo-3D perspective from
+   behind the cat: the track recedes to a horizon and the cat
+   jumps forward, deeper into the scene, tile to tile. Landings
+   are judged PERFECT (dead centre)
    or GREAT (on the tile, off centre) and build a combo; a missed
    tile ends the run with a friendly tumble. Long notes become long
    ride-along tiles the cat slides along. Every landing sounds the
@@ -319,53 +322,81 @@ function playPiano(midi) {
   src.connect(g); g.connect(master);
   src.start();
 }
-/* A meow, synthesised: pitch glides up then falls (mee-ow) while two
-   formant filters sweep down, over a sine core that keeps the note's
-   pitch readable. Original Web Audio recipe, no samples. Ride tiles
-   pass a longer duration so the meow sustains for the held note. */
+/* A meow, synthesised so the cat SINGS the note: the pitch scoops
+   up into the chart note's exact frequency (the "me-" onset), then
+   SETTLES AND HOLDS on that frequency for the body of the note —
+   it never sags flat — while two vowel formants glide ee -> ow
+   (F1 rises, F2 falls) so the timbre says "me-ow", not "womp".
+   A sawtooth harmonic source feeds the formant resonators, a sine
+   core keeps the fundamental clear, and a whisper of filtered
+   breath noise rides on top. Duration follows the chart note, so
+   held notes are held meows. Original Web Audio recipe, no samples.
+   buildMeow is shared by live playback and the offline verification
+   render, so what is measured is exactly what plays. */
+function buildMeow(ac, dest, midi, t, durSec) {
+  const f0 = 440 * Math.pow(2, (midi - 69) / 12);
+  const dur = Math.max(0.26, Math.min(1.7, durSec || 0.5));
+  const scoop = Math.min(0.09, dur * 0.22);      // "me-" pitch scoop
+  const rel = Math.min(0.16, dur * 0.3);         // release tail
+  const saw = ac.createOscillator(); saw.type = "sawtooth";
+  const core = ac.createOscillator(); core.type = "sine";
+  for (const o of [saw, core]) {
+    o.frequency.setValueAtTime(f0 * 0.80, t);
+    o.frequency.exponentialRampToValueAtTime(f0, t + scoop);
+    o.frequency.setValueAtTime(f0, t + Math.max(scoop, dur - rel));
+    o.frequency.exponentialRampToValueAtTime(f0 * 0.965, t + dur);
+  }
+  // gentle vibrato once the note has settled, like a held sung note
+  const vib = ac.createOscillator(); vib.frequency.value = 5.5;
+  const vibG = ac.createGain();
+  vibG.gain.setValueAtTime(0, t);
+  vibG.gain.linearRampToValueAtTime(0, t + scoop + 0.05);
+  vibG.gain.linearRampToValueAtTime(f0 * 0.006, t + Math.min(dur, scoop + 0.3));
+  vib.connect(vibG); vibG.connect(saw.frequency); vibG.connect(core.frequency);
+  // vowel formants: ee (low F1, high F2) gliding to ow (higher F1, low F2)
+  const f1 = ac.createBiquadFilter(); f1.type = "bandpass"; f1.Q.value = 5;
+  f1.frequency.setValueAtTime(340, t);
+  f1.frequency.exponentialRampToValueAtTime(720, t + dur * 0.55);
+  f1.frequency.exponentialRampToValueAtTime(460, t + dur);
+  const f2 = ac.createBiquadFilter(); f2.type = "bandpass"; f2.Q.value = 7;
+  f2.frequency.setValueAtTime(2350, t);
+  f2.frequency.exponentialRampToValueAtTime(950, t + dur * 0.55);
+  f2.frequency.exponentialRampToValueAtTime(800, t + dur);
+  const gF1 = ac.createGain(); gF1.gain.value = 1.5;
+  const gF2 = ac.createGain(); gF2.gain.value = 0.85;
+  const gCore = ac.createGain(); gCore.gain.value = 0.30;
+  const lp = ac.createBiquadFilter(); lp.type = "lowpass";
+  lp.frequency.value = Math.max(2400, f0 * 7);
+  // breathiness: a little band-passed noise following the same glide
+  const noiseLen = Math.ceil(ac.sampleRate * dur);
+  const noiseBuf = ac.createBuffer(1, noiseLen, ac.sampleRate);
+  const nd = noiseBuf.getChannelData(0);
+  for (let i = 0; i < noiseLen; i++) nd[i] = Math.random() * 2 - 1;
+  const noise = ac.createBufferSource(); noise.buffer = noiseBuf;
+  const bpN = ac.createBiquadFilter(); bpN.type = "bandpass"; bpN.Q.value = 1.1;
+  bpN.frequency.setValueAtTime(1800, t);
+  bpN.frequency.exponentialRampToValueAtTime(900, t + dur);
+  const gN = ac.createGain(); gN.gain.value = 0.045;
+  const amp = ac.createGain();
+  amp.gain.setValueAtTime(0.0001, t);
+  amp.gain.exponentialRampToValueAtTime(0.72, t + 0.045);
+  amp.gain.setValueAtTime(0.72, t + Math.max(0.05, dur - rel));
+  amp.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  saw.connect(f1); f1.connect(gF1); gF1.connect(lp);
+  saw.connect(f2); f2.connect(gF2); gF2.connect(lp);
+  core.connect(gCore); gCore.connect(amp);
+  noise.connect(bpN); bpN.connect(gN); gN.connect(amp);
+  lp.connect(amp);
+  amp.connect(dest);
+  saw.start(t); core.start(t); vib.start(t); noise.start(t);
+  saw.stop(t + dur + 0.05); core.stop(t + dur + 0.05);
+  vib.stop(t + dur + 0.05); noise.stop(t + dur + 0.05);
+  return { f0, dur };
+}
+const noteLog = [];   // every sounded note: voice, midi, chart beat, trigger beat
 function playMeow(midi, durSec) {
   ensureAudio();
-  const f0 = 440 * Math.pow(2, (midi - 69) / 12);
-  const t = actx.currentTime + 0.01;
-  const dur = Math.max(0.3, Math.min(1.8, durSec || 0.55));
-  const saw = actx.createOscillator(); saw.type = "sawtooth";
-  const sub = actx.createOscillator(); sub.type = "sine";
-  for (const o of [saw, sub]) {
-    o.frequency.setValueAtTime(f0 * 0.84, t);
-    o.frequency.exponentialRampToValueAtTime(f0 * 1.07, t + dur * 0.38);
-    o.frequency.exponentialRampToValueAtTime(f0 * 0.80, t + dur);
-  }
-  const lfo = actx.createOscillator(); lfo.frequency.value = 11;
-  const lfoG = actx.createGain();
-  lfoG.gain.setValueAtTime(0, t);
-  lfoG.gain.linearRampToValueAtTime(f0 * 0.012, t + dur * 0.55);
-  lfo.connect(lfoG); lfoG.connect(saw.frequency);
-  const fs = Math.max(0.7, Math.min(1.5, f0 / 440));
-  const bp1 = actx.createBiquadFilter(); bp1.type = "bandpass"; bp1.Q.value = 2.0;
-  bp1.frequency.setValueAtTime(950 * fs, t);
-  bp1.frequency.exponentialRampToValueAtTime(480 * fs, t + dur);
-  const bp2 = actx.createBiquadFilter(); bp2.type = "bandpass"; bp2.Q.value = 3.5;
-  bp2.frequency.setValueAtTime(1650 * fs, t);
-  bp2.frequency.exponentialRampToValueAtTime(850 * fs, t + dur);
-  const lp = actx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 3200;
-  const gSaw = actx.createGain(); gSaw.gain.value = 0.42;
-  const gSub = actx.createGain(); gSub.gain.value = 0.5;
-  // Low notes: formants sit far above the fundamental and can swamp
-  // it, so the direct sine core gets louder the lower the note is —
-  // the pitch stays readable all the way down.
-  const gCore = actx.createGain(); gCore.gain.value = fs < 1 ? 0.62 : 0.34;
-  const amp = actx.createGain();
-  amp.gain.setValueAtTime(0.0001, t);
-  amp.gain.exponentialRampToValueAtTime(0.85, t + 0.07);
-  amp.gain.setValueAtTime(0.85, t + dur * 0.6);
-  amp.gain.exponentialRampToValueAtTime(0.001, t + dur);
-  saw.connect(gSaw); gSaw.connect(bp1); gSaw.connect(bp2);
-  sub.connect(gSub); gSub.connect(bp1);
-  sub.connect(gCore); gCore.connect(amp);
-  bp1.connect(lp); bp2.connect(lp); lp.connect(amp);
-  amp.connect(master);
-  saw.start(t); sub.start(t); lfo.start(t);
-  saw.stop(t + dur + 0.05); sub.stop(t + dur + 0.05); lfo.stop(t + dur + 0.05);
+  return buildMeow(actx, master, midi, actx.currentTime + 0.005, durSec);
 }
 /* A soft descending slide for the tumble when a tile is missed. */
 function playTumble() {
@@ -381,7 +412,13 @@ function playTumble() {
   o.connect(g); g.connect(master);
   o.start(t); o.stop(t + 0.45);
 }
-function playNote(midi, durSec) {
+function playNote(midi, durSec, chartBeat) {
+  noteLog.push({
+    voice: soundMode, midi,
+    chartBeat: chartBeat == null ? null : +chartBeat.toFixed(3),
+    triggerBeat: song ? +songBeat().toFixed(3) : null,
+    ctxTime: actx ? +actx.currentTime.toFixed(3) : null,
+  });
   if (soundMode === "meow") playMeow(midi, durSec); else playPiano(midi);
 }
 
@@ -421,12 +458,30 @@ let tumbleT0 = 0;
 let rafId = null;
 
 function trackX(u) { return W / 2 + u * trackHalf; }
-function catSurfY() { return H * 0.68; }
+/* Pseudo-3D perspective: the camera sits behind and above the cat,
+   looking down a track that recedes to a horizon. World depth z is
+   measured in beats ahead of the cat's plane (z = 0 at the cat).
+   project(u, z) maps a track point to the screen: farther points
+   sit higher (toward the horizon), closer to the centre line, and
+   smaller — so tiles ahead shrink into the distance and the cat
+   jumps FORWARD, deeper into the scene, tile to tile. */
+function horizonY() { return H * 0.30; }
+function groundY() { return H * 0.86; }
+function persp(z) { return 1 / (1 + Math.max(-0.85, z) * 0.52); }
+function project(u, z) {
+  const s = persp(z);
+  return {
+    x: W / 2 + u * trackHalf * s,
+    y: horizonY() + (groundY() - horizonY()) * s,
+    s,
+  };
+}
+function catSurfY() { return groundY(); }
 /* The song clock advances by accumulated frame time, clamped per
    frame — never by raw wall clock. A hitched frame slows the song
    for a moment instead of skipping landings and failing the run. */
 function songBeat() { return songTimeSec / SPB; }
-function tileSurfY(note, beat) { return catSurfY() - (note.landBeat - beat) * PX_BEAT; }
+/* (tile screen position now comes from project() in render) */
 
 function resize() {
   const r = stage.getBoundingClientRect();
@@ -515,20 +570,20 @@ function land(idx, beat, now) {
   if (perfect) perfects++; else greats++;
   combo++;
   if (combo > bestCombo) bestCombo = combo;
-  playNote(n.midi, n.ride ? n.beats * SPB : undefined);
+  playNote(n.midi, Math.min(1.7, n.beats * SPB * 0.94), n.landBeat);
   judgePop = {
     text: lastJudge,
     sub: combo > 1 ? "x" + combo : "",
     t0: now,
     x: trackX(catU),
-    y: catSurfY() - 118,
+    y: catSurfY() - 205,
     color: perfect ? "#f23d9b" : "#2f9be8",
   };
   if (perfect) {
     for (let i = 0; i < 9; i++) {
       const a = (i / 9) * Math.PI * 2 + Math.random() * 0.5;
       particles.push({
-        x: trackX(catU), y: catSurfY() - 8, t0: now,
+        x: trackX(catU), y: catSurfY() - 14, t0: now,
         vx: Math.cos(a) * (40 + Math.random() * 60),
         vy: Math.sin(a) * (40 + Math.random() * 60) - 60,
       });
@@ -618,51 +673,124 @@ function hopInfo(beat) {
   return { p, fromU, toU: target.u };
 }
 
+function quad(pts) {
+  ctx2d.beginPath();
+  pts.forEach((p, i) => { if (i === 0) ctx2d.moveTo(p.x, p.y); else ctx2d.lineTo(p.x, p.y); });
+  ctx2d.closePath();
+}
+function shade(hex, f) {
+  const n = parseInt(hex.slice(1), 16);
+  const r = Math.min(255, Math.round(((n >> 16) & 255) * f));
+  const g = Math.min(255, Math.round(((n >> 8) & 255) * f));
+  const b = Math.min(255, Math.round((n & 255) * f));
+  return "rgb(" + r + "," + g + "," + b + ")";
+}
 function render(now, beat) {
   ctx2d.clearRect(0, 0, W, H);
   if (!song) return;
   const theme = THEMES[Math.max(0, themeIdx)];
-  // track rails
+  const hz = horizonY();
+  // distant glow at the horizon + soft sparkles in the sky
+  const glow = ctx2d.createRadialGradient(W / 2, hz, 10, W / 2, hz, W * 0.75);
+  glow.addColorStop(0, "rgba(255,255,255,.55)");
+  glow.addColorStop(1, "rgba(255,255,255,0)");
+  ctx2d.fillStyle = glow;
+  ctx2d.fillRect(0, 0, W, hz + 60);
   ctx2d.save();
-  ctx2d.strokeStyle = "rgba(255,255,255,.5)";
-  ctx2d.lineWidth = 4;
-  for (const e of [-1.06, 1.06]) {
-    ctx2d.beginPath();
-    ctx2d.moveTo(trackX(e), -10);
-    ctx2d.lineTo(trackX(e), H + 10);
-    ctx2d.stroke();
+  ctx2d.fillStyle = "rgba(255,255,255,.8)";
+  for (let i = 0; i < 26; i++) {
+    const sx = ((i * 137.5) % W), sy = ((i * 71.3) % Math.max(60, hz - 30)) + 8;
+    const tw = 0.5 + 0.5 * Math.sin(now / 700 + i * 1.7);
+    ctx2d.globalAlpha = 0.25 + 0.55 * tw;
+    drawStar(sx, sy, 3.2, "#fff");
   }
   ctx2d.restore();
-  // tiles, far ones first
+  // the track floor: a wide plane receding to the horizon
+  const fl = [project(-1.55, -1.4), project(1.55, -1.4), project(1.55, 14), project(-1.55, 14)];
+  ctx2d.save();
+  // fretboard surface: darker near the camera, fading to the horizon,
+  // in the manner of the open-source rhythm-highway games (Frets on
+  // Fire and its kin) — a wide board at the bottom of the screen
+  // narrowing as it recedes, notes travelling along it in depth.
+  const board = ctx2d.createLinearGradient(0, hz, 0, H);
+  board.addColorStop(0, "rgba(255,255,255,.12)");
+  board.addColorStop(1, "rgba(74,44,96,.34)");
+  ctx2d.fillStyle = board;
+  quad(fl); ctx2d.fill();
+  // glowing edge rails
+  for (const u of [-1.06, 1.06]) {
+    const a = project(u, -1.4), b = project(u, 14);
+    ctx2d.strokeStyle = "rgba(255,255,255,.35)"; ctx2d.lineWidth = 11;
+    ctx2d.beginPath(); ctx2d.moveTo(a.x, a.y); ctx2d.lineTo(b.x, b.y); ctx2d.stroke();
+    ctx2d.strokeStyle = "rgba(255,255,255,.95)"; ctx2d.lineWidth = 4;
+    ctx2d.beginPath(); ctx2d.moveTo(a.x, a.y); ctx2d.lineTo(b.x, b.y); ctx2d.stroke();
+  }
+  // lane strings converging on the vanishing point
+  ctx2d.strokeStyle = "rgba(255,255,255,.55)";
+  ctx2d.lineWidth = 2.5;
+  for (const u of [-0.53, 0, 0.53]) {
+    const a = project(u, -1.4), b = project(u, 14);
+    ctx2d.beginPath(); ctx2d.moveTo(a.x, a.y); ctx2d.lineTo(b.x, b.y); ctx2d.stroke();
+  }
+  // fret lines, one per beat, rushing toward the camera
+  ctx2d.strokeStyle = "rgba(255,255,255,.55)";
+  ctx2d.lineWidth = 3;
+  const firstLine = Math.ceil(beat);
+  for (let b = firstLine; b < beat + 9; b++) {
+    const z = b - beat;
+    const a = project(-1.06, z), c = project(1.06, z);
+    ctx2d.globalAlpha = Math.min(1, persp(z) * 1.4);
+    ctx2d.beginPath(); ctx2d.moveTo(a.x, a.y); ctx2d.lineTo(c.x, c.y); ctx2d.stroke();
+  }
+  ctx2d.restore();
+  // tiles, far ones first (painter's order)
   for (let i = song.notes.length - 1; i >= 0; i--) {
     const n = song.notes[i];
-    const yTop = tileSurfY(n, beat);
-    const depthBeats = n.ride ? (n.beats - HOP_TAIL + 0.35) : 0.62;
-    const depth = depthBeats * PX_BEAT;
-    if (yTop > H + 90 || yTop + depth < -90) continue;
-    const w = TILE_HALF_U * 2 * trackHalf;
-    const x = trackX(n.u) - w / 2;
+    const d = n.landBeat - beat;                    // beats ahead of the cat
+    const farLen = n.ride ? (n.beats - HOP_TAIL + 0.30) : 0.34;
+    const zNear = d - 0.34, zFar = d + farLen;
+    if (zFar < -1.1 || zNear > 8.5) continue;
     const done = i <= landed;
+    const cNearL = project(n.u - TILE_HALF_U, zNear), cNearR = project(n.u + TILE_HALF_U, zNear);
+    const cFarR = project(n.u + TILE_HALF_U, zFar), cFarL = project(n.u - TILE_HALF_U, zFar);
+    const thick = 13 * cNearL.s;
     ctx2d.save();
-    if (done) ctx2d.globalAlpha = 0.45;
-    if (!done) {
-      // soft glow skirt (a plain translucent rect — canvas shadow
-      // blur is far too slow on software renderers)
-      ctx2d.fillStyle = "rgba(255,255,255,.35)";
-      roundRect(x - 5, yTop - 5, w + 10, depth + 10, 20); ctx2d.fill();
+    ctx2d.globalAlpha = (done ? 0.4 : 1) * Math.min(1, 0.35 + persp(Math.max(0, d)) * 1.1);
+    ctx2d.lineJoin = "round";
+    if (!done) {                                    // glow skirt on the floor
+      const g = 0.055;
+      ctx2d.fillStyle = "rgba(255,255,255,.38)";
+      quad([project(n.u - TILE_HALF_U - g, zNear - 0.05), project(n.u + TILE_HALF_U + g, zNear - 0.05),
+            project(n.u + TILE_HALF_U + g, zFar + 0.05), project(n.u - TILE_HALF_U - g, zFar + 0.05)]);
+      ctx2d.fill();
     }
+    // front face (the tile's thickness, facing the camera)
+    ctx2d.fillStyle = shade(theme.tiles[i % theme.tiles.length], 0.72);
+    quad([cNearL, cNearR, { x: cNearR.x, y: cNearR.y + thick }, { x: cNearL.x, y: cNearL.y + thick }]);
+    ctx2d.fill();
+    // top face
     ctx2d.fillStyle = theme.tiles[i % theme.tiles.length];
-    roundRect(x, yTop, w, depth, 16); ctx2d.fill();
-    ctx2d.lineWidth = 3; ctx2d.strokeStyle = "rgba(255,255,255,.85)"; ctx2d.stroke();
-    drawPaw(trackX(n.u), yTop + Math.min(30, depth / 2), Math.min(26, w * 0.26), "rgba(255,255,255,.85)");
+    quad([cNearL, cNearR, cFarR, cFarL]); ctx2d.fill();
+    ctx2d.lineWidth = Math.max(1.5, 3.5 * cNearL.s);
+    ctx2d.strokeStyle = "rgba(255,255,255,.9)";
+    ctx2d.stroke();
+    // lighter inset panel on top, for that glossy slab look
+    const inset = 0.045;
+    ctx2d.fillStyle = "rgba(255,255,255,.28)";
+    quad([project(n.u - TILE_HALF_U + inset, zNear + 0.05), project(n.u + TILE_HALF_U - inset, zNear + 0.05),
+          project(n.u + TILE_HALF_U - inset, zFar - 0.05), project(n.u - TILE_HALF_U + inset, zFar - 0.05)]);
+    ctx2d.fill();
+    const pc = project(n.u, d + Math.min(0.1, farLen / 2));
+    drawPaw(pc.x, pc.y, Math.max(4, 30 * pc.s), "rgba(255,255,255,.9)");
     ctx2d.restore();
   }
-  // start pad
+  // start pad, receding like everything else
   if (landed < 0 && mode !== "tumbling") {
-    const y = catSurfY() - (0 - beat) * PX_BEAT;
+    const d = 0 - beat;
     ctx2d.save();
-    ctx2d.fillStyle = "rgba(255,255,255,.65)";
-    roundRect(trackX(0) - TILE_HALF_U * trackHalf, y, TILE_HALF_U * 2 * trackHalf, 40, 16);
+    ctx2d.fillStyle = "rgba(255,255,255,.7)";
+    quad([project(-TILE_HALF_U, d - 0.34), project(TILE_HALF_U, d - 0.34),
+          project(TILE_HALF_U, d + 0.34), project(-TILE_HALF_U, d + 0.34)]);
     ctx2d.fill();
     ctx2d.restore();
   }
@@ -673,44 +801,57 @@ function render(now, beat) {
     const x = pt.x + pt.vx * t, y = pt.y + pt.vy * t + 190 * t * t;
     ctx2d.save();
     ctx2d.globalAlpha = 1 - t / 0.55;
-    drawStar(x, y, 7, "#fff");
+    drawStar(x, y, 8, "#fff");
     ctx2d.restore();
   }
-  // the cat
+  // the cat: large, near the bottom, jumping forward into the scene.
+  // Mid-hop it rises on its arc and shrinks a touch (it is travelling
+  // away from the camera); at landing the camera has caught up.
   const hop = hopInfo(beat);
-  let arc = 0;
+  const catX = Math.max(62, Math.min(W - 62, trackX(catU)));  // keep the big cat on screen at the edges
   if (mode === "tumbling") {
     const t = Math.min(1, (now - tumbleT0) / 780);
     ctx2d.save();
-    ctx2d.translate(trackX(catU), catSurfY());
+    ctx2d.translate(catX, catSurfY());
     ctx2d.rotate(t * 1.9);
     ctx2d.globalAlpha = 1 - t * 0.35;
-    drawCat(0, t * 120, now, 0);
+    drawCat(0, t * 130, now, 0, 1.35);
     ctx2d.restore();
   } else {
-    if (hop) arc = Math.sin(hop.p * Math.PI) * 44;
-    drawCat(trackX(catU), catSurfY() - arc, now, hop && hop.p > 0 && hop.p < 1 ? hop.p : 0);
+    const p = hop ? hop.p : 0;
+    const airborne = hop && p > 0 && p < 1;
+    const arc = airborne ? Math.sin(p * Math.PI) * 74 : 0;
+    const scale = 1.35 * (airborne ? 1 - 0.13 * Math.sin(p * Math.PI) : 1);
+    // contact shadow on the track, shrinking as the cat rises
+    ctx2d.save();
+    ctx2d.fillStyle = "rgba(90,50,10,.28)";
+    const shW = 52 * (1 - (arc / 74) * 0.45);
+    ctx2d.beginPath();
+    ctx2d.ellipse(catX, catSurfY() + 8, shW, shW * 0.26, 0, 0, Math.PI * 2);
+    ctx2d.fill();
+    ctx2d.restore();
+    drawCat(catX, catSurfY() - arc, now, airborne ? p : 0, scale);
   }
   // judgment pop at the cat
   if (judgePop && now - judgePop.t0 < 750) {
     const t = (now - judgePop.t0) / 750;
     const scale = t < 0.18 ? 0.6 + (t / 0.18) * 0.55 : 1.15 - t * 0.15;
     ctx2d.save();
-    ctx2d.translate(judgePop.x, judgePop.y - t * 34);
+    ctx2d.translate(Math.max(108, Math.min(W - 108, judgePop.x)), judgePop.y - t * 34);
     ctx2d.scale(scale, scale);
     ctx2d.globalAlpha = t > 0.7 ? 1 - (t - 0.7) / 0.3 : 1;
-    ctx2d.font = "900 34px 'Baloo 2', system-ui, sans-serif";
+    ctx2d.font = "900 38px 'Baloo 2', system-ui, sans-serif";
     ctx2d.textAlign = "center";
-    ctx2d.lineWidth = 7; ctx2d.strokeStyle = "#fff";
+    ctx2d.lineWidth = 8; ctx2d.strokeStyle = "#fff";
     ctx2d.strokeText(judgePop.text, 0, 0);
     ctx2d.fillStyle = judgePop.color;
     ctx2d.fillText(judgePop.text, 0, 0);
     if (judgePop.sub) {
-      ctx2d.font = "900 21px 'Baloo 2', system-ui, sans-serif";
-      ctx2d.lineWidth = 5;
-      ctx2d.strokeText(judgePop.sub, 0, 26);
+      ctx2d.font = "900 23px 'Baloo 2', system-ui, sans-serif";
+      ctx2d.lineWidth = 6;
+      ctx2d.strokeText(judgePop.sub, 0, 29);
       ctx2d.fillStyle = "#c2431f";
-      ctx2d.fillText(judgePop.sub, 0, 26);
+      ctx2d.fillText(judgePop.sub, 0, 29);
     }
     ctx2d.restore();
   }
@@ -750,7 +891,7 @@ function roundRect(x, y, w, h, r) {
 }
 /* The cat: original vector art — orange tabby, chibi proportions.
    (x, groundY) is where its paws land; hopT 0..1 while airborne. */
-function drawCat(x, groundY, now, hopT) {
+function drawCat(x, groundY, now, hopT, scale) {
   const airborne = hopT > 0 && hopT < 1;
   const stretch = airborne ? 1.07 : 1;
   const bob = airborne ? 0 : Math.sin(now / 420) * 2;
@@ -758,7 +899,7 @@ function drawCat(x, groundY, now, hopT) {
   const wag = Math.sin(now / 300) * 0.16;
   ctx2d.save();
   ctx2d.translate(x, groundY + bob);
-  ctx2d.scale(1, stretch);
+  ctx2d.scale(scale || 1, (scale || 1) * stretch);
   const body = "#f6a83c", stripe = "#d97f1e", cream = "#fff1d6";
   // tail
   ctx2d.save();
@@ -947,6 +1088,10 @@ window.__catGame = {
       nextTileX: next ? trackX(next.u) : null,
       nextTileIn: next ? next.landBeat - songBeat() : null,
       landingLog: landingLog.slice(),
+      noteLog: noteLog.slice(),
+      horizonY: horizonY(), groundY: groundY(),
+      nextTileProj: next ? project(next.u, next.landBeat - songBeat()) : null,
+      catProj: project(catU, 0),
       catX: trackX(catU),
       trackHalf, W, H, samplesReady,
     };
@@ -958,6 +1103,16 @@ window.__catGame = {
   setMode(m) { soundMode = m; pickedMode = m; syncModeBtn(); },
   steer(u) { targetU = Math.max(-1, Math.min(1, u)); },
   playMeow, playPiano,
+  /* Render one meow offline through the exact live graph and hand
+     back the samples, so the harness can measure pitch and timing. */
+  async renderMeow(midi, durSec) {
+    const dur = Math.max(0.26, Math.min(1.7, durSec || 0.5));
+    const oc = new OfflineAudioContext(1, Math.ceil(44100 * (dur + 0.15)), 44100);
+    const info = buildMeow(oc, oc.destination, midi, 0.02, dur);
+    const buf = await oc.startRendering();
+    return { f0: info.f0, dur: info.dur, sampleRate: 44100,
+             samples: Array.from(buf.getChannelData(0)) };
+  },
 };
 
 resize();

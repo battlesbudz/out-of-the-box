@@ -11,7 +11,12 @@ tile ends the run. Long notes are long ride-along tiles. Every
 landing plays the next note of the song, and the whole song can be
 sung in meows.
 All page code, the cat artwork and the meow synthesiser are original
-to Out of the Box.
+to Out of the Box. The perspective rhythm-highway look — a wide
+fretboard at the bottom of the screen narrowing as it recedes to a
+horizon, with lane strings, edge rails and per-beat fret lines — is
+modelled on the open-source rhythm games in the Guitar Hero family,
+above all Frets on Fire by Unreal Voodoo (GNU GPL; the approach was
+studied, no code, art, songs or assets were copied).
 
 PIANO SOUNDS
 Salamander Grand Piano by Alexander Holm, licensed under Creative
@@ -25,9 +30,9 @@ sampler pattern established by Tone.js and @tonejs/piano (MIT,
 (c) Yotam Mann and contributors).
 
 MEOW SOUNDS
-Synthesised live with the Web Audio API (a pitch-gliding voice run
-through sweeping formant filters, pitched to each note of the
-melody). No recordings of real cats are used.
+Synthesised live with the Web Audio API: the pitch scoops up into
+each chart note's exact frequency and holds there while vowel
+formants glide ee to ow, so the cat sings the melody in meows. No recordings of real cats are used.
 
 SONGS
 All melodies are traditional / public-domain tunes (Twinkle Twinkle
