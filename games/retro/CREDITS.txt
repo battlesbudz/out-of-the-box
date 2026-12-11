@@ -127,6 +127,10 @@ Arcade
 PLAYERS (the software that runs the games)
 ------------------------------------------
 - EmulatorJS 4.2.3 — GPLv3. https://emulatorjs.org
+  (PlayStation core: PCSX-ReARMed core build 2.0.3 from the
+  EmulatorJS 4.3.0-pre release, vendored in data/cores/ in both
+  the box and the preview — it is the first core build that can
+  switch the pad to DualShock so both analog sticks work.)
   with these RetroArch cores, each free software:
   FCEUmm (NES), Snes9x (SNES), Gambatte (Game Boy), Genesis Plus GX (Genesis,
   Master System, Game Gear, Sega CD — non-commercial use licence, see below),
@@ -148,8 +152,10 @@ when one is tapped, the shelf first tries the copy bundled with the
 box (on the box, that is always there) and otherwise fetches the
 identical file — verified byte for byte — from its upstream home.
 The EmulatorJS engine in the preview likewise loads from the
-EmulatorJS CDN (https://cdn.emulatorjs.org/4.2.3/data/); on the box
-the same engine sits in this folder. Ruffle stays bundled in both.
+EmulatorJS CDN (https://cdn.emulatorjs.org/4.2.3/data/) — except
+PlayStation, which runs from the vendored copy in this folder so
+its newer DualShock-capable core is used; on the box the same
+engine sits in this folder. Ruffle stays bundled in both.
 
 On demand:
 - Falling (NES) —

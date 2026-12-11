@@ -208,9 +208,60 @@
         window.EJS_gameName = name;
         window.EJS_startOnLoaded = true;
         window.EJS_color = "#8a5a2b";
-        window.EJS_pathtodata = "https://cdn.emulatorjs.org/4.2.3/data/";
+        // PlayStation runs from the vendored local data/: its
+        // PCSX-ReARMed core is the newer 4.3.0-pre build that
+        // can switch the pad to DualShock (see watchDualShock),
+        // which the 4.2.3 CDN core cannot. Other systems keep
+        // the CDN copy.
+        window.EJS_pathtodata = core === "psx" ? "data/" :
+          "https://cdn.emulatorjs.org/4.2.3/data/";
         if (core === "psx") {
           window.EJS_VirtualGamepadSettings = PSX_TOUCH_LAYOUT;
+          // DualShock pad type, set BEFORE the core loads.
+          // PCSX-ReARMed defaults to a standard digital pad
+          // (pcsx_rearmed_pad1type = "standard"), which has no
+          // analog axes at all, so the right stick did nothing
+          // in games like VoXide that look around with it.
+          // EJS_coreOpts is merged into the core-options config
+          // file EmulatorJS writes before core init;
+          // EJS_defaultOptions also applies it at runtime via
+          // setVariable and keeps the settings menu honest.
+          var PSX_PAD_OPTS = {
+            pcsx_rearmed_pad1type: "dualshock",
+            pcsx_rearmed_pad2type: "dualshock"
+          };
+          window.EJS_coreOpts = PSX_PAD_OPTS;
+          window.EJS_defaultOptions = PSX_PAD_OPTS;
+          // Belt and braces: also seed retroarch.cfg with the
+          // DualShock device id. The switch that actually
+          // reaches the core is watchDualShock() below, calling
+          // the vendored 4.3.0-pre core's exported
+          // ejs_set_controller_port_device after start (the
+          // 4.2.3 core build did not export it, and seeding
+          // cfg/core options alone never moved the pad).
+          window.EJS_retroarchOpts = {
+            input_libretro_device_p1: 517,
+            input_libretro_device_p2: 517,
+            input_autodetect_enable: "false"
+          };
+          // EmulatorJS 4.2.3 writes the core-options file from
+          // stored per-game settings, and its getCoreSettings()
+          // returns "" when nothing is stored yet, silently
+          // dropping EJS_defaultOptions on a first visit. Seed
+          // the stored settings (same key EmulatorJS uses:
+          // ejs-1-psx-<game name>-settings) so the DualShock
+          // pad type is in the options file before core init.
+          try {
+            var lsKey = "ejs-1-psx-" + name + "-settings";
+            var stored = {};
+            try { stored = JSON.parse(localStorage.getItem(lsKey)) || {}; } catch (e) { stored = {}; }
+            if (!(stored.settings instanceof Object)) stored.settings = {};
+            if (!(stored.controlSettings instanceof Object)) stored.controlSettings = {};
+            if (!Array.isArray(stored.cheats)) stored.cheats = [];
+            stored.settings.pcsx_rearmed_pad1type = "dualshock";
+            stored.settings.pcsx_rearmed_pad2type = "dualshock";
+            localStorage.setItem(lsKey, JSON.stringify(stored));
+          } catch (e) { /* storage unavailable: runtime option still applies */ }
         }
         // EmulatorJS accepts a File for the BIOS address and files it
         // under the file's own name, which is what the gated cores
@@ -222,10 +273,12 @@
           if (core === "nds") setTouchMode();
         };
         var l = document.createElement("script");
-        l.src = "https://cdn.emulatorjs.org/4.2.3/data/loader.js";
+        l.src = core === "psx" ? "data/loader.js" :
+          "https://cdn.emulatorjs.org/4.2.3/data/loader.js";
         l.onerror = function () { fail("The game player couldn't load."); };
         document.body.appendChild(l);
         if (core === "nds") watchTouchMode();
+        if (core === "psx") watchDualShock();
         // If the emulator UI appears, the loading note can go away even
         // before the game itself starts.
         var started = false;
@@ -449,6 +502,37 @@
             emu.gameManager.functions.setVariable("melonds_touch_mode", "Touch");
           }
         } catch (e) { /* the watcher below keeps trying for a while */ }
+      }
+// PlayStation DualShock: the vendored PCSX-ReARMed core
+      // (EmulatorJS 4.3.0-pre core build 2.0.3, in data/cores/)
+      // exports ejs_set_controller_port_device, which the 4.2.3
+      // core build did not. Once the game has started, set both
+      // ports to the DualShock device (517 =
+      // RETRO_DEVICE_SUBCLASS(RETRO_DEVICE_ANALOG, 1)) and fire
+      // the core's analog-mode combo (L1+R1+Select) once, which
+      // is the DualShock's own analog button: without it the pad
+      // stays in digital mode and the sticks report nothing.
+      // Proven in the harness: right stick then rotates the
+      // camera in VoXide. Done once, early, before gameplay.
+      function watchDualShock() {
+        var tries = 0;
+        var t = setInterval(function () {
+          tries++;
+          if (tries > 150) { clearInterval(t); return; }
+          try {
+            var emu = window.EJS_emulator;
+            if (!emu || !emu.started || !emu.gameManager) return;
+            var gm = emu.gameManager;
+            if (typeof gm.setControllerPortDevice !== "function") return;
+            gm.setControllerPortDevice(0, 517);
+            gm.setControllerPortDevice(1, 517);
+            [10, 11, 2].forEach(function (i) { gm.simulateInput(0, i, 1); });
+            setTimeout(function () {
+              [10, 11, 2].forEach(function (i) { gm.simulateInput(0, i, 0); });
+            }, 300);
+            clearInterval(t);
+          } catch (e) { /* keep trying until the core is up */ }
+        }, 300);
       }
       function watchTouchMode() {
         var tries = 0;
