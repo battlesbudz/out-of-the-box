@@ -482,12 +482,12 @@
     function launchEmu(sys, url, name) {
       document.getElementById("player-frame-wrap").classList
         .toggle("psx-deck", sys === "psx");
-      launch("play.html?v=20261211c&mode=emu&core=" + encodeURIComponent(CORES[sys]) +
+      launch("play.html?v=20261211d&mode=emu&core=" + encodeURIComponent(CORES[sys]) +
              "&url=" + encodeURIComponent(url) +
              "&name=" + encodeURIComponent(name), name);
     }
     function launchFlashData(name) {
-      launch("play.html?v=20261211c&mode=flash&via=picker&name=" +
+      launch("play.html?v=20261211d&mode=flash&via=picker&name=" +
              encodeURIComponent(name), name);
     }
     // The player frame announces itself once its Flash player is up;

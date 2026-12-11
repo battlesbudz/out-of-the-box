@@ -188,6 +188,40 @@
     body.psx-pad .b_r1 { left: 74% !important; width: 12%; }
     body.psx-pad .b_r2 { left: 87% !important; width: 12%; }
   }
+
+  /* Responsive touch controls (all systems). The stock button
+     style animates every change over 0.2s, so the highlight
+     visibly trails the thumb and the controls feel slow even
+     when the press registered instantly. Kill the transition,
+     make the pressed state unmistakable, and stop the browser
+     from treating control touches as scroll/zoom gestures. */
+  .ejs_virtualGamepad_button {
+    transition: none !important;
+    touch-action: none;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none; -webkit-user-select: none;
+  }
+  .ejs_virtualGamepad_button.ejs_virtualGamepad_button_down,
+  .ejs_virtualGamepad_button.ootb-down {
+    background-color: rgba(255, 193, 7, 0.75) !important;
+    color: #17100a !important;
+    box-shadow: 0 0 0 3px rgba(255, 193, 7, 0.9) inset;
+  }
+  .ejs_dpad_main { touch-action: none; -webkit-tap-highlight-color: transparent; }
+  #game { -webkit-tap-highlight-color: transparent; }
+  /* Shoulder buttons (GBA/SNES/DS L and R) sit at top:-90px in
+     the stock layout, which puts them above the top of the
+     short embedded player frame — literally unreachable.
+     Pull them back inside, just above the D-pad / face buttons. */
+  body:not(.psx-pad) .ejs_virtualGamepad_right .b_r {
+    top: -36px !important;
+  }
+  /* L also has to clear the Play big button in the top-left
+     corner, so it sits just to its right. */
+  body:not(.psx-pad) .ejs_virtualGamepad_left .b_l {
+    left: 118px !important; top: -36px !important;
+  }
+  body:not(.psx-pad) #big-btn { padding: 8px 12px; font-size: 15px; }
   #big-note {
     position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%);
     z-index: 6; max-width: 92vw; text-align: center;
@@ -343,6 +377,246 @@
 {"block":true,"fontSize":14,"id":"r2","input_value":13,"left":304,"location":"center","text":"R2","type":"button"}
       ];
 
+
+      // ---- Responsive touch layer (all systems) ----
+      // Battles: GBA and other controls felt slow/unresponsive.
+      // Measured causes in the stock EmulatorJS virtual gamepad:
+      // buttons only register touches landing inside the drawn
+      // circle (16/40 on an edge grid around GBA A), sliding a
+      // thumb onto a button registers nothing, a second finger
+      // is not tracked per-button, the D-pad angle math drops
+      // diagonals (right -> up-right -> up lost input and never
+      // produced a diagonal), and the pressed highlight animates
+      // over 0.2s so it trails the thumb. This layer replaces
+      // stock touch handling for buttons and the D-pad (analog
+      // stick zones keep their nipple handling):
+      //  - hit area expanded past the drawn button, nearest
+      //    button wins where areas overlap;
+      //  - press registers on touch-down, per finger tracked,
+      //    so holding a direction and tapping a button works;
+      //  - sliding on/off/ between buttons presses/releases;
+      //  - D-pad is a true 8-way: diagonals register and a
+      //    thumb roll never drops to no-direction mid-slide;
+      //  - highlight is instant (CSS above).
+      // Touches that hit no control pass through untouched, so
+      // DS bottom-screen taps and emulator menus still work.
+      // It lives in this page, not the emulator bundle, because
+      // the preview loads non-PlayStation systems from the
+      // EmulatorJS CDN — patching the local bundle would never
+      // reach Battles's phone for GBA.
+      var TOUCH_VALUES = {
+        nes:  { b: 0, a: 8, start: 3, select: 2 },
+        snes: { x: 9, y: 1, a: 0, b: 8, start: 3, select: 2, l: 10, r: 11 },
+        nds:  { x: 9, y: 1, a: 0, b: 8, start: 3, select: 2, l: 10, r: 11 },
+        gb:   { a: 8, b: 0, start: 3, select: 2 },
+        gba:  { b: 0, a: 8, start: 3, select: 2, l: 10, r: 11 },
+        segaMD: { a: 1, b: 0, c: 8, x: 10, y: 9, z: 11, mode: 2, start: 3 },
+        segacd: { a: 1, b: 0, c: 8, x: 10, y: 9, z: 11, mode: 2, start: 3 },
+        sms:  { a: 1, b: 0, c: 8, x: 10, y: 9, z: 11, mode: 2, start: 3 },
+        gg:   { a: 1, b: 0, c: 8, x: 10, y: 9, z: 11, mode: 2, start: 3 },
+        pce:  { ii: 0, i: 8, run: 3, select: 2 },
+        tgcd: { ii: 0, i: 8, run: 3, select: 2 },
+        arcade: { y: 9, x: 1, b: 8, a: 0 },
+        psx:  { tri: 9, sqr: 1, cir: 8, x: 0, l3: 14, r3: 15,
+                l2: 12, l1: 10, select: 2, start: 3, r1: 11, r2: 13 }
+      };
+      var SPEED_VALUES = { speed_fast: 27, speed_slow: 29, speed_rewind: 28 };
+      function installTouchLayer() {
+        var values = TOUCH_VALUES[core];
+        if (!values) return;
+        var fingers = {};   // touch identifier -> finger record
+        var pressCount = {}; // input value -> fingers holding it
+        function emu() { return window.EJS_emulator; }
+        function sim(idx, val) {
+          var e = emu();
+          if (e && e.gameManager && e.gameManager.simulateInput) {
+            e.gameManager.simulateInput(0, idx, val);
+          }
+        }
+        function press(idx, el) {
+          pressCount[idx] = (pressCount[idx] || 0) + 1;
+          if (pressCount[idx] === 1) {
+            sim(idx, 1);
+            var e = emu();
+            try {
+              if (e && e.isAutofireEnabled && e.isAutofireEnabled(0, idx)) {
+                e.startAutofire(0, idx, 1);
+              }
+            } catch (err) { /* autofire is a bonus */ }
+          }
+          if (el) el.classList.add("ootb-down");
+        }
+        function release(idx, el) {
+          pressCount[idx] = Math.max(0, (pressCount[idx] || 0) - 1);
+          if (pressCount[idx] === 0) {
+            var e = emu();
+            try { if (e && e.stopAutofire) e.stopAutofire(0, idx); } catch (err) {}
+            sim(idx, 0);
+            if (el) el.classList.remove("ootb-down");
+          }
+        }
+        function controls() {
+          var list = [];
+          document.querySelectorAll(".ejs_virtualGamepad_button").forEach(function (b) {
+            var id = null;
+            b.classList.forEach(function (c) { if (c.indexOf("b_") === 0) id = c.slice(2); });
+            var v = id != null ? (values[id] != null ? values[id] : SPEED_VALUES[id]) : null;
+            if (v == null) return;
+            var r = b.getBoundingClientRect();
+            if (!r.width || !r.height) return;
+            list.push({ kind: "button", el: b, value: v, rect: r });
+          });
+          var dp = document.querySelector(".ejs_dpad_main") ||
+                   document.querySelector(".b_dpad");
+          if (dp) {
+            var r2 = dp.getBoundingClientRect();
+            if (r2.width && r2.height) {
+              list.push({ kind: "dpad", el: dp, rect: r2 });
+            }
+          }
+          return list;
+        }
+        // Nearest control whose expanded hit area contains the
+        // point. Expansion: buttons grow by 45% of their size
+        // (min 16px) on every side; the D-pad by 20px. Score is
+        // distance to center in units of the control's own size,
+        // so a small button next to a big D-pad still wins its
+        // own neighborhood.
+        function hit(x, y) {
+          var best = null, bestScore = Infinity;
+          controls().forEach(function (c) {
+            var r = c.rect;
+            var grow = c.kind === "dpad" ? 20 :
+              Math.max(16, Math.max(r.width, r.height) * 0.45);
+            if (x < r.left - grow || x > r.right + grow ||
+                y < r.top - grow || y > r.bottom + grow) return;
+            var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+            var score = Math.hypot(x - cx, y - cy) /
+                        Math.max(r.width, r.height);
+            if (score < bestScore) { bestScore = score; best = c; }
+          });
+          return best;
+        }
+        function dpadDirs(c, x, y) {
+          var r = c.rect;
+          var dx = x - (r.left + r.width / 2);
+          var dy = y - (r.top + r.height / 2);
+          var dist = Math.hypot(dx, dy);
+          if (dist < 9) return [];
+          var dirs = [];
+          // 8-way sectors with wide diagonals: a direction is on
+          // when its component is at least 38% of the distance,
+          // so rolling right -> up-right -> up keeps at least
+          // one direction on at every angle.
+          if (dx / dist > 0.38) dirs.push(7);
+          if (dx / dist < -0.38) dirs.push(6);
+          if (dy / dist > 0.38) dirs.push(5);
+          if (dy / dist < -0.38) dirs.push(4);
+          return dirs;
+        }
+        function setDpad(f, c, x, y) {
+          var want = dpadDirs(c, x, y);
+          // Hysteresis against flicker at sector edges is
+          // unnecessary with wide sectors; diff and apply.
+          f.dirs.forEach(function (d) {
+            if (want.indexOf(d) < 0) release(d, null);
+          });
+          want.forEach(function (d) {
+            if (f.dirs.indexOf(d) < 0) press(d, null);
+          });
+          f.dirs = want;
+          var main = c.el.classList.contains("ejs_dpad_main") ? c.el :
+            c.el.querySelector(".ejs_dpad_main");
+          if (main) {
+            main.classList.toggle("ejs_dpad_up_pressed", want.indexOf(4) >= 0);
+            main.classList.toggle("ejs_dpad_down_pressed", want.indexOf(5) >= 0);
+            main.classList.toggle("ejs_dpad_left_pressed", want.indexOf(6) >= 0);
+            main.classList.toggle("ejs_dpad_right_pressed", want.indexOf(7) >= 0);
+          }
+          f.dpadEl = main;
+        }
+        function clearDpad(f) {
+          f.dirs.forEach(function (d) { release(d, null); });
+          f.dirs = [];
+          if (f.dpadEl) {
+            f.dpadEl.classList.remove("ejs_dpad_up_pressed",
+              "ejs_dpad_down_pressed", "ejs_dpad_left_pressed",
+              "ejs_dpad_right_pressed");
+          }
+        }
+        function fingerDown(t) {
+          var c = hit(t.clientX, t.clientY);
+          if (!c) return false;
+          var f = { kind: c.kind, el: c.el, value: c.value, dirs: [] };
+          fingers[t.identifier] = f;
+          if (c.kind === "button") press(c.value, c.el);
+          else setDpad(f, c, t.clientX, t.clientY);
+          return true;
+        }
+        function fingerMove(t) {
+          var f = fingers[t.identifier];
+          if (!f) {
+            // Sliding onto a control from outside counts: a
+            // thumb that started on empty screen and rolls onto
+            // a button or the D-pad presses it.
+            return fingerDown(t);
+          }
+          if (f.kind === "dpad") {
+            var c = { kind: "dpad", el: f.el,
+                      rect: f.el.getBoundingClientRect() };
+            setDpad(f, c, t.clientX, t.clientY);
+            return true;
+          }
+          var hitNow = hit(t.clientX, t.clientY);
+          if (hitNow && hitNow.kind === "button" &&
+              hitNow.value === f.value) return true;
+          // Slid off, or onto a different button: release the
+          // old, press the new if there is one.
+          release(f.value, f.el);
+          delete fingers[t.identifier];
+          if (hitNow && hitNow.kind === "button") {
+            fingers[t.identifier] = { kind: "button", el: hitNow.el,
+                                      value: hitNow.value, dirs: [] };
+            press(hitNow.value, hitNow.el);
+          } else if (hitNow && hitNow.kind === "dpad") {
+            var nf = { kind: "dpad", el: hitNow.el, dirs: [] };
+            fingers[t.identifier] = nf;
+            setDpad(nf, hitNow, t.clientX, t.clientY);
+          }
+          return true;
+        }
+        function fingerUp(t) {
+          var f = fingers[t.identifier];
+          if (!f) return false;
+          if (f.kind === "button") release(f.value, f.el);
+          else clearDpad(f);
+          delete fingers[t.identifier];
+          return true;
+        }
+        function onTouch(e) {
+          var e2 = emu();
+          if (!e2 || !e2.gameManager) return;
+          var handled = false;
+          for (var i = 0; i < e.changedTouches.length; i++) {
+            var t = e.changedTouches[i];
+            if (e.type === "touchstart") handled = fingerDown(t) || handled;
+            else if (e.type === "touchmove") handled = fingerMove(t) || handled;
+            else handled = fingerUp(t) || handled;
+          }
+          if (handled) {
+            // Stock handlers must not also fire (double press,
+            // delayed release), and the page must not scroll.
+            e.preventDefault();
+            e.stopPropagation();
+          }
+        }
+        ["touchstart", "touchmove", "touchend", "touchcancel"].forEach(
+          function (ty) {
+            window.addEventListener(ty, onTouch,
+              { capture: true, passive: false });
+          });
+      }
+
       var cachePurgeDone = false;
       function startEmu(biosFile, biosFromBox) {
         bootBiosFile = biosFile; bootBiosFromBox = !!biosFromBox;
@@ -470,6 +744,7 @@
         }
         loadEngine(core === "psx");
         if (core === "nds") watchTouchMode();
+        installTouchLayer();
         if (core === "psx") watchDualShock();
         // If the emulator UI appears, the loading note can go away even
         // before the game itself starts.
