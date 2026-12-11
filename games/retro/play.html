@@ -10,7 +10,12 @@
     background: #000; overflow: hidden;
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   }
-  #game { width: 100%; height: 100%; }
+  /* position+z-index make #game its own stacking context, so
+     the emulator's internal layers (virtual gamepad, menus)
+     can never paint or hit-test above the Play big button
+     that sits beside it. NES embedded: the D-pad overlaps
+     the pill's lower half and was swallowing its taps. */
+  #game { width: 100%; height: 100%; position: relative; z-index: 0; }
   #game ruffle-player, #game canvas { width: 100%; height: 100%; }
   #msg {
     position: absolute; inset: 0; z-index: 4;
@@ -57,8 +62,8 @@
   #stage { position: absolute; inset: 0; background: #000; }
   #big-btn {
     position: absolute; top: 10px; left: 10px; z-index: 10002;
-    padding: 12px 16px; font-size: 17px; font-weight: 700;
-    border-radius: 12px; border: 2px solid #8a5a2b;
+    padding: 10px 14px; font-size: 16px; font-weight: 700; line-height: 1.2;
+    border-radius: 8px; border: 2px solid #8a5a2b;
     background: rgba(23, 16, 10, 0.85); color: #ffe1a8;
     cursor: pointer;
   }
@@ -473,8 +478,11 @@
       // over 0.2s so it trails the thumb. This layer replaces
       // stock touch handling for buttons and the D-pad (analog
       // stick zones keep their nipple handling):
-      //  - hit area expanded past the drawn button, nearest
-      //    button wins where areas overlap;
+      //  - hit area expanded modestly past the drawn button,
+      //    nearest button wins where areas overlap; every
+      //    finger is owned by what it started on (stick
+      //    fingers never press buttons, empty/UI fingers
+      //    never press by sliding over controls);
       //  - press registers on touch-down, per finger tracked,
       //    so holding a direction and tapping a button works;
       //  - sliding on/off/ between buttons presses/releases;
@@ -507,8 +515,26 @@
       function installTouchLayer() {
         var values = TOUCH_VALUES[core];
         if (!values) return;
-        var fingers = {};   // touch identifier -> finger record
+        // Tuned down 2026-12-11 (Battles, Tony Hawk fullscreen):
+        // the first responsive pass grew hit areas 45% (min 16px,
+        // D-pad +20px) and let ANY finger sliding onto a control
+        // press it. Dragging the left stick up into D-pad territory
+        // pushed the D-pad; dragging a hand around the face buttons
+        // piled up inputs. Now every finger is owned by whatever it
+        // STARTED on:
+        //  - stick-started fingers belong to the stick until lift,
+        //    wherever they wander (nipple handling untouched);
+        //  - button-started fingers slide between buttons only,
+        //    one at a time, and only into a button's drawn area;
+        //  - D-pad-started fingers stay on the D-pad and release
+        //    when dragged far off it;
+        //  - empty/UI-started fingers (game screen, Play big,
+        //    menus) never press controls by sliding over them.
+        // Hit areas grow 35% (min 12px), D-pad +14px: edge taps
+        // still register, the fringe no longer grabs passers-by.
+        var fingers = {};    // touch identifier -> finger record
         var pressCount = {}; // input value -> fingers holding it
+        var downEls = {};    // input value -> {el: true}
         function emu() { return window.EJS_emulator; }
         function sim(idx, val) {
           var e = emu();
@@ -518,6 +544,10 @@
         }
         function press(idx, el) {
           pressCount[idx] = (pressCount[idx] || 0) + 1;
+          if (el) {
+            (downEls[idx] = downEls[idx] || []).push(el);
+            el.classList.add("ootb-down");
+          }
           if (pressCount[idx] === 1) {
             sim(idx, 1);
             var e = emu();
@@ -527,15 +557,22 @@
               }
             } catch (err) { /* autofire is a bonus */ }
           }
-          if (el) el.classList.add("ootb-down");
         }
         function release(idx, el) {
           pressCount[idx] = Math.max(0, (pressCount[idx] || 0) - 1);
+          if (el && downEls[idx]) {
+            var i = downEls[idx].indexOf(el);
+            if (i >= 0) downEls[idx].splice(i, 1);
+            if (downEls[idx].indexOf(el) < 0) el.classList.remove("ootb-down");
+          }
           if (pressCount[idx] === 0) {
             var e = emu();
             try { if (e && e.stopAutofire) e.stopAutofire(0, idx); } catch (err) {}
             sim(idx, 0);
-            if (el) el.classList.remove("ootb-down");
+            (downEls[idx] || []).forEach(function (x) {
+              x.classList.remove("ootb-down");
+            });
+            downEls[idx] = [];
           }
         }
         function controls() {
@@ -559,26 +596,52 @@
           }
           return list;
         }
-        // Nearest control whose expanded hit area contains the
-        // point. Expansion: buttons grow by 45% of their size
-        // (min 16px) on every side; the D-pad by 20px. Score is
-        // distance to center in units of the control's own size,
-        // so a small button next to a big D-pad still wins its
-        // own neighborhood.
-        function hit(x, y) {
+        function growFor(c) {
+          return c.kind === "dpad" ? 14 :
+            Math.max(12, Math.max(c.rect.width, c.rect.height) * 0.35);
+        }
+        function inRect(x, y, r, grow) {
+          return x >= r.left - grow && x <= r.right + grow &&
+                 y >= r.top - grow && y <= r.bottom + grow;
+        }
+        // Nearest control of the wanted kind whose grown hit area
+        // contains the point; a point inside the drawn control
+        // itself always beats a neighbour's grown fringe.
+        function hit(x, y, kind) {
           var best = null, bestScore = Infinity;
           controls().forEach(function (c) {
+            if (kind && c.kind !== kind) return;
+            if (!inRect(x, y, c.rect, growFor(c))) return;
             var r = c.rect;
-            var grow = c.kind === "dpad" ? 20 :
-              Math.max(16, Math.max(r.width, r.height) * 0.45);
-            if (x < r.left - grow || x > r.right + grow ||
-                y < r.top - grow || y > r.bottom + grow) return;
             var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
             var score = Math.hypot(x - cx, y - cy) /
                         Math.max(r.width, r.height);
+            if (inRect(x, y, r, 0)) score -= 10;
             if (score < bestScore) { bestScore = score; best = c; }
           });
           return best;
+        }
+        function exactHit(x, y) {
+          var best = null;
+          controls().forEach(function (c) {
+            if (inRect(x, y, c.rect, 0)) best = c;
+          });
+          return best;
+        }
+        function stickAt(x, y) {
+          var found = null;
+          document.querySelectorAll(".b_l_stick, .b_r_stick").forEach(function (el) {
+            var r = el.getBoundingClientRect();
+            if (r.width && inRect(x, y, r, 0)) found = el;
+          });
+          return found;
+        }
+        function isUiTarget(t) {
+          var el = t && t.target;
+          return !!(el && el.closest && el.closest(
+            "#big-btn, #bios-panel, #stuck-panel, .ejs_menu_bar, " +
+            ".ejs_virtualGamepad_open, .ejs_settings_parent, " +
+            ".ejs_popup_container"));
         }
         function dpadDirs(c, x, y) {
           var r = c.rect;
@@ -586,11 +649,10 @@
           var dy = y - (r.top + r.height / 2);
           var dist = Math.hypot(dx, dy);
           if (dist < 9) return [];
+          // Dragged well off the cross: let go instead of
+          // pushing a direction from across the screen.
+          if (dist > Math.max(r.width, r.height) * 0.95 + 30) return [];
           var dirs = [];
-          // 8-way sectors with wide diagonals: a direction is on
-          // when its component is at least 38% of the distance,
-          // so rolling right -> up-right -> up keeps at least
-          // one direction on at every angle.
           if (dx / dist > 0.38) dirs.push(7);
           if (dx / dist < -0.38) dirs.push(6);
           if (dy / dist > 0.38) dirs.push(5);
@@ -599,8 +661,6 @@
         }
         function setDpad(f, c, x, y) {
           var want = dpadDirs(c, x, y);
-          // Hysteresis against flicker at sector edges is
-          // unnecessary with wide sectors; diff and apply.
           f.dirs.forEach(function (d) {
             if (want.indexOf(d) < 0) release(d, null);
           });
@@ -628,69 +688,114 @@
           }
         }
         function fingerDown(t) {
-          var c = hit(t.clientX, t.clientY);
-          if (!c) return false;
-          var f = { kind: c.kind, el: c.el, value: c.value, dirs: [] };
+          if (isUiTarget(t)) {
+            fingers[t.identifier] = { kind: "ui", dirs: [] };
+            return false;
+          }
+          var x = t.clientX, y = t.clientY;
+          // A drawn button/D-pad under the finger wins; otherwise
+          // a stick zone owns the finger outright, even where a
+          // button's grown fringe overlaps the stick.
+          var c = exactHit(x, y);
+          if (!c && stickAt(x, y)) {
+            fingers[t.identifier] = { kind: "stick", dirs: [] };
+            return false;
+          }
+          if (!c) c = hit(x, y, null);
+          if (!c) {
+            fingers[t.identifier] = { kind: "empty", dirs: [] };
+            return false;
+          }
+          var f = { kind: c.kind, el: c.el, value: c.value, dirs: [],
+                    lastRect: c.kind === "button" ? c.rect : null };
           fingers[t.identifier] = f;
           if (c.kind === "button") press(c.value, c.el);
-          else setDpad(f, c, t.clientX, t.clientY);
+          else setDpad(f, c, x, y);
           return true;
         }
         function fingerMove(t) {
           var f = fingers[t.identifier];
-          if (!f) {
-            // Sliding onto a control from outside counts: a
-            // thumb that started on empty screen and rolls onto
-            // a button or the D-pad presses it.
-            return fingerDown(t);
-          }
+          if (!f || f.kind === "stick" || f.kind === "empty" ||
+              f.kind === "ui") return false;
+          var x = t.clientX, y = t.clientY;
           if (f.kind === "dpad") {
-            var c = { kind: "dpad", el: f.el,
-                      rect: f.el.getBoundingClientRect() };
-            setDpad(f, c, t.clientX, t.clientY);
+            setDpad(f, { kind: "dpad", el: f.el,
+                         rect: f.el.getBoundingClientRect() }, x, y);
             return true;
           }
-          var hitNow = hit(t.clientX, t.clientY);
-          if (hitNow && hitNow.kind === "button" &&
-              hitNow.value === f.value) return true;
-          // Slid off, or onto a different button: release the
-          // old, press the new if there is one.
-          release(f.value, f.el);
-          delete fingers[t.identifier];
-          if (hitNow && hitNow.kind === "button") {
-            fingers[t.identifier] = { kind: "button", el: hitNow.el,
-                                      value: hitNow.value, dirs: [] };
-            press(hitNow.value, hitNow.el);
-          } else if (hitNow && hitNow.kind === "dpad") {
-            var nf = { kind: "dpad", el: hitNow.el, dirs: [] };
-            fingers[t.identifier] = nf;
-            setDpad(nf, hitNow, t.clientX, t.clientY);
+          // Button finger: stay while inside the current button's
+          // grown area; slide to a neighbour only on entering its
+          // drawn area (fringe alone never grabs); sliding off
+          // releases, and re-entering a drawn button presses it.
+          if (f.value != null && f.el &&
+              inRect(x, y, f.el.getBoundingClientRect(),
+                     growFor({ kind: "button", rect: f.el.getBoundingClientRect() }))) {
+            return true;
+          }
+          if (f.value != null) { release(f.value, f.el); f.value = null; f.el = null; }
+          var c = null;
+          controls().forEach(function (cand) {
+            if (cand.kind !== "button" || !inRect(x, y, cand.rect, 4)) return;
+            // Only slide to a NEIGHBOUR of the last button this
+            // finger pressed (face-diamond neighbours, A<->B).
+            // Dragging across the pad into a far button (Cross
+            // sweeping over R3/Start) must not pile up inputs;
+            // lift and tap that button instead.
+            if (f.lastRect) {
+              var dx = (cand.rect.left + cand.rect.width / 2) -
+                       (f.lastRect.left + f.lastRect.width / 2);
+              var dy = (cand.rect.top + cand.rect.height / 2) -
+                       (f.lastRect.top + f.lastRect.height / 2);
+              var reach = (Math.max(cand.rect.width, cand.rect.height) +
+                           Math.max(f.lastRect.width, f.lastRect.height)) / 2 + 30;
+              if (Math.hypot(dx, dy) > reach) return;
+            }
+            c = cand;
+          });
+          if (c) {
+            f.el = c.el; f.value = c.value; f.lastRect = c.rect;
+            press(c.value, c.el);
           }
           return true;
         }
         function fingerUp(t) {
           var f = fingers[t.identifier];
           if (!f) return false;
-          if (f.kind === "button") release(f.value, f.el);
-          else clearDpad(f);
           delete fingers[t.identifier];
-          return true;
+          if (f.kind === "button") {
+            if (f.value != null) release(f.value, f.el);
+            return true;
+          }
+          if (f.kind === "dpad") { clearDpad(f); return true; }
+          return false;
         }
+        function releaseAll() {
+          Object.keys(fingers).forEach(function (id) {
+            var f = fingers[id];
+            if (f.kind === "button" && f.value != null) release(f.value, f.el);
+            if (f.kind === "dpad") clearDpad(f);
+          });
+          fingers = {};
+        }
+        window.addEventListener("blur", releaseAll);
         function onTouch(e) {
           var e2 = emu();
           if (!e2 || !e2.gameManager) return;
-          var handled = false;
+          var handled = false, foreign = false;
           for (var i = 0; i < e.changedTouches.length; i++) {
-            var t = e.changedTouches[i];
-            if (e.type === "touchstart") handled = fingerDown(t) || handled;
-            else if (e.type === "touchmove") handled = fingerMove(t) || handled;
-            else handled = fingerUp(t) || handled;
+            var t = e.changedTouches[i], did;
+            if (e.type === "touchstart") did = fingerDown(t);
+            else if (e.type === "touchmove") did = fingerMove(t);
+            else did = fingerUp(t);
+            handled = did || handled;
+            foreign = !did || foreign;
           }
           if (handled) {
-            // Stock handlers must not also fire (double press,
-            // delayed release), and the page must not scroll.
             e.preventDefault();
-            e.stopPropagation();
+            // Stop stock handlers double-firing, unless a stick
+            // or UI finger shares this event: nipple/menu
+            // handling further down the tree still needs it.
+            if (!foreign) e.stopPropagation();
           }
         }
         ["touchstart", "touchmove", "touchend", "touchcancel"].forEach(
@@ -699,7 +804,6 @@
               { capture: true, passive: false });
           });
       }
-
       var cachePurgeDone = false;
       function startEmu(biosFile, biosFromBox) {
         if (viaPicker && !gameFile) {
