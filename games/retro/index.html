@@ -399,8 +399,8 @@
     <b>.swf</b> (Flash), and <b>.zip</b> files (arcade games too).<br>
     Your file stays on this device and is <b>saved on the shelf above</b> so it is still here next time. Nothing is uploaded, nothing leaves the box.</p>
     <p id="own-msg" hidden></p>
-    <label id="own-pick" for="own-file">📂 Pick a game file</label>
-    <input id="own-file" type="file"
+    <label id="own-pick" for="own-file">📂 Pick a game file (a .bin and its .cue can be picked together)</label>
+    <input id="own-file" type="file" multiple
       accept=".nes,.smc,.sfc,.gb,.gbc,.gba,.md,.gen,.sms,.gg,.sg,.pce,.bin,.cue,.iso,.ccd,.pbp,.chd,.nds,.swf,.zip">
     <div id="own-zip-systems" hidden>
       <p>That was a .zip — what kind of game is inside?</p>
@@ -471,6 +471,7 @@
     var pendingZip = null;
     var pendingBin = null;
     var pendingCd = null;
+    var pendingCdName = null;
     var pendingSwf = null;
 
     function launch(src, name) {
@@ -482,12 +483,12 @@
     function launchEmu(sys, url, name) {
       document.getElementById("player-frame-wrap").classList
         .toggle("psx-deck", sys === "psx");
-      launch("play.html?v=20261211d&mode=emu&core=" + encodeURIComponent(CORES[sys]) +
+      launch("play.html?v=20261211e&mode=emu&core=" + encodeURIComponent(CORES[sys]) +
              "&url=" + encodeURIComponent(url) +
              "&name=" + encodeURIComponent(name), name);
     }
     function launchFlashData(name) {
-      launch("play.html?v=20261211d&mode=flash&via=picker&name=" +
+      launch("play.html?v=20261211e&mode=flash&via=picker&name=" +
              encodeURIComponent(name), name);
     }
     // The player frame announces itself once its Flash player is up;
@@ -520,7 +521,9 @@
       pendingZip = null;
       pendingBin = null;
       pendingCd = null;
+      pendingCdName = null;
       pendingSwf = null;
+      pendingGameFile = null;
       document.getElementById("own-zip-systems").hidden = true;
       document.getElementById("own-bin-systems").hidden = true;
       document.getElementById("own-cd-systems").hidden = true;
@@ -571,6 +574,219 @@
           });
         });
       });
+    }
+
+
+    /* ---------- zip peek + added-game routing ----------
+       A .zip is looked inside before anyone is asked anything:
+       only the tail of the file is read (the central directory),
+       so peeking at a 500 MB disc zip costs kilobytes. The
+       contained extension names the machine (.gba is Game Boy
+       Advance even when the game is Crash Bandicoot); the
+       chooser is only for genuinely ambiguous contents (arcade
+       ROM sets, unknown files) and for disc images, where three
+       CD machines read the same formats. The zip itself is what
+       gets saved and handed to the player as a File, so the
+       player unzips it and a .cue finds its .bin beside it. */
+    var pendingGameFile = null;
+    window.addEventListener("message", function (e) {
+      if (!pendingGameFile) return;
+      if (e.source !== frame.contentWindow) return;
+      if (e.origin && e.origin !== "null" && e.origin !== location.origin) return;
+      var d = e.data;
+      if (d && d.type === "ootb-game-ready") {
+        frame.contentWindow.postMessage(
+          { type: "ootb-game-file", file: pendingGameFile },
+          location.origin && location.origin !== "null" ? location.origin : "*");
+      }
+    });
+    function launchEmuFile(sys, file, name) {
+      pendingGameFile = file;
+      document.getElementById("player-frame-wrap").classList
+        .toggle("psx-deck", sys === "psx");
+      launch("play.html?v=20261211e&mode=emu&via=picker&core=" +
+             encodeURIComponent(CORES[sys]) +
+             "&name=" + encodeURIComponent(name), name);
+    }
+    function extOf(name) {
+      var m = /\.([a-z0-9]+)$/i.exec(name || "");
+      return m ? m[1].toLowerCase() : "";
+    }
+    function baseOf(name) {
+      return (name || "").split(/[\\/]/).pop();
+    }
+    var JUNK_EXTS = { txt:1, nfo:1, diz:1, sfv:1, md5:1, sha1:1, jpg:1,
+      jpeg:1, png:1, gif:1, html:1, htm:1, url:1, ds_store:1 };
+    function peekZip(file) {
+      // Read the end-of-central-directory record from the tail.
+      var tailSize = Math.min(file.size, 131072);
+      return file.slice(file.size - tailSize).arrayBuffer().then(function (buf) {
+        var v = new DataView(buf);
+        var eocd = -1;
+        for (var i = buf.byteLength - 22; i >= 0; i--) {
+          if (v.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+        }
+        if (eocd < 0) throw new Error("not a zip");
+        var count = v.getUint16(eocd + 10, true);
+        var cdSize = v.getUint32(eocd + 12, true);
+        var cdOff = v.getUint32(eocd + 16, true);
+        var readCd = function () {
+          return file.slice(cdOff, cdOff + cdSize).arrayBuffer();
+        };
+        if (count === 0xffff || cdSize === 0xffffffff || cdOff === 0xffffffff) {
+          // ZIP64: locator sits just before the EOCD.
+          var loc = eocd - 20;
+          if (loc < 0 || v.getUint32(loc, true) !== 0x07064b50) {
+            throw new Error("zip64 locator missing");
+          }
+          var z64Off = Number(v.getBigUint64(loc + 8, true));
+          return file.slice(z64Off, z64Off + 56).arrayBuffer().then(function (b2) {
+            var v2 = new DataView(b2);
+            if (v2.getUint32(0, true) !== 0x06064b50) throw new Error("zip64 record missing");
+            count = Number(v2.getBigUint64(32, true));
+            cdSize = Number(v2.getBigUint64(40, true));
+            cdOff = Number(v2.getBigUint64(48, true));
+            return readCd();
+          });
+        }
+        return readCd();
+      }).then(function (buf) {
+        var v = new DataView(buf);
+        var dec = new TextDecoder();
+        var entries = [];
+        var off = 0;
+        while (off + 46 <= buf.byteLength &&
+               v.getUint32(off, true) === 0x02014b50) {
+          var flags = v.getUint16(off + 8, true);
+          var nameLen = v.getUint16(off + 28, true);
+          var extraLen = v.getUint16(off + 30, true);
+          var commentLen = v.getUint16(off + 32, true);
+          var name = dec.decode(new Uint8Array(buf, off + 46, nameLen));
+          entries.push({
+            name: name,
+            size: v.getUint32(off + 24, true),
+            encrypted: !!(flags & 1)
+          });
+          off += 46 + nameLen + extraLen + commentLen;
+        }
+        if (!entries.length) throw new Error("empty zip");
+        return entries;
+      });
+    }
+    // Decide what a zip holds. Returns {sys} when the contents name
+    // one machine, {disc:true} for CD images (ask which CD
+    // machine), {missing:"..."} for an incomplete set, or
+    // {ambiguous:true} when only the family can say.
+    function classifyZip(entries) {
+      var files = entries.filter(function (e) {
+        var b = baseOf(e.name);
+        return b && e.name.slice(-1) !== "/" &&
+          e.name.indexOf("__MACOSX/") !== 0 && b.indexOf("._") !== 0 &&
+          !JUNK_EXTS[extOf(b)];
+      });
+      if (!files.length) return { ambiguous: true };
+      if (files.some(function (e) { return e.encrypted; })) {
+        return { missing: "That .zip is locked with a password, so the box can't open it. Unzip it first, then add the game file inside." };
+      }
+      var exts = files.map(function (e) { return extOf(e.name); });
+      var has = function (x) { return exts.indexOf(x) >= 0; };
+      var main = files.slice().sort(function (a, b) { return b.size - a.size; })[0];
+      if (has("cue") && !has("bin") && !has("img") && !has("wav") && !has("mp3")) {
+        return { missing: "That .zip has a .cue file but not the disc file it points to. A .cue needs its matching .bin in the same .zip — add a .zip with both, or pick the .bin and .cue together." };
+      }
+      if (has("ccd") && !has("img")) {
+        return { missing: "That .zip has a .ccd file but not the .img disc file it points to. Add a .zip with both together." };
+      }
+      if (has("pbp")) return { sys: "psx", main: main };
+      if (has("cue") || has("ccd") || has("chd") || has("iso") ||
+          (has("bin") && main.size > 10485760)) {
+        return { disc: true, main: main };
+      }
+      var sysSet = {};
+      files.forEach(function (e) {
+        var x = extOf(e.name);
+        if (EXT2SYS[x]) sysSet[EXT2SYS[x]] = true;
+        if (x === "swf") sysSet.flash = true;
+      });
+      var systems = Object.keys(sysSet);
+      if (systems.length === 1) return { sys: systems[0], main: main };
+      return { ambiguous: true, main: main };
+    }
+    function innerName(main, fallback) {
+      var n = baseOf(main && main.name || "").replace(/\.[^.]+$/, "");
+      return n || fallback;
+    }
+    // CRC32 + store-only zip builder, for a .bin+.cue pair picked
+    // as two files: they travel to the player (and the shelf) as
+    // one zip so the .cue finds its .bin. Data is copied in
+    // slices, never read whole into memory.
+    var CRC_TABLE = null;
+    function crc32Of(blob) {
+      if (!CRC_TABLE) {
+        CRC_TABLE = [];
+        for (var n = 0; n < 256; n++) {
+          var c = n;
+          for (var k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+          CRC_TABLE[n] = c >>> 0;
+        }
+      }
+      var crc = 0xFFFFFFFF;
+      var pos = 0;
+      function step() {
+        if (pos >= blob.size) return Promise.resolve((crc ^ 0xFFFFFFFF) >>> 0);
+        var end = Math.min(blob.size, pos + 8388608);
+        return blob.slice(pos, end).arrayBuffer().then(function (buf) {
+          var u = new Uint8Array(buf);
+          for (var i = 0; i < u.length; i++) {
+            crc = CRC_TABLE[(crc ^ u[i]) & 0xFF] ^ (crc >>> 8);
+          }
+          pos = end;
+          return step();
+        });
+      }
+      return step();
+    }
+    function makeZipFile(files, zipName) {
+      // files: [{name, blob}]
+      var enc = new TextEncoder();
+      return Promise.all(files.map(function (f) { return crc32Of(f.blob); }))
+        .then(function (crcs) {
+          var parts = [], central = [], offset = 0;
+          files.forEach(function (f, i) {
+            var nameBytes = enc.encode(f.name);
+            var head = new DataView(new ArrayBuffer(30));
+            head.setUint32(0, 0x04034b50, true);
+            head.setUint16(4, 20, true);
+            head.setUint16(8, 0, true); // stored
+            head.setUint32(14, crcs[i], true);
+            head.setUint32(18, f.blob.size, true);
+            head.setUint32(22, f.blob.size, true);
+            head.setUint16(26, nameBytes.length, true);
+            parts.push(head.buffer, nameBytes, f.blob);
+            var cd = new DataView(new ArrayBuffer(46));
+            cd.setUint32(0, 0x02014b50, true);
+            cd.setUint16(4, 20, true);
+            cd.setUint16(6, 20, true);
+            cd.setUint32(16, crcs[i], true);
+            cd.setUint32(20, f.blob.size, true);
+            cd.setUint32(24, f.blob.size, true);
+            cd.setUint16(28, nameBytes.length, true);
+            cd.setUint32(42, offset, true);
+            central.push(cd.buffer, nameBytes);
+            offset += 30 + nameBytes.length + f.blob.size;
+          });
+          var cdSize = central.reduce(function (a, p) {
+            return a + (p.byteLength || p.length);
+          }, 0);
+          var end = new DataView(new ArrayBuffer(22));
+          end.setUint32(0, 0x06054b50, true);
+          end.setUint16(8, files.length, true);
+          end.setUint16(10, files.length, true);
+          end.setUint32(12, cdSize, true);
+          end.setUint32(16, offset, true);
+          return new File(parts.concat(central, [end.buffer]), zipName,
+                          { type: "application/zip" });
+        });
     }
 
     /* ---------- saved games: permanent, on this device ----------
@@ -644,19 +860,111 @@
         }).join("");
       }).catch(function () { return null; });
     }
+    var SYS_EXT = { nes:"nes", snes:"smc", gb:"gb", gba:"gba",
+      genesis:"md", sms:"sms", gg:"gg", segacd:"bin", pce:"pce",
+      tgcd:"bin", arcade:"zip", psx:"bin", nds:"nds", flash:"swf" };
+    function savedFile(g) {
+      var fn = g.fileName || (g.name + "." + (g.ext || SYS_EXT[g.sys] || "bin"));
+      return new File([g.blob], fn, { type: g.blob.type || "" });
+    }
     function playSaved(g) {
       stop();
       g.lastPlayedAt = new Date().toISOString();
-      dbTx("readwrite", function (store) { store.put(g); }).catch(function () {});
-      if (g.sys === "flash") {
-        g.blob.arrayBuffer().then(function (buf) {
-          pendingSwf = { data: buf };
-          launchFlashData(g.name);
-        }, function () { alert("Sorry, that Flash game couldn't be read from the shelf."); });
-      } else {
-        blobUrl = URL.createObjectURL(g.blob);
-        launchEmu(g.sys, blobUrl, g.name);
-      }
+      // A saved .zip from before the shelf looked inside zips may
+      // carry the wrong machine (a Game Boy Advance game saved as
+      // PlayStation because the chooser asked and Crash sounds
+      // like PlayStation). Peek inside and heal the record.
+      sniffZip(g.blob).then(function (isZip) {
+        if (!isZip) return null;
+        return peekZip(g.blob).then(function (entries) {
+          var c = classifyZip(entries);
+          if (c.missing) { ownMsg(c.missing); return "stop"; }
+          if (c.sys && c.sys !== g.sys) {
+            ownMsg("“" + g.name + "” is really a " + SYSNAMES[c.sys] +
+                   " game inside that .zip — playing it on the right machine.");
+            g.sys = c.sys;
+          } else if (c.disc && ["psx","segacd","tgcd"].indexOf(g.sys) < 0) {
+            pendingCd = savedFile(g);
+            pendingCdName = g.name;
+            document.getElementById("own-cd-systems").hidden = false;
+            document.getElementById("own-cd-systems")
+              .scrollIntoView({ behavior: "smooth", block: "center" });
+            return "stop";
+          }
+          if (!g.fileName) g.fileName = g.name + ".zip";
+          return null;
+        }).catch(function () { return null; });
+      }).then(function (halt) {
+        dbTx("readwrite", function (store) { store.put(g); }).catch(function () {});
+        if (halt === "stop") { renderSaved(); return; }
+        if (g.sys === "flash" && extOf(g.fileName || "") !== "zip") {
+          g.blob.arrayBuffer().then(function (buf) {
+            pendingSwf = { data: buf };
+            launchFlashData(g.name);
+          }, function () { alert("Sorry, that Flash game couldn't be read from the shelf."); });
+        } else if (g.sys === "flash") {
+          // Flash game inside a zip: pull the .swf out.
+          extractZipEntry(g.blob, "swf").then(function (buf) {
+            pendingSwf = { data: buf };
+            launchFlashData(g.name);
+          }, function () { ownMsg("Sorry, that Flash game couldn't be taken out of its .zip."); });
+        } else {
+          launchEmuFile(g.sys, savedFile(g), g.name);
+        }
+      });
+    }
+    function sniffZip(blob) {
+      return blob.slice(0, 4).arrayBuffer().then(function (buf) {
+        var u = new Uint8Array(buf);
+        return u[0] === 0x50 && u[1] === 0x4B &&
+               (u[2] === 0x03 || u[2] === 0x05 || u[2] === 0x07);
+      }).catch(function () { return false; });
+    }
+    // Pull one entry (by extension) out of a zip as bytes. Used
+    // only for Flash-in-a-zip; emulator games keep the whole zip.
+    function extractZipEntry(file, wantExt) {
+      var tailSize = Math.min(file.size, 131072);
+      return file.slice(file.size - tailSize).arrayBuffer().then(function (buf) {
+        var v = new DataView(buf), eocd = -1;
+        for (var i = buf.byteLength - 22; i >= 0; i--) {
+          if (v.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+        }
+        if (eocd < 0) throw new Error("not a zip");
+        var cdSize = v.getUint32(eocd + 12, true);
+        var cdOff = v.getUint32(eocd + 16, true);
+        return file.slice(cdOff, cdOff + cdSize).arrayBuffer();
+      }).then(function (buf) {
+        var v = new DataView(buf), dec = new TextDecoder(), off = 0, hit = null;
+        while (off + 46 <= buf.byteLength && v.getUint32(off, true) === 0x02014b50) {
+          var method = v.getUint16(off + 10, true);
+          var compSize = v.getUint32(off + 20, true);
+          var nameLen = v.getUint16(off + 28, true);
+          var extraLen = v.getUint16(off + 30, true);
+          var commentLen = v.getUint16(off + 32, true);
+          var localOff = v.getUint32(off + 42, true);
+          var name = dec.decode(new Uint8Array(buf, off + 46, nameLen));
+          if (extOf(name) === wantExt) {
+            hit = { method: method, compSize: compSize, localOff: localOff };
+            break;
+          }
+          off += 46 + nameLen + extraLen + commentLen;
+        }
+        if (!hit) throw new Error("no entry");
+        return file.slice(hit.localOff, hit.localOff + 30).arrayBuffer()
+          .then(function (lh) {
+            var lv = new DataView(lh);
+            var dataOff = hit.localOff + 30 +
+              lv.getUint16(26, true) + lv.getUint16(28, true);
+            var data = file.slice(dataOff, dataOff + hit.compSize);
+            if (hit.method === 0) return data.arrayBuffer();
+            if (hit.method !== 8 || !window.DecompressionStream) {
+              throw new Error("unsupported compression");
+            }
+            var stream = data.stream().pipeThrough(
+              new DecompressionStream("deflate-raw"));
+            return new Response(stream).arrayBuffer();
+          });
+      });
     }
     function renderSaved() {
       return allSaved().then(function (games) {
@@ -716,8 +1024,14 @@
     // Save, then play. If the device refuses the save (storage
     // full), say so plainly and still play this once — never
     // pretend it saved. Same file again: no second copy.
-    function saveThenPlay(file, sys) {
-      var name = file.name.replace(/\.[^.]+$/, "");
+    function saveThenPlay(file, sys, opts) {
+      opts = opts || {};
+      // Ask the browser to keep shelf games (big disc images
+      // especially) instead of evicting them under storage pressure.
+      if (navigator.storage && navigator.storage.persist) {
+        navigator.storage.persist().catch(function () {});
+      }
+      var name = opts.name || file.name.replace(/\.[^.]+$/, "");
       return Promise.all([allSaved().catch(function () { return []; }), fileHash(file)])
         .then(function (res) {
           var games = res[0], hash = res[1];
@@ -733,6 +1047,7 @@
             id: "rom-" + Date.now().toString(36) + "-" +
               Math.floor(Math.random() * 0xffffff).toString(36),
             name: name, sys: sys, size: file.size, hash: hash,
+            fileName: file.name, ext: extOf(file.name),
             addedAt: new Date().toISOString(), lastPlayedAt: null,
             fav: false, blob: file
           };
@@ -779,24 +1094,91 @@
         if (!pendingCd) return;
         var sys = this.getAttribute("data-cdsys");
         var f = pendingCd;
+        var nm = pendingCdName;
         pendingCd = null;
+        pendingCdName = null;
         document.getElementById("own-cd-systems").hidden = true;
-        saveThenPlay(f, sys);
+        saveThenPlay(f, sys, nm ? { name: nm } : null);
       });
     }
 
-    document.getElementById("own-file").addEventListener("change", function () {
-      var f = this.files && this.files[0];
-      this.value = "";
-      if (!f) return;
-      stop();
-      var m = /\.([a-z0-9]+)$/i.exec(f.name);
-      var ext = m ? m[1].toLowerCase() : "";
-      if (ext === "zip") {
+    function askCd(file, name) {
+      pendingCd = file;
+      pendingCdName = name || null;
+      document.getElementById("own-cd-systems").hidden = false;
+      document.getElementById("own-cd-systems")
+        .scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+    function addZip(f) {
+      ownMsg("Looking inside “" + f.name + "”…");
+      peekZip(f).then(function (entries) {
+        var c = classifyZip(entries);
+        if (c.missing) { ownMsg(c.missing); return; }
+        if (c.sys) {
+          var name = innerName(c.main, f.name.replace(/\.[^.]+$/, ""));
+          ownMsg("That .zip has a " + SYSNAMES[c.sys] + " game inside (" +
+                 baseOf(c.main.name) + ") — playing it on that machine.");
+          saveThenPlay(f, c.sys, { name: name });
+          return;
+        }
+        if (c.disc) {
+          ownMsg("That .zip has a CD game inside (" +
+                 baseOf(c.main.name) + "). Which CD machine is it for?");
+          askCd(f, innerName(c.main, f.name.replace(/\.[^.]+$/, "")));
+          return;
+        }
+        ownMsg("");
         pendingZip = f;
         document.getElementById("own-zip-systems").hidden = false;
         document.getElementById("own-zip-systems")
           .scrollIntoView({ behavior: "smooth", block: "center" });
+      }).catch(function () {
+        ownMsg("Sorry, that .zip couldn't be opened. It may be damaged, " +
+               "or not really a .zip. Unzip it and add the game file inside.");
+      });
+    }
+    document.getElementById("own-file").addEventListener("change", function () {
+      var picked = Array.prototype.slice.call(this.files || []);
+      this.value = "";
+      if (!picked.length) return;
+      stop();
+      ownMsg("");
+      if (picked.length > 1) {
+        // A disc pair picked together: .cue+.bin or .ccd+.img
+        // (+.sub). They are zipped up (stored, not squeezed) so
+        // the cue finds its bin in the player and on the shelf.
+        var byExt = {};
+        picked.forEach(function (f) { byExt[extOf(f.name)] = f; });
+        var pair = null;
+        if (byExt.cue && (byExt.bin || byExt.img)) pair = [byExt.cue, byExt.bin || byExt.img];
+        else if (byExt.ccd && byExt.img) pair = byExt.sub ? [byExt.ccd, byExt.img, byExt.sub] : [byExt.ccd, byExt.img];
+        if (!pair) {
+          ownMsg("Pick one game file, or a disc pair together (.bin with its .cue).");
+          return;
+        }
+        var name = pair[0].name.replace(/\.[^.]+$/, "");
+        ownMsg("Putting “" + name + "” together…");
+        makeZipFile(pair.map(function (f) {
+          return { name: f.name, blob: f };
+        }), name + ".zip").then(function (zipFile) {
+          ownMsg("That is a CD game. Which CD machine is it for?");
+          askCd(zipFile, name);
+        }).catch(function () {
+          ownMsg("Sorry, those files couldn't be put together on this device.");
+        });
+        return;
+      }
+      var f = picked[0];
+      var ext = extOf(f.name);
+      if (ext === "zip") { addZip(f); return; }
+      if (ext === "cue" || ext === "ccd") {
+        // A cue/ccd is only a map to the disc file beside it.
+        // Alone it can never boot — say what is missing instead
+        // of starting an empty machine.
+        var need = ext === "cue" ? ".bin" : ".img";
+        ownMsg("That ." + ext + " file is only a map — it needs its matching " +
+               need + " disc file with it. Pick the " + need + " and ." + ext +
+               " together, or add a .zip that has both inside.");
         return;
       }
       if (ext === "bin") {
@@ -810,12 +1192,9 @@
         return;
       }
       if (CD_EXTS[ext]) {
-        // .cue/.iso/.ccd/.chd are CD images for three different
-        // machines — ask which one, the same way .bin asks.
-        pendingCd = f;
-        document.getElementById("own-cd-systems").hidden = false;
-        document.getElementById("own-cd-systems")
-          .scrollIntoView({ behavior: "smooth", block: "center" });
+        // .iso/.chd are CD images for three different machines —
+        // ask which one, the same way .bin asks.
+        askCd(f, null);
         return;
       }
       if (ext === "swf") {

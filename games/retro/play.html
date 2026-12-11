@@ -270,8 +270,38 @@
       }, 4000);
     });
 
-    var viaPicker = mode === "flash" && q.get("via") === "picker";
+    var viaPicker = q.get("via") === "picker";
     if (!url && !viaPicker) { fail("No game was picked. Pick another one!"); return; }
+    // A game the family added arrives as a File handed over by the
+    // shelf page, never as a blob: address. A blob address carries
+    // no file name, and EmulatorJS only unzips a game it can see is
+    // a .zip — fed a nameless blob it hands the raw zip bytes to
+    // the core as if they were the disc, and the core starts empty
+    // (the RetroArch "Load Content" menu). A File keeps its real
+    // name: zips get unzipped, a .cue finds its .bin beside it in
+    // the same zip, and every format keeps its extension.
+    var gameFile = null;
+    var gameFileWaiters = [];
+    if (viaPicker && mode !== "flash") {
+      window.addEventListener("message", function (e) {
+        if (e.source !== window.parent) return;
+        if (e.origin && e.origin !== "null" && e.origin !== location.origin) return;
+        var d = e.data;
+        if (d && d.type === "ootb-game-file" && d.file) {
+          gameFile = d.file;
+          var w = gameFileWaiters; gameFileWaiters = [];
+          w.forEach(function (fn) { fn(); });
+        }
+      });
+      if (window.parent !== window) {
+        window.parent.postMessage({ type: "ootb-game-ready" }, "*");
+      }
+      setTimeout(function () {
+        if (!gameFile && !window.EJS_emulator) {
+          fail("That game couldn't be handed to the player. Pick it again!");
+        }
+      }, 60000);
+    }
 
     if (mode === "flash") {
       window.RufflePlayer = window.RufflePlayer || {};
@@ -619,6 +649,10 @@
 
       var cachePurgeDone = false;
       function startEmu(biosFile, biosFromBox) {
+        if (viaPicker && !gameFile) {
+          gameFileWaiters.push(function () { startEmu(biosFile, biosFromBox); });
+          return;
+        }
         bootBiosFile = biosFile; bootBiosFromBox = !!biosFromBox;
         emuCore = core;
         window.failPanel = failPanel;
@@ -655,7 +689,7 @@
         }
         window.EJS_player = "#game";
         window.EJS_core = EJS_CORES[core] || core;
-        window.EJS_gameUrl = url;
+        window.EJS_gameUrl = gameFile || url;
         window.EJS_gameName = name;
         window.EJS_startOnLoaded = true;
         window.EJS_color = "#8a5a2b";
