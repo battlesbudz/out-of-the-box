@@ -139,6 +139,17 @@
   #own-zip-systems, #own-bin-systems, #own-cd-systems { margin-top: 16px; }
   #own-zip-systems p, #own-bin-systems p, #own-cd-systems p { font-weight: 700; color: #2b2118; }
   #own-zip-systems .games, #own-bin-systems .games, #own-cd-systems .games { max-width: 640px; margin: 0 auto; }
+
+  /* Saved games (permanent, on this device) */
+  #saved-groups h3 { font-size: 22px; color: #5b4632; margin: 18px 0 10px; }
+  .saved-wrap { position: relative; }
+  .saved-remove {
+    position: absolute; top: 8px; right: 8px; z-index: 2;
+    border: none; border-radius: 999px; width: 36px; height: 36px;
+    background: rgba(43,33,24,.85); color: #ffe1a8; font-size: 18px;
+    cursor: pointer;
+  }
+  #own-msg { font-weight: 700; color: #2b2118; }
   footer {
     text-align: center;
     color: #8b765e;
@@ -367,6 +378,13 @@
     </div>
   </section>
 
+
+  <section aria-labelledby="h-saved" id="saved-section" hidden>
+    <h2 id="h-saved">💾 Your saved games</h2>
+    <p class="shelf-note" id="saved-note"></p>
+    <div id="saved-groups"></div>
+  </section>
+
   <div id="own-card">
     <h2>➕ Add your own game</h2>
     <p>Pick a game file from this device and play it right here.<br>
@@ -376,7 +394,8 @@
     <b>.ccd</b>, <b>.chd</b> (a CD game — it will ask which CD machine),
     <b>.pbp</b> (PlayStation), <b>.nds</b> (Nintendo DS),
     <b>.swf</b> (Flash), and <b>.zip</b> files (arcade games too).<br>
-    Your file stays on this device. Nothing is uploaded, nothing leaves the box.</p>
+    Your file stays on this device and is <b>saved on the shelf above</b> so it is still here next time. Nothing is uploaded, nothing leaves the box.</p>
+    <p id="own-msg" hidden></p>
     <label id="own-pick" for="own-file">📂 Pick a game file</label>
     <input id="own-file" type="file"
       accept=".nes,.smc,.sfc,.gb,.gbc,.gba,.md,.gen,.sms,.gg,.sg,.pce,.bin,.cue,.iso,.ccd,.pbp,.chd,.nds,.swf,.zip">
@@ -530,6 +549,179 @@
       });
     }
 
+    /* ---------- saved games: permanent, on this device ----------
+       Same IndexedDB drawer the Junkdrawer uses
+       ("out-of-the-box-junkdrawer", store "roms", records
+       {id,name,sys,size,addedAt,lastPlayedAt,fav,blob}), so a game
+       added here shows in the Junkdrawer too and the other way
+       round — one copy, never two stores. The system chosen in
+       the .zip/.bin/CD choosers is stored with the game, so a
+       saved tile never asks again. */
+    var SYSNAMES = { nes: "Nintendo (NES)", snes: "Super Nintendo", gb: "Game Boy", gba: "Game Boy Advance", genesis: "Sega Genesis", sms: "Sega Master System", gg: "Game Gear", segacd: "Sega CD", pce: "TurboGrafx-16", tgcd: "TurboGrafx-CD", arcade: "Arcade", psx: "PlayStation", nds: "Nintendo DS", flash: "Flash" };
+    var SYSICONS = { nes: "🎮", snes: "🕹️", gb: "🐢", gba: "🎒", genesis: "🦔", sms: "🐷", gg: "🔷", segacd: "💽", pce: "🚀", tgcd: "💽", arcade: "👾", psx: "💿", nds: "🖊️", flash: "⚡" };
+    var SYSORDER = ["nes","snes","gb","gba","genesis","sms","gg","segacd","pce","tgcd","arcade","psx","nds","flash"];
+    var dbPromise = null;
+    function openDB() {
+      if (dbPromise) return dbPromise;
+      dbPromise = new Promise(function (resolve, reject) {
+        var req = indexedDB.open("out-of-the-box-junkdrawer", 1);
+        req.onupgradeneeded = function () {
+          if (!req.result.objectStoreNames.contains("roms")) {
+            req.result.createObjectStore("roms", { keyPath: "id" });
+          }
+        };
+        req.onsuccess = function () { resolve(req.result); };
+        req.onerror = function () { reject(req.error); };
+      });
+      return dbPromise;
+    }
+    function dbTx(mode, fn) {
+      return openDB().then(function (db) {
+        return new Promise(function (resolve, reject) {
+          var t = db.transaction(["roms"], mode);
+          var out;
+          t.oncomplete = function () { resolve(out); };
+          t.onerror = function () { reject(t.error); };
+          t.onabort = function () { reject(t.error || new Error("aborted")); };
+          out = fn(t.objectStore("roms"));
+        });
+      });
+    }
+    function allSaved() {
+      return dbTx("readonly", function (store) {
+        return new Promise(function (resolve, reject) {
+          var req = store.getAll();
+          req.onsuccess = function () { resolve(req.result || []); };
+          req.onerror = function () { reject(req.error); };
+        });
+      }).then(function (p) { return p; });
+    }
+    function niceSize(n) {
+      if (n >= 1073741824) return (n / 1073741824).toFixed(2) + " GB";
+      if (n >= 1048576) return (n / 1048576).toFixed(1) + " MB";
+      if (n >= 1024) return Math.round(n / 1024) + " KB";
+      return n + " B";
+    }
+    function ownMsg(text) {
+      var el = document.getElementById("own-msg");
+      el.textContent = text || "";
+      el.hidden = !text;
+    }
+    function fileHash(file) {
+      if (!window.crypto || !crypto.subtle) return Promise.resolve(null);
+      return file.arrayBuffer().then(function (buf) {
+        return crypto.subtle.digest("SHA-256", buf);
+      }).then(function (h) {
+        return Array.prototype.map.call(new Uint8Array(h), function (b) {
+          return ("0" + b.toString(16)).slice(-2);
+        }).join("");
+      }).catch(function () { return null; });
+    }
+    function playSaved(g) {
+      stop();
+      g.lastPlayedAt = new Date().toISOString();
+      dbTx("readwrite", function (store) { store.put(g); }).catch(function () {});
+      if (g.sys === "flash") {
+        g.blob.arrayBuffer().then(function (buf) {
+          pendingSwf = { data: buf };
+          launchFlashData(g.name);
+        }, function () { alert("Sorry, that Flash game couldn't be read from the shelf."); });
+      } else {
+        blobUrl = URL.createObjectURL(g.blob);
+        launchEmu(g.sys, blobUrl, g.name);
+      }
+    }
+    function renderSaved() {
+      return allSaved().then(function (games) {
+        var section = document.getElementById("saved-section");
+        var groups = document.getElementById("saved-groups");
+        var note = document.getElementById("saved-note");
+        groups.innerHTML = "";
+        if (!games.length) { section.hidden = true; return games; }
+        section.hidden = false;
+        var total = games.reduce(function (a, g) { return a + (g.size || (g.blob && g.blob.size) || 0); }, 0);
+        note.textContent = games.length + (games.length === 1 ? " game" : " games") +
+          " saved on this device, using " + niceSize(total) + " of space. " +
+          "Tap one to play. Tap ✖ on a tile to take it off the shelf.";
+        SYSORDER.forEach(function (sys) {
+          var inSys = games.filter(function (g) { return g.sys === sys; })
+            .sort(function (a, b) { return a.name.localeCompare(b.name); });
+          if (!inSys.length) return;
+          var h = document.createElement("h3");
+          h.textContent = (SYSICONS[sys] || "🎮") + " " + (SYSNAMES[sys] || sys);
+          groups.appendChild(h);
+          var grid = document.createElement("div");
+          grid.className = "games";
+          inSys.forEach(function (g) {
+            var wrap = document.createElement("div");
+            wrap.className = "saved-wrap";
+            var btn = document.createElement("button");
+            btn.className = "game saved-game";
+            btn.type = "button";
+            btn.setAttribute("data-saved-id", g.id);
+            btn.innerHTML = '<span class="icon"></span><span class="name"></span><span class="sub"></span>';
+            btn.querySelector(".icon").textContent = SYSICONS[g.sys] || "🎮";
+            btn.querySelector(".name").textContent = g.name;
+            btn.querySelector(".sub").textContent = (SYSNAMES[g.sys] || g.sys) + " · " + niceSize(g.size || g.blob.size);
+            btn.addEventListener("click", function () { playSaved(g); });
+            var rm = document.createElement("button");
+            rm.className = "saved-remove";
+            rm.type = "button";
+            rm.textContent = "✖";
+            rm.title = "Take " + g.name + " off the shelf";
+            rm.setAttribute("aria-label", "Remove " + g.name);
+            rm.addEventListener("click", function (e) {
+              e.stopPropagation();
+              if (!confirm("Take “" + g.name + "” off the shelf? The saved copy on this device will be deleted.")) return;
+              dbTx("readwrite", function (store) { store.delete(g.id); })
+                .then(renderSaved)
+                .catch(function () { ownMsg("Sorry, that game couldn't be removed."); });
+            });
+            wrap.appendChild(btn);
+            wrap.appendChild(rm);
+            grid.appendChild(wrap);
+          });
+          groups.appendChild(grid);
+        });
+        return games;
+      }).catch(function () { return []; });
+    }
+    // Save, then play. If the device refuses the save (storage
+    // full), say so plainly and still play this once — never
+    // pretend it saved. Same file again: no second copy.
+    function saveThenPlay(file, sys) {
+      var name = file.name.replace(/\.[^.]+$/, "");
+      return Promise.all([allSaved().catch(function () { return []; }), fileHash(file)])
+        .then(function (res) {
+          var games = res[0], hash = res[1];
+          var dupe = games.filter(function (g) {
+            return hash && g.hash ? g.hash === hash
+              : (g.name === name && g.size === file.size && g.sys === sys);
+          })[0];
+          if (dupe) {
+            ownMsg("“" + dupe.name + "” is already on your shelf — playing the saved copy.");
+            return renderSaved().then(function () { playSaved(dupe); });
+          }
+          var g = {
+            id: "rom-" + Date.now().toString(36) + "-" +
+              Math.floor(Math.random() * 0xffffff).toString(36),
+            name: name, sys: sys, size: file.size, hash: hash,
+            addedAt: new Date().toISOString(), lastPlayedAt: null,
+            fav: false, blob: file
+          };
+          return dbTx("readwrite", function (store) { store.put(g); })
+            .then(function () {
+              ownMsg("Saved! “" + name + "” is on your shelf above and will still be here next time.");
+              return renderSaved().then(function () { playSaved(g); });
+            }, function (err) {
+              ownMsg("This device wouldn't save “" + name + "” (" +
+                niceSize(file.size) + ") — its storage may be full. " +
+                "It will play this once, but it won't be on the shelf next time.");
+              playSaved(g);
+            });
+        });
+    }
+
     var zipBtns = document.querySelectorAll("[data-zipsys]");
     for (var j = 0; j < zipBtns.length; j++) {
       zipBtns[j].addEventListener("click", function () {
@@ -538,8 +730,7 @@
         var f = pendingZip;
         pendingZip = null;
         document.getElementById("own-zip-systems").hidden = true;
-        blobUrl = URL.createObjectURL(f);
-        launchEmu(sys, blobUrl, f.name.replace(/\.zip$/i, ""));
+        saveThenPlay(f, sys);
       });
     }
 
@@ -551,8 +742,7 @@
         var f = pendingBin;
         pendingBin = null;
         document.getElementById("own-bin-systems").hidden = true;
-        blobUrl = URL.createObjectURL(f);
-        launchEmu(sys, blobUrl, f.name.replace(/\.bin$/i, ""));
+        saveThenPlay(f, sys);
       });
     }
 
@@ -564,8 +754,7 @@
         var f = pendingCd;
         pendingCd = null;
         document.getElementById("own-cd-systems").hidden = true;
-        blobUrl = URL.createObjectURL(f);
-        launchEmu(sys, blobUrl, f.name.replace(/\.[^.]+$/, ""));
+        saveThenPlay(f, sys);
       });
     }
 
@@ -603,17 +792,9 @@
         return;
       }
       if (ext === "swf") {
-        var swfName = f.name.replace(/\.swf$/i, "");
-        f.arrayBuffer().then(function (buf) {
-          pendingSwf = { data: buf };
-          launchFlashData(swfName);
-        }, function () {
-          alert("Sorry, that Flash file couldn't be read. Try another one!");
-          stop();
-        });
+        saveThenPlay(f, "flash");
       } else if (EXT2SYS[ext]) {
-        blobUrl = URL.createObjectURL(f);
-        launchEmu(EXT2SYS[ext], blobUrl, f.name.replace(/\.[^.]+$/, ""));
+        saveThenPlay(f, EXT2SYS[ext]);
       } else {
         alert("Sorry, that kind of file can't play here. " +
               "Try a .nes, .smc, .sfc, .gb, .gbc, .gba, .md, .gen, " +
@@ -622,6 +803,7 @@
         stop();
       }
     });
+    renderSaved();
   })();
 </script>
 

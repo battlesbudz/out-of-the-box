@@ -407,6 +407,10 @@
         }
         html +=
           '<button type="button" id="stuck-retry">Try again</button>';
+        if (gate) {
+          html += '<button type="button" id="stuck-pickbios" ' +
+            'class="secondary">Pick the BIOS file</button>';
+        }
         if (biosFile && gate) {
           html += '<button type="button" id="stuck-nobios" ' +
             'class="secondary">' +
@@ -423,6 +427,29 @@
         panel.querySelector("#stuck-retry").addEventListener("click", function () {
           location.reload();
         });
+        var pb = panel.querySelector("#stuck-pickbios");
+        if (pb) {
+          pb.addEventListener("click", function () {
+            // Never a dead end: from here the family can always
+            // hand the player a BIOS file. It is saved the same
+            // way the pick gate saves it, then the game reloads
+            // and boots with it.
+            var input = document.createElement("input");
+            input.type = "file";
+            input.style.display = "none";
+            panel.appendChild(input);
+            input.addEventListener("change", function () {
+              var f = input.files && input.files[0];
+              if (!f) return;
+              var filed = gate.filedName(f.name);
+              storeBios(gate.key, { blob: f, name: filed }).then(function () {
+                try { sessionStorage.removeItem("ootb-skip-bios"); } catch (e) { /* ignore */ }
+                location.reload();
+              });
+            });
+            input.click();
+          });
+        }
         var nb = panel.querySelector("#stuck-nobios");
         if (nb) {
           nb.addEventListener("click", function () {
@@ -454,9 +481,27 @@
       function watchBoot(biosFile, biosFromBox) {
         var began = Date.now();
         var failedAt = 0;
+        var biosLabelAt = 0;
         var t = setInterval(function () {
           var emu = window.EJS_emulator;
           if (emu && emu.started) { clearInterval(t); return; }
+          // The emulator's own loading label can sit on
+          // "Download Game BIOS" forever (seen on a real phone
+          // with a user-added PlayStation game). That label is
+          // not a way forward, so if it is still showing after
+          // 25 seconds, replace it with our panel, which always
+          // offers picking a BIOS file or trying without one.
+          var label = document.querySelector("#game .ejs_loading_text, #game .ejs--loading-text");
+          var labelText = label ? label.textContent : "";
+          if (/Download Game BIOS/i.test(labelText) ||
+              /Download Game BIOS/i.test(document.body.innerText || "")) {
+            if (!biosLabelAt) biosLabelAt = Date.now();
+            if (Date.now() - biosLabelAt > 25000) {
+              clearInterval(t);
+              showStuckPanel(biosFile, biosFromBox);
+              return;
+            }
+          }
           if (emu && emu.failedToStart) {
             if (!failedAt) failedAt = Date.now();
             if (Date.now() - failedAt > 3000) {
@@ -465,7 +510,7 @@
             }
             return;
           }
-          if (Date.now() - began > 90000) {
+          if (Date.now() - began > 45000) {
             clearInterval(t);
             showStuckPanel(biosFile, biosFromBox);
           }
