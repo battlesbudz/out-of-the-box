@@ -477,12 +477,12 @@
       box.scrollIntoView({ behavior: "smooth", block: "start" });
     }
     function launchEmu(sys, url, name) {
-      launch("play.html?mode=emu&core=" + encodeURIComponent(CORES[sys]) +
+      launch("play.html?v=20261211b&mode=emu&core=" + encodeURIComponent(CORES[sys]) +
              "&url=" + encodeURIComponent(url) +
              "&name=" + encodeURIComponent(name), name);
     }
     function launchFlashData(name) {
-      launch("play.html?mode=flash&via=picker&name=" +
+      launch("play.html?v=20261211b&mode=flash&via=picker&name=" +
              encodeURIComponent(name), name);
     }
     // The player frame announces itself once its Flash player is up;

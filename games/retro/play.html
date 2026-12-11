@@ -93,10 +93,21 @@
     var msg = document.getElementById("msg");
 
     function fail(text) { msg.textContent = text; msg.style.display = "flex"; }
+    // Set by startEmu so any failure surface can offer the BIOS
+    // pick instead of dead-ending (see failPanel in the emu path).
+    var bootBiosFile = null, bootBiosFromBox = false, emuCore = null;
     window.addEventListener("error", function (e) {
-      if (msg.style.display !== "none") {
-        msg.textContent = "Hmm, that game couldn't start. Pick another one!";
-      }
+      if (!e.message || msg.style.display === "none") return;
+      // A stray error during load must not instantly declare the
+      // game dead: give startup a few seconds, then only fail if
+      // no emulator UI ever appeared.
+      setTimeout(function () {
+        if (msg.style.display === "none") return;
+        if (document.querySelector("#game .ejs--parent, #game canvas")) return;
+        if (window.EJS_emulator && window.EJS_emulator.started) return;
+        if (typeof window.failPanel === "function") window.failPanel();
+        else msg.textContent = "Hmm, that game couldn't start. Pick another one!";
+      }, 4000);
     });
 
     var viaPicker = mode === "flash" && q.get("via") === "picker";
@@ -201,7 +212,42 @@
 {"block":true,"fontSize":14,"id":"r2","input_value":13,"left":145,"location":"center","text":"R2","type":"button"}
       ];
 
+      var cachePurgeDone = false;
       function startEmu(biosFile, biosFromBox) {
+        bootBiosFile = biosFile; bootBiosFromBox = !!biosFromBox;
+        emuCore = core;
+        window.failPanel = failPanel;
+        // One-time purge of EmulatorJS's own caches. A phone that
+        // loaded the player during a broken publish can hold
+        // poisoned cached core/game/BIOS entries that make every
+        // later boot fail instantly; clearing them once lets the
+        // fixed player start clean. Saved games live in a
+        // different database and are untouched.
+        if (!cachePurgeDone) {
+          cachePurgeDone = true;
+          var purgeV = null;
+          try { purgeV = localStorage.getItem("ootb-retro-cache-v"); } catch (e) { purgeV = "2"; }
+          if (purgeV !== "2") {
+            try { localStorage.setItem("ootb-retro-cache-v", "2"); } catch (e) { /* ignore */ }
+            var dbs = ["EmulatorJS-Cache", "EmulatorJS-roms", "EmulatorJS-core",
+                       "EmulatorJS-bios", "EmulatorJS-states"];
+            var left = dbs.length, resumed = false;
+            var resume = function () {
+              if (resumed) return; resumed = true;
+              startEmu(biosFile, biosFromBox);
+            };
+            dbs.forEach(function (n) {
+              try {
+                var r = indexedDB.deleteDatabase(n);
+                r.onsuccess = r.onerror = r.onblocked = function () {
+                  if (--left <= 0) resume();
+                };
+              } catch (e) { if (--left <= 0) resume(); }
+            });
+            setTimeout(resume, 1500);
+            return;
+          }
+        }
         window.EJS_player = "#game";
         window.EJS_core = EJS_CORES[core] || core;
         window.EJS_gameUrl = url;
@@ -282,11 +328,11 @@
           window.EJS_pathtodata = local ? "data/" :
             "https://cdn.emulatorjs.org/4.2.3/data/";
           var l = document.createElement("script");
-          l.src = local ? "data/loader.js" :
+          l.src = local ? "data/loader.js?v=20261211b" :
             "https://cdn.emulatorjs.org/4.2.3/data/loader.js";
           l.onerror = function () {
             if (loaderTried.length < 2) loadEngine(!local);
-            else fail("The game player couldn't load.");
+            else failPanel();
           };
           document.body.appendChild(l);
         }
@@ -310,14 +356,14 @@
           var errEl = document.querySelector("#game .ejs_error_text");
           if (errEl && errEl.textContent.trim()) {
             clearInterval(watch);
-            fail("That game couldn't start. Pick another one!");
+            failPanel();
           }
         }, 500);
         // The loader flags total load failure with this event; swap
         // the loading note for a plain failure message instead of
         // hanging.
         window.addEventListener("ejs-load-failed", function () {
-          fail("That game couldn't start. Pick another one!");
+          failPanel();
         });
         // Watchdog: if no emulator UI has appeared within ~25 s,
         // startup has failed — say so plainly rather than loading
@@ -325,7 +371,7 @@
         setTimeout(function () {
           clearInterval(watch);
           if (!started && msg.style.display !== "none") {
-            fail("That game couldn't start. Pick another one!");
+            failPanel();
           }
         }, 25000);
         watchBoot(biosFile, biosFromBox);
@@ -399,6 +445,17 @@
           });
         }).catch(function () { return false; });
       }
+      // Every startup failure on a BIOS-gated system lands here:
+      // a panel that always offers picking the BIOS file, trying
+      // without it, or retrying — never a bare dead-end message.
+      function failPanel() {
+        window.failPanel = failPanel;
+        if (BIOS_GATES[emuCore || core]) {
+          showStuckPanel(bootBiosFile, bootBiosFromBox);
+        } else {
+          fail("That game couldn't start. Pick another one!");
+        }
+      }
       function showStuckPanel(biosFile, biosFromBox) {
         if (document.getElementById("stuck-panel")) return;
         msg.style.display = "none";
@@ -419,12 +476,13 @@
             "box. You can take that BIOS out and try the game " +
             "without it.</p>";
         }
-        html +=
-          '<button type="button" id="stuck-retry">Try again</button>';
         if (gate) {
-          html += '<button type="button" id="stuck-pickbios" ' +
-            'class="secondary">Pick the BIOS file</button>';
+          html += '<button type="button" id="stuck-pickbios">' +
+            'Pick the BIOS file</button>';
         }
+        html +=
+          '<button type="button" id="stuck-retry" ' +
+          'class="secondary">Try again</button>';
         if (biosFile && gate) {
           html += '<button type="button" id="stuck-nobios" ' +
             'class="secondary">' +
@@ -456,7 +514,9 @@
               var f = input.files && input.files[0];
               if (!f) return;
               var filed = gate.filedName(f.name);
-              storeBios(gate.key, { blob: f, name: filed }).then(function () {
+              f.arrayBuffer().then(function (buf) {
+                return storeBios(gate.key, { blob: new Blob([buf]), name: filed });
+              }).then(function () {
                 try { sessionStorage.removeItem("ootb-skip-bios"); } catch (e) { /* ignore */ }
                 location.reload();
               });
@@ -623,6 +683,7 @@
       var BIOS_GATES = {
         psx: {
           key: "psx",
+          expectedSize: 524288,
           boxBios: "bios/SCPH1001.BIN",
           body: "PlayStation games need one BIOS file from your own " +
             "PlayStation. It is a small file from a PlayStation you " +
@@ -723,11 +784,17 @@
           var f = input.files && input.files[0];
           if (!f) return;
           var filed = gate.filedName(f.name);
-          storeBios(gate.key, { blob: f, name: filed }).then(function () {
+          // Store a byte copy, not the picker File itself: on some
+          // phones a stored picker file's bytes stop being
+          // readable after a restart, poisoning every later boot.
+          f.arrayBuffer().then(function (buf) {
+            return storeBios(gate.key, { blob: new Blob([buf]), name: filed })
+              .then(function () { return buf; });
+          }).then(function (buf) {
             panel.remove();
             msg.style.display = "flex";
             msg.textContent = "Loading your game…";
-            startEmu(new File([f], filed, { type: f.type }));
+            startEmu(new File([buf], filed));
           });
         });
         panel.querySelector("#bios-skip").addEventListener("click", function () {
@@ -748,12 +815,34 @@
       } catch (e) { /* ignore */ }
       function storedOrPanel() {
         getStoredBios(gate.key).then(function (rec) {
-          if (rec && rec.blob) {
-            startEmu(new File([rec.blob], rec.name || gate.filedName(""),
-                               { type: rec.blob.type || "" }));
-          } else {
+          // A saved BIOS record can go bad (wrong size, a legacy
+          // record shape, a picker file whose bytes are no longer
+          // readable on this device). Booting with it anyway made
+          // games fail instantly with no way to pick a fresh one,
+          // so validate first: bad record -> delete it and show
+          // the pick panel again.
+          if (!rec || !(rec.blob instanceof Blob) || !rec.blob.size ||
+              (gate.expectedSize && rec.blob.size !== gate.expectedSize)) {
+            if (rec) deleteBios(gate.key);
             showBiosPanel(gate);
+            return;
           }
+          rec.blob.arrayBuffer().then(function (buf) {
+            var bytes = new Uint8Array(buf);
+            var anyNonZero = false;
+            for (var i = 0; i < bytes.length; i += 4096) {
+              if (bytes[i] !== 0) { anyNonZero = true; break; }
+            }
+            if (buf.byteLength !== rec.blob.size || !anyNonZero) {
+              deleteBios(gate.key);
+              showBiosPanel(gate);
+              return;
+            }
+            startEmu(new File([buf], rec.name || gate.filedName("")));
+          }).catch(function () {
+            deleteBios(gate.key);
+            showBiosPanel(gate);
+          });
         });
       }
       if (gate && !skipBiosOnce && gate.boxBios) {
