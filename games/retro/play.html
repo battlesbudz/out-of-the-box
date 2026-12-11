@@ -18,7 +18,7 @@
     color: #ffe1a8; font-size: 20px; text-align: center; padding: 20px;
   }
   #bios-panel {
-    position: absolute; inset: 0; z-index: 5;
+    position: absolute; inset: 0; z-index: 10003;
     display: flex; align-items: center; justify-content: center;
     background: #17100a; padding: 18px; overflow-y: auto;
   }
@@ -37,7 +37,7 @@
   }
   #bios-panel button.secondary { background: transparent; color: #ffe1a8; }
   #stuck-panel {
-    position: absolute; inset: 0; z-index: 7;
+    position: absolute; inset: 0; z-index: 10003;
     display: flex; align-items: center; justify-content: center;
     background: #17100a; padding: 18px; overflow-y: auto;
   }
@@ -56,7 +56,7 @@
   #stuck-panel button.secondary { background: transparent; color: #ffe1a8; }
   #stage { position: absolute; inset: 0; background: #000; }
   #big-btn {
-    position: absolute; top: 10px; left: 10px; z-index: 50;
+    position: absolute; top: 10px; left: 10px; z-index: 10002;
     padding: 12px 16px; font-size: 17px; font-weight: 700;
     border-radius: 12px; border: 2px solid #8a5a2b;
     background: rgba(23, 16, 10, 0.85); color: #ffe1a8;
@@ -224,7 +224,7 @@
   body:not(.psx-pad) #big-btn { padding: 8px 12px; font-size: 15px; }
   #big-note {
     position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%);
-    z-index: 6; max-width: 92vw; text-align: center;
+    z-index: 10004; max-width: 92vw; text-align: center;
     background: rgba(23, 16, 10, 0.92); color: #ffe1a8;
     font-size: 16px; line-height: 1.4; padding: 12px 16px;
     border-radius: 12px; border: 2px solid #8a5a2b;
@@ -235,7 +235,7 @@
 <div id="msg">Loading your game…</div>
 <div id="stage">
   <div id="game"></div>
-  <button id="big-btn" type="button" hidden>⛶ Play big</button>
+  <button id="big-btn" type="button">⛶ Play big</button>
 </div>
 
 <script>
@@ -302,6 +302,59 @@
         }
       }, 60000);
     }
+
+
+    // Big-play mode, set up for EVERY mode (emulator and Flash)
+    // before either starts, and the button is visible from the
+    // moment the player opens. It used to start hidden and only
+    // unhide when a watcher saw the emulator UI — but that
+    // watcher was killed by a 25-second watchdog, so any game
+    // whose UI took longer than that to appear (a 500+ MB disc
+    // zip unzipping on a phone) lost the button forever: Tony
+    // Hawk loaded and played with no fullscreen control at all.
+    // Flash never unhid it either. Now nothing gates it.
+    var bigBtn = document.getElementById("big-btn");
+    var stage = document.getElementById("stage");
+    function bigNote(text) {
+      var n = document.createElement("div");
+      n.id = "big-note";
+      n.textContent = text;
+      document.body.appendChild(n);
+      setTimeout(function () { n.remove(); }, 4500);
+    }
+    bigBtn.addEventListener("click", function () {
+      if (document.fullscreenElement) {
+        document.exitFullscreen();
+        return;
+      }
+      if (!stage.requestFullscreen) {
+        bigNote("Big play isn't available in this browser. " +
+                "The game still plays right here.");
+        return;
+      }
+      var p = stage.requestFullscreen();
+      if (p && p.catch) {
+        p.then(function () {
+          if (screen.orientation && screen.orientation.lock) {
+            var lp = screen.orientation.lock("landscape");
+            if (lp && lp.catch) lp.catch(function () { /* the lock is a bonus; fullscreen still helps */ });
+          }
+        }).catch(function () {
+          bigNote("Big play isn't available in this browser. " +
+                  "The game still plays right here.");
+        });
+      }
+    });
+    document.addEventListener("fullscreenchange", function () {
+      if (document.fullscreenElement) {
+        bigBtn.textContent = "\u26f6 Make small";
+      } else {
+        bigBtn.textContent = "\u26f6 Play big";
+        if (screen.orientation && screen.orientation.unlock) {
+          try { screen.orientation.unlock(); } catch (e) { /* fine */ }
+        }
+      }
+    });
 
     if (mode === "flash") {
       window.RufflePlayer = window.RufflePlayer || {};
@@ -787,7 +840,6 @@
           if (document.querySelector("#game .ejs--parent, #game canvas")) {
             started = true;
             msg.style.display = "none";
-            document.getElementById("big-btn").hidden = false;
             clearInterval(watch);
             return;
           }
@@ -809,64 +861,21 @@
         // Watchdog: if no emulator UI has appeared within ~25 s,
         // startup has failed — say so plainly rather than loading
         // forever.
+        // A big added game (a 500+ MB disc zip) can take far
+        // longer than 25 s to hand over and unzip on a phone.
+        // The old watchdog killed the UI watcher at 25 s, which
+        // is what stranded the Play big button hidden. Now the
+        // watcher lives until the UI appears, and total silence
+        // only fails after three minutes.
         setTimeout(function () {
-          clearInterval(watch);
-          if (!started && msg.style.display !== "none") {
+          if (!started && msg.style.display !== "none" &&
+              !document.querySelector("#game .ejs--parent, #game canvas")) {
+            clearInterval(watch);
             failPanel();
           }
-        }, 25000);
+        }, 180000);
         watchBoot(biosFile, biosFromBox);
       }
-
-      // Big-play mode: the player frame is small in portrait, which
-      // squeezes the touch controls over the game. This button puts
-      // the player on the whole screen and, where the browser
-      // allows it (Android Chrome), locks the screen sideways so
-      // the controls get the sides of a landscape screen. Where
-      // fullscreen or the lock is not available, the button says
-      // so plainly and the game keeps playing in the frame.
-      var bigBtn = document.getElementById("big-btn");
-      var stage = document.getElementById("stage");
-      function bigNote(text) {
-        var n = document.createElement("div");
-        n.id = "big-note";
-        n.textContent = text;
-        document.body.appendChild(n);
-        setTimeout(function () { n.remove(); }, 4500);
-      }
-      bigBtn.addEventListener("click", function () {
-        if (document.fullscreenElement) {
-          document.exitFullscreen();
-          return;
-        }
-        if (!stage.requestFullscreen) {
-          bigNote("Big play isn't available in this browser. " +
-                  "The game still plays right here.");
-          return;
-        }
-        var p = stage.requestFullscreen();
-        if (p && p.catch) {
-          p.then(function () {
-            if (screen.orientation && screen.orientation.lock) {
-              var lp = screen.orientation.lock("landscape");
-              if (lp && lp.catch) lp.catch(function () { /* the lock is a bonus; fullscreen still helps */ });
-            }
-          }).catch(function () {
-            bigNote("Big play isn't available in this browser. " +
-                    "The game still plays right here.");
-          });
-        }
-      });
-      document.addEventListener("fullscreenchange", function () {
-        if (document.fullscreenElement) {
-          bigBtn.textContent = "⛶ Make small";
-        } else {
-          bigBtn.textContent = "⛶ Play big";
-          if (screen.orientation && screen.orientation.unlock) {
-            try { screen.orientation.unlock(); } catch (e) { /* fine */ }
-          }
-        }
-      });
 
       // Boot watchdog: the emulator UI appearing is not the game
       // starting. If the game itself has not started within 90
@@ -1025,7 +1034,9 @@
             }
             return;
           }
-          if (Date.now() - began > 45000) {
+          var bootLimit = (gameFile && gameFile.size > 100 * 1024 * 1024)
+            ? 240000 : 45000;
+          if (Date.now() - began > bootLimit) {
             clearInterval(t);
             showStuckPanel(biosFile, biosFromBox);
           }

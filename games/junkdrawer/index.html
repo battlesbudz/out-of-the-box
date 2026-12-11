@@ -174,6 +174,7 @@
     var title = document.getElementById("jd-player-title");
     var blobUrl = null;
     var pendingSwf = null;
+    var pendingFile = null;
 
     function launch(src, name) {
       frame.src = src;
@@ -184,7 +185,7 @@
     function launchEmu(sys, url, name) {
       document.getElementById("jd-frame-wrap").classList
         .toggle("psx-deck", sys === "psx");
-      launch("../retro/play.html?v=20261211d&mode=emu&core=" + encodeURIComponent(CORES[sys]) +
+      launch("../retro/play.html?v=20261211f&mode=emu&core=" + encodeURIComponent(CORES[sys]) +
              "&url=" + encodeURIComponent(url) +
              "&name=" + encodeURIComponent(name), name);
     }
@@ -195,6 +196,16 @@
       if (e.origin && e.origin !== "null" && e.origin !== location.origin) return;
       var d = e.data;
       if (d && d.type === "ootb-stop") stop();
+    });
+    window.addEventListener("message", function (e) {
+      if (e.source !== frame.contentWindow) return;
+      if (e.origin && e.origin !== "null" && e.origin !== location.origin) return;
+      var d = e.data;
+      if (d && d.type === "ootb-game-ready" && pendingFile) {
+        frame.contentWindow.postMessage(
+          { type: "ootb-game-file", file: pendingFile },
+          location.origin && location.origin !== "null" ? location.origin : "*");
+      }
     });
     window.addEventListener("message", function (e) {
       if (!pendingSwf) return;
@@ -212,6 +223,7 @@
       box.hidden = true;
       if (blobUrl) { URL.revokeObjectURL(blobUrl); blobUrl = null; }
       pendingSwf = null;
+      pendingFile = null;
     }
     document.getElementById("jd-player-stop").addEventListener("click", stop);
 
@@ -222,14 +234,23 @@
       if (g.sys === "flash") {
         g.blob.arrayBuffer().then(function (buf) {
           pendingSwf = buf;
-          launch("../retro/play.html?v=20261211d&mode=flash&via=picker&name=" +
+          launch("../retro/play.html?v=20261211f&mode=flash&via=picker&name=" +
                  encodeURIComponent(g.name), g.name);
         }, function () {
           alert("Sorry, that Flash game couldn't be read from the drawer.");
         });
       } else {
-        blobUrl = URL.createObjectURL(g.blob);
-        launchEmu(g.sys, blobUrl, g.name);
+        // Hand the game over as a File with its real name, like
+        // the retro shelf does. A nameless blob: address never
+        // gets unzipped by EmulatorJS, so zip games in the
+        // drawer started an empty core.
+        var fname = g.fileName || (g.name + (g.ext ? "." + g.ext : ""));
+        pendingFile = new File([g.blob], fname);
+        document.getElementById("jd-frame-wrap").classList
+          .toggle("psx-deck", g.sys === "psx");
+        launch("../retro/play.html?v=20261211f&mode=emu&via=picker&core=" +
+               encodeURIComponent(CORES[g.sys]) +
+               "&name=" + encodeURIComponent(g.name), g.name);
       }
     }
 
