@@ -185,7 +185,7 @@
     function launchEmu(sys, url, name) {
       document.getElementById("jd-frame-wrap").classList
         .toggle("psx-deck", sys === "psx");
-      launch("../retro/play.html?v=20261211g&mode=emu&core=" + encodeURIComponent(CORES[sys]) +
+      launch("../retro/play.html?v=20261211h&mode=emu&core=" + encodeURIComponent(CORES[sys]) +
              "&url=" + encodeURIComponent(url) +
              "&name=" + encodeURIComponent(name), name);
     }
@@ -234,7 +234,7 @@
       if (g.sys === "flash") {
         g.blob.arrayBuffer().then(function (buf) {
           pendingSwf = buf;
-          launch("../retro/play.html?v=20261211g&mode=flash&via=picker&name=" +
+          launch("../retro/play.html?v=20261211h&mode=flash&via=picker&name=" +
                  encodeURIComponent(g.name), g.name);
         }, function () {
           alert("Sorry, that Flash game couldn't be read from the drawer.");
@@ -248,7 +248,7 @@
         pendingFile = new File([g.blob], fname);
         document.getElementById("jd-frame-wrap").classList
           .toggle("psx-deck", g.sys === "psx");
-        launch("../retro/play.html?v=20261211g&mode=emu&via=picker&core=" +
+        launch("../retro/play.html?v=20261211h&mode=emu&via=picker&core=" +
                encodeURIComponent(CORES[g.sys]) +
                "&name=" + encodeURIComponent(g.name), g.name);
       }

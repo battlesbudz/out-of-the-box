@@ -68,6 +68,19 @@
     cursor: pointer;
   }
 
+  #touch-drive-btn {
+    position: absolute; top: 10px; right: 10px; z-index: 10002;
+    display: none; padding: 7px 9px; font-size: 13px; font-weight: 700;
+    line-height: 1.2; border-radius: 8px; border: 2px solid #8a5a2b;
+    background: rgba(23, 16, 10, 0.85); color: #ffe1a8; cursor: pointer;
+  }
+  #drive-dot {
+    position: absolute; z-index: 10001; display: none;
+    width: 46px; height: 46px; margin: -23px 0 0 -23px;
+    border-radius: 50%; border: 3px solid rgba(255, 225, 168, 0.95);
+    background: rgba(255, 180, 60, 0.25); pointer-events: none;
+  }
+
   /* PlayStation touch controls. Exactly two analog sticks (left
      and right nipple zones) plus a real D-pad cross; every button
      has its own space and no stick zone covers a button. Three
@@ -241,6 +254,8 @@
 <div id="stage">
   <div id="game"></div>
   <button id="big-btn" type="button">⛶ Play big</button>
+  <button id="touch-drive-btn" type="button" aria-pressed="false">🚗 Touch drive OFF</button>
+  <div id="drive-dot"></div>
 </div>
 
 <script>
@@ -639,9 +654,101 @@
         function isUiTarget(t) {
           var el = t && t.target;
           return !!(el && el.closest && el.closest(
-            "#big-btn, #bios-panel, #stuck-panel, .ejs_menu_bar, " +
+            "#big-btn, #touch-drive-btn, #bios-panel, #stuck-panel, " +
+            ".ejs_menu_bar, " +
             ".ejs_virtualGamepad_open, .ejs_settings_parent, " +
             ".ejs_popup_container"));
+        }
+        // DS touch drive (2026-12-11, Sophia / Mario Kart DS):
+        // a finger on the TOP screen steers toward the finger and
+        // holds A (accelerate) while it is down; lift to coast.
+        // Steering is digital, so off-centre fingers pulse
+        // left/right with a duty cycle that grows with distance
+        // from centre (dead zone in the middle, full lock near
+        // the edge). The bottom screen keeps real DS touch for
+        // menus/items, and exact L/R taps still win over the
+        // drive layer so items stay reachable. Default ON for DS,
+        // remembered per device; OFF restores pure D-pad/buttons.
+        var driveOn = false, driveFinger = null, driveTimer = null;
+        var driveDir = 0, driveFrac = 0, driveSteer = 0;
+        var driveBtn = document.getElementById("touch-drive-btn");
+        var driveDot = document.getElementById("drive-dot");
+        function paintDriveBtn() {
+          if (!driveBtn) return;
+          driveBtn.style.display = core === "nds" ? "block" : "none";
+          driveBtn.textContent = "🚗 Touch drive " + (driveOn ? "ON" : "OFF");
+          driveBtn.setAttribute("aria-pressed", driveOn ? "true" : "false");
+        }
+        function topScreenRect() {
+          var cv = document.querySelector(".ejs_canvas") ||
+                   document.querySelector("#game canvas");
+          if (!cv) return null;
+          var r = cv.getBoundingClientRect();
+          if (!r.width || !r.height) return null;
+          // DS screens stacked: 256x384 content letterboxed in
+          // the canvas; the top screen is its upper half.
+          var w = Math.min(r.width, r.height * 2 / 3), h = w * 1.5;
+          return { left: r.left + (r.width - w) / 2,
+                   top: r.top + (r.height - h) / 2,
+                   width: w, height: h / 2 };
+        }
+        function driveAim(x) {
+          var s = topScreenRect();
+          if (!s) { driveDir = 0; driveFrac = 0; return; }
+          var dx = (x - (s.left + s.width / 2)) / (s.width / 2);
+          dx = Math.max(-1, Math.min(1, dx));
+          var a = Math.abs(dx);
+          if (a < 0.18) { driveDir = 0; driveFrac = 0; return; }
+          driveDir = dx < 0 ? 6 : 7;
+          driveFrac = Math.min(1, (a - 0.18) / 0.45);
+        }
+        function driveTick() {
+          if (driveFinger == null) return;
+          var want = 0;
+          if (driveDir && driveFrac > 0 &&
+              (performance.now() % 120) / 120 < driveFrac) want = driveDir;
+          if (want !== driveSteer) {
+            if (driveSteer) release(driveSteer, null);
+            if (want) press(want, null);
+            driveSteer = want;
+          }
+        }
+        function moveDriveDot(x, y) {
+          if (!driveDot) return;
+          driveDot.style.display = "block";
+          driveDot.style.left = x + "px";
+          driveDot.style.top = y + "px";
+        }
+        function startDrive(id, x, y) {
+          driveFinger = id;
+          press(0, null); // A: accelerate while the finger is down
+          driveAim(x);
+          moveDriveDot(x, y);
+          driveTick();
+          driveTimer = setInterval(driveTick, 25);
+        }
+        function stopDrive() {
+          if (driveFinger == null) return;
+          driveFinger = null;
+          if (driveTimer) { clearInterval(driveTimer); driveTimer = null; }
+          if (driveSteer) { release(driveSteer, null); driveSteer = 0; }
+          driveDir = 0; driveFrac = 0;
+          release(0, null); // lift = coast
+          if (driveDot) driveDot.style.display = "none";
+        }
+        if (core === "nds") {
+          try {
+            driveOn = localStorage.getItem("ootb-ds-touch-drive") !== "0";
+          } catch (e) { driveOn = true; }
+          paintDriveBtn();
+          if (driveBtn) driveBtn.addEventListener("click", function () {
+            driveOn = !driveOn;
+            try {
+              localStorage.setItem("ootb-ds-touch-drive", driveOn ? "1" : "0");
+            } catch (e) { /* private mode: session only */ }
+            if (!driveOn) stopDrive();
+            paintDriveBtn();
+          });
         }
         function dpadDirs(c, x, y) {
           var r = c.rect;
@@ -693,6 +800,24 @@
             return false;
           }
           var x = t.clientX, y = t.clientY;
+          if (core === "nds" && driveOn) {
+            var c0 = exactHit(x, y);
+            var shoulder = c0 && c0.kind === "button" &&
+                           (c0.value === 10 || c0.value === 11);
+            var scr = shoulder ? null : topScreenRect();
+            if (scr && x >= scr.left && x <= scr.left + scr.width &&
+                y >= scr.top && y <= scr.top + scr.height) {
+              if (driveFinger == null) {
+                fingers[t.identifier] = { kind: "drive", dirs: [] };
+                startDrive(t.identifier, x, y);
+              } else {
+                // Second finger on the top screen while driving:
+                // ignore it rather than pile up button inputs.
+                fingers[t.identifier] = { kind: "blocked", dirs: [] };
+              }
+              return true;
+            }
+          }
           // A drawn button/D-pad under the finger wins; otherwise
           // a stick zone owns the finger outright, even where a
           // button's grown fringe overlaps the stick.
@@ -718,6 +843,13 @@
           if (!f || f.kind === "stick" || f.kind === "empty" ||
               f.kind === "ui") return false;
           var x = t.clientX, y = t.clientY;
+          if (f.kind === "drive") {
+            if (driveOn && driveFinger === t.identifier) {
+              driveAim(x); moveDriveDot(x, y); driveTick();
+            }
+            return true;
+          }
+          if (f.kind === "blocked") return true;
           if (f.kind === "dpad") {
             setDpad(f, { kind: "dpad", el: f.el,
                          rect: f.el.getBoundingClientRect() }, x, y);
@@ -762,6 +894,8 @@
           var f = fingers[t.identifier];
           if (!f) return false;
           delete fingers[t.identifier];
+          if (f.kind === "drive") { stopDrive(); return true; }
+          if (f.kind === "blocked") return true;
           if (f.kind === "button") {
             if (f.value != null) release(f.value, f.el);
             return true;
@@ -770,6 +904,7 @@
           return false;
         }
         function releaseAll() {
+          stopDrive();
           Object.keys(fingers).forEach(function (id) {
             var f = fingers[id];
             if (f.kind === "button" && f.value != null) release(f.value, f.el);
