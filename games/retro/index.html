@@ -483,12 +483,12 @@
     function launchEmu(sys, url, name) {
       document.getElementById("player-frame-wrap").classList
         .toggle("psx-deck", sys === "psx");
-      launch("play.html?v=20261211h&mode=emu&core=" + encodeURIComponent(CORES[sys]) +
+      launch("play.html?v=20261211i&mode=emu&core=" + encodeURIComponent(CORES[sys]) +
              "&url=" + encodeURIComponent(url) +
              "&name=" + encodeURIComponent(name), name);
     }
     function launchFlashData(name) {
-      launch("play.html?v=20261211h&mode=flash&via=picker&name=" +
+      launch("play.html?v=20261211i&mode=flash&via=picker&name=" +
              encodeURIComponent(name), name);
     }
     // The player frame announces itself once its Flash player is up;
@@ -604,7 +604,7 @@
       pendingGameFile = file;
       document.getElementById("player-frame-wrap").classList
         .toggle("psx-deck", sys === "psx");
-      launch("play.html?v=20261211h&mode=emu&via=picker&core=" +
+      launch("play.html?v=20261211i&mode=emu&via=picker&core=" +
              encodeURIComponent(CORES[sys]) +
              "&name=" + encodeURIComponent(name), name);
     }

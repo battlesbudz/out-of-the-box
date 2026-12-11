@@ -512,14 +512,14 @@
       // reach Battles's phone for GBA.
       var TOUCH_VALUES = {
         nes:  { b: 0, a: 8, start: 3, select: 2 },
-        snes: { x: 9, y: 1, a: 0, b: 8, start: 3, select: 2, l: 10, r: 11 },
-        nds:  { x: 9, y: 1, a: 0, b: 8, start: 3, select: 2, l: 10, r: 11 },
+        snes: { x: 9, y: 1, a: 8, b: 0, start: 3, select: 2, l: 10, r: 11 },
+        nds:  { x: 9, y: 1, a: 8, b: 0, start: 3, select: 2, l: 10, r: 11 },
         gb:   { a: 8, b: 0, start: 3, select: 2 },
         gba:  { b: 0, a: 8, start: 3, select: 2, l: 10, r: 11 },
         segaMD: { a: 1, b: 0, c: 8, x: 10, y: 9, z: 11, mode: 2, start: 3 },
         segacd: { a: 1, b: 0, c: 8, x: 10, y: 9, z: 11, mode: 2, start: 3 },
-        sms:  { a: 1, b: 0, c: 8, x: 10, y: 9, z: 11, mode: 2, start: 3 },
-        gg:   { a: 1, b: 0, c: 8, x: 10, y: 9, z: 11, mode: 2, start: 3 },
+        sms:  { button_1: 0, button_2: 8, pause: 2 },
+        gg:   { button_1: 0, button_2: 8, start: 3 },
         pce:  { ii: 0, i: 8, run: 3, select: 2 },
         tgcd: { ii: 0, i: 8, run: 3, select: 2 },
         arcade: { y: 9, x: 1, b: 8, a: 0 },
@@ -721,7 +721,7 @@
         }
         function startDrive(id, x, y) {
           driveFinger = id;
-          press(0, null); // A: accelerate while the finger is down
+          press(values.a, null); // A (8): accelerate; 0 is B = brake/reverse
           driveAim(x);
           moveDriveDot(x, y);
           driveTick();
@@ -733,7 +733,7 @@
           if (driveTimer) { clearInterval(driveTimer); driveTimer = null; }
           if (driveSteer) { release(driveSteer, null); driveSteer = 0; }
           driveDir = 0; driveFrac = 0;
-          release(0, null); // lift = coast
+          release(values.a, null); // lift = coast
           if (driveDot) driveDot.style.display = "none";
         }
         if (core === "nds") {
