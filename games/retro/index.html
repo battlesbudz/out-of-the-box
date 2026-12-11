@@ -362,7 +362,7 @@
     PlayStation the first time you play — the player will ask for it.
     Nothing about that file ever leaves this box.</p>
     <div class="games">
-      <button class="game" type="button" data-sys="psx" data-url="roms/psx/voxide.bin" data-name="VoXide">
+      <button class="game" type="button" data-sys="psx" data-url="roms/psx/voxide.bin" data-remote="https://raw.githubusercontent.com/battlesbudz/out-of-the-box/54d5fccec430d3f7028fa2c8fd89e015440f379e/games/retro/roms/psx/voxide.bin" data-sha256="a02712375f8bd2f9f65cbb4407410f87c9d38b3d8370b5ad43be326e3fb1c6a1" data-name="VoXide">
         <span class="icon">🧊</span><span class="name">VoXide</span>
         <span class="sub">Explore a blocky world, dig and build</span>
       </button>
@@ -535,6 +535,7 @@
         var url = this.getAttribute("data-url");
         var name = this.getAttribute("data-name");
         var remote = this.getAttribute("data-remote");
+        var remoteSha = this.getAttribute("data-sha256");
         if (!remote) { launchEmu(sys, url, name); return; }
         // Pull-on-demand (same pattern as the Videos shelf): the copy
         // bundled with the box always wins — on the Pi the game file
@@ -549,7 +550,25 @@
           blobUrl = URL.createObjectURL(b);
           launchEmu(sys, blobUrl, name);
         }).catch(function () {
-          launchEmu(sys, remote, name);
+          if (!remoteSha) { launchEmu(sys, remote, name); return; }
+          // On-demand disc image: fetch it, verify SHA-256 against
+          // the pinned copy, and only then boot. A mismatch is a
+          // plain refusal, never a silent boot of the wrong file.
+          fetch(remote).then(function (r) {
+            if (!r.ok) throw new Error("remote fetch failed");
+            return r.arrayBuffer();
+          }).then(function (buf) {
+            return crypto.subtle.digest("SHA-256", buf).then(function (h) {
+              var hex = Array.prototype.map.call(new Uint8Array(h), function (b) {
+                return ("0" + b.toString(16)).slice(-2);
+              }).join("");
+              if (hex !== remoteSha) throw new Error("hash mismatch");
+              blobUrl = URL.createObjectURL(new Blob([buf]));
+              launchEmu(sys, blobUrl, name);
+            });
+          }).catch(function () {
+            alert("Sorry, " + name + " couldn't be fetched for the preview. Check the connection and tap it again.");
+          });
         });
       });
     }

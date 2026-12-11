@@ -27,15 +27,15 @@ THE SOFTWARE.
 <script src="squeak.min.js"></script>
 <script>
 window.onload = function() {
-    SqueakJS.runSqueak("resources/etoys.image", sqCanvas, {
+    SqueakJS.runSqueak("https://cdn.jsdelivr.net/gh/llaske/sugarizer@60ccdbcb004de1a706749c7314edfa0d160288b4/activities/Etoys.activity/resources/etoys.image", sqCanvas, {
         appName: "Etoys",
         fixedWidth: 1200,
         fixedHeight: 900,
         fullscreen: true,
         spinner: sqSpinner,
-        files: ["etoys.changes", "EtoysV5.stc"],
+        files: [new URL("resources/etoys.changes", location.href).href, new URL("resources/EtoysV5.stc", location.href).href], // preview: keep local, only image is CDN
         root: "/Etoys",
-        templates: { "/Etoys": "." },   // templates are relative to image dir
+        templates: { "/Etoys": new URL("resources", location.href).href }, // preview: image loads from pinned CDN copy, templates stay local
         onQuit: () => history.back(),
     });
 };

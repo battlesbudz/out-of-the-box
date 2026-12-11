@@ -1,4 +1,4 @@
-importScripts('ffmpeg.js');
+importScripts('https://raw.githubusercontent.com/Wicklets/wick-editor/f34f0d9512d7165e74c1910ea1aba9173ab8dec2/public/corelibs/video/ffmpeg.js'); /* preview shrink 2026-12-11: byte-identical pinned upstream; on the Pi ffmpeg.js is local */
 
 var now = Date.now;
 

@@ -158,6 +158,14 @@ its newer DualShock-capable core is used; on the box the same
 engine sits in this folder. Ruffle stays bundled in both.
 
 On demand:
+- VoXide (PlayStation) — fetched from this project's own repository
+  at the pinned commit that last hosted it in the preview, and
+  SHA-256-verified in the browser before it boots:
+  https://raw.githubusercontent.com/battlesbudz/out-of-the-box/54d5fccec430d3f7028fa2c8fd89e015440f379e/games/retro/roms/psx/voxide.bin
+  (sha256 a02712375f8bd2f9f65cbb4407410f87c9d38b3d8370b5ad43be326e3fb1c6a1)
+  On the box the disc image is bundled locally as always. The
+  preview also keeps only Ruffle's vanilla (non-SIMD) WebAssembly
+  build; the box keeps both.
 - Falling (NES) —
   https://cdn.jsdelivr.net/gh/xram64/falling-nes@52dcb8a951200562e696dfc2aba5d4d14edd0078/falling.nes
 - 2048, Alter Ego, Nova the Squirrel, Spacegulls (NES);
@@ -171,7 +179,7 @@ On demand:
 All other games had no upstream copy that a browser is allowed to
 fetch directly (their downloads sit behind release pages a web page
 cannot read), so the preview keeps hosting those few files itself.
-That includes VoXide (PlayStation), AcChen (Nintendo DS), Anguna
+That includes AcChen (Nintendo DS), Anguna
 (Game Boy Advance), Flight of Pigarus (Master System), The Sword
 of Stone demo (Game Gear), Riley's Letter Recycle (Sega CD) and
 Santatlantean (TurboGrafx-16). The new emulator cores (mGBA,

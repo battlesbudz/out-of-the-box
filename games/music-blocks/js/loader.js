@@ -277,7 +277,7 @@ requirejs.config({
         "howler": "lib/howler",
         "Chart": "lib/Chart",
         "abcjs": "lib/abc.min",
-        "samples": "sounds/samples",
+        "samples": "https://cdn.jsdelivr.net/gh/sugarlabs/musicblocks@ae57cca705acedb634cf5d08d2b459acb90dbcd6/sounds/samples",
         "planet": "js/planet",
         "tonejsMidi": "node_modules/@tonejs/midi/dist/Midi",
         "p5.min": "lib/p5.min",
@@ -497,9 +497,16 @@ requirejs(["i18next", "i18nextHttpBackend"], function (i18next, i18nextHttpBacke
                         escapeValue: false
                     },
                     backend: {
-                        loadPath: ASSET_VERSION
-                            ? `locales/{{lng}}.json?${ASSET_VERSION}`
-                            : "locales/{{lng}}.json"
+                        // Preview shrink 2026-12-11: only en.json is
+                        // hosted with the preview; other languages load
+                        // on demand from the pinned upstream copy
+                        // (byte-identical). On the Pi every locale is
+                        // local and this file is the master copy.
+                        loadPath: function (lngs) {
+                            return lngs[0] === "en"
+                                ? "locales/en.json"
+                                : "https://cdn.jsdelivr.net/gh/sugarlabs/musicblocks@ae57cca705acedb634cf5d08d2b459acb90dbcd6/locales/{{lng}}.json";
+                        }
                     }
                 },
                 function (err) {
