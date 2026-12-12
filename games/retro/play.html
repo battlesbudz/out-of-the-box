@@ -207,6 +207,120 @@
     body.psx-pad .b_r2 { left: 87% !important; width: 12%; }
   }
 
+
+  /* Nintendo 3DS touch controls: Circle Pad (one stick, left),
+     a real D-pad cross above it, A/B/X/Y diamond on the right,
+     L / Select / Start / R along the bottom. The two game
+     screens stay in the middle and the bottom screen keeps its
+     real touch: the gamepad parent lets touches fall through
+     everywhere except on the controls themselves. Portrait puts
+     the screens on top and the controls in a deck below, like
+     PlayStation; landscape uses the side bars. Scoped to
+     body.n3ds-pad so no other system changes. */
+  body.n3ds-pad #big-btn { padding: 8px 12px; font-size: 15px; }
+  #back-btn {
+    position: absolute; top: 10px; right: 10px; z-index: 10002;
+    display: none; padding: 8px 12px; font-size: 15px; font-weight: 700;
+    line-height: 1.2; border-radius: 8px; border: 2px solid #8a5a2b;
+    background: rgba(23, 16, 10, 0.85); color: #ffe1a8; cursor: pointer;
+  }
+  body.n3ds-pad #back-btn { display: block; }
+  body.n3ds-pad .ejs_virtualGamepad_parent {
+    bottom: 0 !important; left: 0 !important; width: 100%; height: 100% !important;
+    pointer-events: none;
+  }
+  body.n3ds-pad .ejs_virtualGamepad_left,
+  body.n3ds-pad .ejs_virtualGamepad_right {
+    bottom: 0 !important; width: 156px; height: 100% !important; pointer-events: none;
+  }
+  body.n3ds-pad .ejs_virtualGamepad_left { left: 0 !important; }
+  body.n3ds-pad .ejs_virtualGamepad_right { right: 0 !important; }
+  body.n3ds-pad .ejs_virtualGamepad_top { display: none; }
+  body.n3ds-pad .ejs_virtualGamepad_bottom {
+    left: 50% !important; margin-left: 0 !important; transform: translateX(-50%);
+    bottom: 6px !important; width: 348px; max-width: 100%; height: 36px !important;
+    pointer-events: none;
+  }
+  body.n3ds-pad .ejs_virtualGamepad_button,
+  body.n3ds-pad .b_l_stick, body.n3ds-pad .b_dpad { pointer-events: auto; }
+  body.n3ds-pad .ejs_virtualGamepad_button {
+    color: #fff; text-shadow: 0 1px 2px #000;
+    background-color: rgba(255, 255, 255, 0.18);
+  }
+  body.n3ds-pad .b_dpad {
+    position: absolute; left: 16px !important; top: 76px !important;
+    width: 104px; height: 104px !important;
+  }
+  body.n3ds-pad .b_l_stick {
+    position: absolute; left: 14px !important; bottom: 48px !important;
+    width: 116px; height: 116px !important;
+  }
+  body.n3ds-pad .nipple .back { background: rgba(45, 120, 190, 0.38) !important; }
+  body.n3ds-pad .nipple .front { background: rgba(70, 150, 220, 0.62) !important; }
+  body.n3ds-pad .b_x { right: 53px !important; top: 66px !important; }
+  body.n3ds-pad .b_y { right: 101px !important; top: 114px !important; }
+  body.n3ds-pad .b_a { right: 5px !important; top: 114px !important; }
+  body.n3ds-pad .b_b { right: 53px !important; top: 162px !important; }
+  body.n3ds-pad .b_l, body.n3ds-pad .b_r {
+    width: 52px; height: 32px !important; line-height: 32px !important; border-radius: 8px;
+  }
+  body.n3ds-pad .b_select, body.n3ds-pad .b_start {
+    width: 64px; height: 32px !important; line-height: 32px !important; border-radius: 8px;
+  }
+  @media (max-aspect-ratio: 1/1) {
+    body.n3ds-pad .ejs_canvas {
+      height: calc(100% - 236px) !important; object-position: center !important;
+    }
+    body.n3ds-pad .b_dpad {
+      left: 20px !important; top: auto !important; bottom: 150px !important; width: 80px; height: 80px !important;
+    }
+    body.n3ds-pad .b_l_stick {
+      left: 16px !important; bottom: 34px !important; width: 84px; height: 84px !important;
+    }
+    body.n3ds-pad .b_x, body.n3ds-pad .b_y,
+    body.n3ds-pad .b_a, body.n3ds-pad .b_b {
+      width: 40px; height: 40px !important; line-height: 40px !important; font-size: 20px;
+    }
+    body.n3ds-pad .b_x { right: 56px !important; top: auto !important; bottom: 192px !important; }
+    body.n3ds-pad .b_y { right: 96px !important; top: auto !important; bottom: 152px !important; }
+    body.n3ds-pad .b_a { right: 16px !important; top: auto !important; bottom: 152px !important; }
+    body.n3ds-pad .b_b { right: 56px !important; top: auto !important; bottom: 112px !important; }
+    body.n3ds-pad .ejs_virtualGamepad_bottom { width: 100%; bottom: 2px !important; }
+    body.n3ds-pad .b_l { left: 2% !important; width: 14%; }
+    body.n3ds-pad .b_select { left: 24% !important; width: 20%; }
+    body.n3ds-pad .b_start { left: 56% !important; width: 20%; }
+    body.n3ds-pad .b_r { left: 84% !important; width: 14%; }
+  }
+  /* Landscape: keep the screens clear of the bottom button bar. */
+  @media (min-aspect-ratio: 1/1) {
+    body.n3ds-pad .ejs_canvas {
+      height: calc(100% - 46px) !important; object-position: center !important;
+    }
+  }
+  @media (max-height: 340px) and (min-aspect-ratio: 1/1) {
+    body.n3ds-pad .ejs_virtualGamepad_left,
+    body.n3ds-pad .ejs_virtualGamepad_right { width: 132px !important; }
+    body.n3ds-pad .b_dpad {
+      left: 8px !important; top: 56px !important; width: 64px; height: 64px !important;
+    }
+    body.n3ds-pad .b_l_stick {
+      left: 8px !important; bottom: 36px !important; width: 84px; height: 84px !important;
+    }
+    body.n3ds-pad .b_x, body.n3ds-pad .b_y,
+    body.n3ds-pad .b_a, body.n3ds-pad .b_b {
+      width: 40px; height: 40px !important; line-height: 40px !important; font-size: 20px;
+    }
+    body.n3ds-pad .b_x { right: 44px !important; top: 8px !important; }
+    body.n3ds-pad .b_y { right: 84px !important; top: 48px !important; }
+    body.n3ds-pad .b_a { right: 4px !important; top: 48px !important; }
+    body.n3ds-pad .b_b { right: 44px !important; top: 88px !important; }
+    body.n3ds-pad .ejs_virtualGamepad_bottom { width: 100%; bottom: 2px !important; }
+    body.n3ds-pad .b_l { left: 2% !important; width: 14%; }
+    body.n3ds-pad .b_select { left: 24% !important; width: 20%; }
+    body.n3ds-pad .b_start { left: 56% !important; width: 20%; }
+    body.n3ds-pad .b_r { left: 84% !important; width: 14%; }
+  }
+
   /* Responsive touch controls (all systems). The stock button
      style animates every change over 0.2s, so the highlight
      visibly trails the thumb and the controls feel slow even
@@ -231,15 +345,15 @@
      the stock layout, which puts them above the top of the
      short embedded player frame — literally unreachable.
      Pull them back inside, just above the D-pad / face buttons. */
-  body:not(.psx-pad) .ejs_virtualGamepad_right .b_r {
+  body:not(.psx-pad):not(.n3ds-pad) .ejs_virtualGamepad_right .b_r {
     top: -36px !important;
   }
   /* L also has to clear the Play big button in the top-left
      corner, so it sits just to its right. */
-  body:not(.psx-pad) .ejs_virtualGamepad_left .b_l {
+  body:not(.psx-pad):not(.n3ds-pad) .ejs_virtualGamepad_left .b_l {
     left: 118px !important; top: -36px !important;
   }
-  body:not(.psx-pad) #big-btn { padding: 8px 12px; font-size: 15px; }
+  body:not(.psx-pad):not(.n3ds-pad) #big-btn { padding: 8px 12px; font-size: 15px; }
   #big-note {
     position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%);
     z-index: 10004; max-width: 92vw; text-align: center;
@@ -254,6 +368,7 @@
 <div id="stage">
   <div id="game"></div>
   <button id="big-btn" type="button">⛶ Play big</button>
+  <button id="back-btn" type="button">⬅ Games</button>
   <button id="touch-drive-btn" type="button" aria-pressed="false">🚗 Touch drive OFF</button>
   <div id="drive-dot"></div>
 </div>
@@ -291,7 +406,8 @@
     });
 
     var viaPicker = q.get("via") === "picker";
-    if (!url && !viaPicker) { fail("No game was picked. Pick another one!"); return; }
+    var savedId = q.get("saved");
+    if (!url && !viaPicker && !savedId) { fail("No game was picked. Pick another one!"); return; }
     // A game the family added arrives as a File handed over by the
     // shelf page, never as a blob: address. A blob address carries
     // no file name, and EmulatorJS only unzips a game it can see is
@@ -481,6 +597,24 @@
       ];
 
 
+      // Nintendo 3DS touch layout: Circle Pad (left stick zone,
+      // axis ids 16-19), D-pad cross, A/B/X/Y diamond, L/R and
+      // Start/Select along the bottom. Positions live in the
+      // body.n3ds-pad stylesheet above. The bottom game screen
+      // keeps its real touch (see citra_touch_touchscreen).
+      var N3DS_TOUCH_LAYOUT = [
+        { "type": "dpad", "id": "dpad", "location": "left", "left": "0px", "top": "0px", "joystickInput": false, "inputValues": [4, 5, 6, 7] },
+        { "type": "zone", "id": "l_stick", "location": "left", "left": "50%", "top": "50%", "joystickInput": true, "inputValues": [16, 17, 18, 19] },
+        { "type": "button", "text": "X", "id": "x", "location": "right", "right": 76, "top": 26, "bold": true, "input_value": 9 },
+        { "type": "button", "text": "Y", "id": "y", "location": "right", "right": 146, "top": 62, "bold": true, "input_value": 1 },
+        { "type": "button", "text": "A", "id": "a", "location": "right", "right": 6, "top": 62, "bold": true, "input_value": 8 },
+        { "type": "button", "text": "B", "id": "b", "location": "right", "right": 76, "top": 98, "bold": true, "input_value": 0 },
+        { "type": "button", "text": "L", "id": "l", "location": "center", "left": 0, "fontSize": 14, "block": true, "input_value": 10 },
+        { "type": "button", "text": "Select", "id": "select", "location": "center", "left": 64, "fontSize": 14, "block": true, "input_value": 2 },
+        { "type": "button", "text": "Start", "id": "start", "location": "center", "left": 192, "fontSize": 14, "block": true, "input_value": 3 },
+        { "type": "button", "text": "R", "id": "r", "location": "center", "left": 288, "fontSize": 14, "block": true, "input_value": 11 }
+      ];
+
       // ---- Responsive touch layer (all systems) ----
       // Battles: GBA and other controls felt slow/unresponsive.
       // Measured causes in the stock EmulatorJS virtual gamepad:
@@ -514,6 +648,7 @@
         nes:  { b: 0, a: 8, start: 3, select: 2 },
         snes: { x: 9, y: 1, a: 8, b: 0, start: 3, select: 2, l: 10, r: 11 },
         nds:  { x: 9, y: 1, a: 8, b: 0, start: 3, select: 2, l: 10, r: 11 },
+        "3ds": { x: 9, y: 1, a: 8, b: 0, start: 3, select: 2, l: 10, r: 11 },
         gb:   { a: 8, b: 0, start: 3, select: 2 },
         gba:  { b: 0, a: 8, start: 3, select: 2, l: 10, r: 11 },
         segaMD: { a: 1, b: 0, c: 8, x: 10, y: 9, z: 11, mode: 2, start: 3 },
@@ -654,7 +789,7 @@
         function isUiTarget(t) {
           var el = t && t.target;
           return !!(el && el.closest && el.closest(
-            "#big-btn, #touch-drive-btn, #bios-panel, #stuck-panel, " +
+            "#big-btn, #back-btn, #touch-drive-btn, #bios-panel, #stuck-panel, " +
             ".ejs_menu_bar, " +
             ".ejs_virtualGamepad_open, .ejs_settings_parent, " +
             ".ejs_popup_container"));
@@ -985,12 +1120,14 @@
         window.EJS_gameName = name;
         window.EJS_startOnLoaded = true;
         window.EJS_color = "#8a5a2b";
-        // PlayStation runs from the vendored local data/: its
-        // PCSX-ReARMed core is the newer 4.3.0-pre build that
-        // can switch the pad to DualShock (see watchDualShock),
-        // which the 4.2.3 CDN core cannot. Other systems keep
-        // the CDN copy.
-        window.EJS_pathtodata = core === "psx" ? "data/" :
+        // PlayStation and Nintendo 3DS run from the vendored
+        // local data/: PlayStation's PCSX-ReARMed core is the
+        // newer 4.3.0-pre build that can switch the pad to
+        // DualShock (see watchDualShock), which the 4.2.3 CDN
+        // core cannot, and the 4.2.3 CDN has no Azahar 3DS core
+        // at all. Other systems keep the CDN copy.
+        window.EJS_pathtodata =
+          (core === "psx" || core === "3ds") ? "data/" :
           "https://cdn.emulatorjs.org/4.2.3/data/";
         if (core === "psx") {
           document.body.classList.add("psx-pad");
@@ -1041,6 +1178,35 @@
             localStorage.setItem(lsKey, JSON.stringify(stored));
           } catch (e) { /* storage unavailable: runtime option still applies */ }
         }
+        if (core === "3ds") {
+          // Nintendo 3DS (Azahar core). Threaded core: it only
+          // starts on a cross-origin-isolated page (see
+          // ensure3dsIsolation below; coi-sw.js adds the headers
+          // for this player path only). The core file itself is
+          // pull-on-demand: EmulatorJS downloads it only now,
+          // when a 3DS game is opened, never on shelf load.
+          document.body.classList.add("n3ds-pad");
+          window.EJS_threads = true;
+          window.EJS_VirtualGamepadSettings = N3DS_TOUCH_LAYOUT;
+          // Lightest sane settings for a slow tablet: native 1x
+          // resolution (no upscale), no texture filter, top and
+          // bottom screens stacked like a real 3DS, fast HLE
+          // audio. Bottom-screen touch ON (the core ships it
+          // off). Value strings are the core's own, read from
+          // its option list 2026-12-12.
+          var N3DS_OPTS = {
+            citra_resolution_factor: "1",
+            citra_texture_filter: "none",
+            citra_layout_option: "default",
+            citra_audio_emulation: "hle",
+            citra_touch_touchscreen: "enabled",
+            citra_mouse_touchscreen: "enabled",
+            citra_custom_textures: "disabled",
+            citra_dump_textures: "disabled"
+          };
+          window.EJS_coreOpts = N3DS_OPTS;
+          window.EJS_defaultOptions = N3DS_OPTS;
+        }
         // EmulatorJS accepts a File for the BIOS address and files it
         // under the file's own name, which is what the gated cores
         // look for (SCPH1001.bin and friends on PlayStation,
@@ -1063,12 +1229,15 @@
           l.src = local ? "data/loader.js?v=20261211b" :
             "https://cdn.emulatorjs.org/4.2.3/data/loader.js";
           l.onerror = function () {
-            if (loaderTried.length < 2) loadEngine(!local);
+            // No CDN retry for 3DS: the 4.2.3 CDN engine has no
+            // Azahar core, so retrying there could only fail
+            // slower. Say so plainly instead.
+            if (core !== "3ds" && loaderTried.length < 2) loadEngine(!local);
             else failPanel();
           };
           document.body.appendChild(l);
         }
-        loadEngine(core === "psx");
+        loadEngine(core === "psx" || core === "3ds");
         if (core === "nds") watchTouchMode();
         installTouchLayer();
         if (core === "psx") watchDualShock();
@@ -1274,7 +1443,7 @@
             return;
           }
           var bootLimit = (gameFile && gameFile.size > 100 * 1024 * 1024)
-            ? 240000 : 45000;
+            ? 240000 : (core === "3ds" ? 150000 : 45000);
           if (Date.now() - began > bootLimit) {
             clearInterval(t);
             showStuckPanel(biosFile, biosFromBox);
@@ -1289,7 +1458,7 @@
       // games get the whole screen: the menu bar and its toggle
       // button stay hidden (the shelf's own Stop button is the way
       // out, as with every other game here).
-      if (core === "nds") {
+      if (core === "nds" || core === "3ds") {
         var ndsStyle = document.createElement("style");
         ndsStyle.textContent =
           ".ejs_menu_bar, .ejs_virtualGamepad_open { display: none !important; }";
@@ -1552,8 +1721,123 @@
         }).catch(function () { storedOrPanel(); });
       } else if (gate && !skipBiosOnce) {
         storedOrPanel();
+      } else if (core === "3ds") {
+        start3ds();
       } else {
         startEmu(null);
+      }
+
+      // Nintendo 3DS start. The Azahar core is threaded and needs
+      // SharedArrayBuffer, which only exists on a cross-origin-
+      // isolated page. Neither GitHub Pages nor the box's plain
+      // file serving sends the COOP/COEP headers for that, and an
+      // iframe cannot be isolated inside a non-isolated parent
+      // (verified 2026-12-12) — so 3DS games open this player as
+      // their own page, and coi-sw.js (registered only here,
+      // only for core=3ds) adds the headers to this player path
+      // and nothing else. First visit reloads once, with plain
+      // wording. Where isolation is impossible (the box's
+      // plain-http address has no service workers), say so
+      // plainly with a way back — never a silent black screen.
+      function start3ds() {
+        var back = document.getElementById("back-btn");
+        if (back) back.addEventListener("click", function () {
+          if (history.length > 1) history.back();
+          else location.href = "index.html";
+        });
+        if (window.crossOriginIsolated &&
+            typeof SharedArrayBuffer === "function") {
+          try { sessionStorage.removeItem("ootb-coi-tried"); } catch (e) {}
+          load3dsGame();
+          return;
+        }
+        var tried = false;
+        try { tried = sessionStorage.getItem("ootb-coi-tried") === "1"; } catch (e) {}
+        if (!tried && window.isSecureContext &&
+            "serviceWorker" in navigator) {
+          msg.style.display = "flex";
+          msg.textContent = "Getting the 3DS ready…";
+          try { sessionStorage.setItem("ootb-coi-tried", "1"); } catch (e) {}
+          var reloaded = false;
+          var reloadOnce = function () {
+            if (reloaded) return; reloaded = true; location.reload();
+          };
+          navigator.serviceWorker.register("coi-sw.js").then(function () {
+            if (navigator.serviceWorker.controller) { reloadOnce(); return; }
+            navigator.serviceWorker.addEventListener(
+              "controllerchange", reloadOnce);
+            setTimeout(reloadOnce, 4000);
+          }).catch(function () { show3dsCantPanel(); });
+          setTimeout(function () {
+            if (!reloaded) show3dsCantPanel();
+          }, 9000);
+          return;
+        }
+        show3dsCantPanel();
+      }
+      function show3dsCantPanel() {
+        if (document.getElementById("stuck-panel")) return;
+        msg.style.display = "none";
+        var panel = document.createElement("div");
+        panel.id = "stuck-panel";
+        panel.innerHTML =
+          '<div class="card">' +
+          "<h2>3DS games can't start here yet.</h2>" +
+          "<p>The 3DS player needs a kind of page this address " +
+          "can't give it. On the box's own Wi-Fi address that " +
+          "piece is still missing, so 3DS games won't run there " +
+          "for now. Every other game still works.</p>" +
+          '<button type="button" id="n3ds-retry">Try again</button>' +
+          '<button type="button" id="n3ds-back" class="secondary">' +
+          "Pick another game</button></div>";
+        document.body.appendChild(panel);
+        panel.querySelector("#n3ds-retry").addEventListener("click",
+          function () {
+            try { sessionStorage.removeItem("ootb-coi-tried"); } catch (e) {}
+            location.reload();
+          });
+        panel.querySelector("#n3ds-back").addEventListener("click",
+          function () {
+            if (window.parent !== window) {
+              window.parent.postMessage({ type: "ootb-stop" }, "*");
+            } else if (history.length > 1) {
+              history.back();
+            } else {
+              location.href = "index.html";
+            }
+          });
+      }
+      // An added 3DS game arrives by shelf record id, not by
+      // postMessage: this player is its own page (see above), so
+      // the shelf cannot hand a File across the navigation. The
+      // game already lives in the shared shelf drawer; read it
+      // back here under its real file name so zips unzip and
+      // extensions survive, exactly like the frame handover.
+      function load3dsGame() {
+        if (!savedId) { startEmu(null); return; }
+        var req = indexedDB.open("out-of-the-box-junkdrawer", 1);
+        req.onerror = function () { show3dsCantPanel(); };
+        req.onsuccess = function () {
+          var db = req.result;
+          var get;
+          try {
+            get = db.transaction(["roms"], "readonly")
+                    .objectStore("roms").get(savedId);
+          } catch (e) { show3dsCantPanel(); return; }
+          get.onerror = function () { show3dsCantPanel(); };
+          get.onsuccess = function () {
+            var g = get.result;
+            if (!g || !g.blob) {
+              fail("That game couldn't be found on the shelf. " +
+                   "Pick it again from the games page!");
+              return;
+            }
+            var fname = g.fileName ||
+              (g.name + "." + (g.ext || "3ds"));
+            gameFile = new File([g.blob], fname);
+            startEmu(null);
+          };
+        };
       }
     }
   })();

@@ -38,7 +38,7 @@
     <button type="button" id="jd-random">🎲 Surprise me!</button>
     <label class="jd-add" for="jd-file">➕ Add a game file</label>
     <input id="jd-file" type="file" hidden
-      accept=".nes,.smc,.sfc,.gb,.gbc,.gba,.md,.gen,.sms,.gg,.sg,.pce,.bin,.cue,.iso,.ccd,.pbp,.chd,.nds,.swf,.zip">
+      accept=".nes,.smc,.sfc,.gb,.gbc,.gba,.md,.gen,.sms,.gg,.sg,.pce,.bin,.cue,.iso,.ccd,.pbp,.chd,.nds,.3ds,.3dsx,.cxi,.cia,.swf,.zip">
   </div>
   <div id="jd-zip" hidden>
     <p class="jd-note">That was a .zip — what kind of game is inside?
@@ -54,6 +54,7 @@
       <button type="button" data-zipsys="tgcd">TurboGrafx-CD</button>
       <button type="button" data-zipsys="psx">PlayStation</button>
       <button type="button" data-zipsys="nds">Nintendo DS</button>
+      <button type="button" data-zipsys="n3ds">Nintendo 3DS</button>
       <button type="button" data-zipsys="arcade">Arcade</button>
     </p>
   </div>
@@ -85,7 +86,9 @@
     <b>.pce</b>, <b>.bin</b> (a disc or a cartridge — it will ask),
     <b>.cue</b>, <b>.iso</b>, <b>.ccd</b>, <b>.chd</b> (a CD game — it will ask
     which CD machine), <b>.pbp</b> (PlayStation), <b>.nds</b>
-    (Nintendo DS), <b>.swf</b> (Flash) or <b>.zip</b> (arcade games too).
+    (Nintendo DS), <b>.3ds</b>, <b>.3dsx</b>, <b>.cxi</b>, <b>.cia</b>
+    (Nintendo 3DS — decrypted dumps only), <b>.swf</b> (Flash) or
+    <b>.zip</b> (arcade games too).
     The game is copied into the drawer on this tablet and stays here — nothing is
     uploaded, nothing leaves the box. (On the big box, the Pi's USB watcher fills
     this same drawer by itself.)
@@ -103,9 +106,9 @@
   // including its raw-bytes handover for Flash games.
   (function () {
     "use strict";
-    var CORES = { nes: "nes", snes: "snes", gb: "gb", gba: "gba", genesis: "segaMD", sms: "sms", gg: "gg", segacd: "segacd", pce: "pce", tgcd: "tgcd", arcade: "arcade", psx: "psx", nds: "nds" };
-    var SYSNAMES = { nes: "Nintendo (NES)", snes: "Super Nintendo", gb: "Game Boy", gba: "Game Boy Advance", genesis: "Sega Genesis", sms: "Sega Master System", gg: "Game Gear", segacd: "Sega CD", pce: "TurboGrafx-16", tgcd: "TurboGrafx-CD", arcade: "Arcade", psx: "PlayStation", nds: "Nintendo DS", flash: "Flash" };
-    var SYSICONS = { nes: "🎮", snes: "🕹️", gb: "🐢", gba: "🎒", genesis: "🦔", sms: "🐷", gg: "🔷", segacd: "💽", pce: "🚀", tgcd: "💽", arcade: "👾", psx: "💿", nds: "🖊️", flash: "⚡" };
+    var CORES = { nes: "nes", snes: "snes", gb: "gb", gba: "gba", genesis: "segaMD", sms: "sms", gg: "gg", segacd: "segacd", pce: "pce", tgcd: "tgcd", arcade: "arcade", psx: "psx", nds: "nds", n3ds: "3ds" };
+    var SYSNAMES = { nes: "Nintendo (NES)", snes: "Super Nintendo", gb: "Game Boy", gba: "Game Boy Advance", genesis: "Sega Genesis", sms: "Sega Master System", gg: "Game Gear", segacd: "Sega CD", pce: "TurboGrafx-16", tgcd: "TurboGrafx-CD", arcade: "Arcade", psx: "PlayStation", nds: "Nintendo DS", n3ds: "Nintendo 3DS", flash: "Flash" };
+    var SYSICONS = { nes: "🎮", snes: "🕹️", gb: "🐢", gba: "🎒", genesis: "🦔", sms: "🐷", gg: "🔷", segacd: "💽", pce: "🚀", tgcd: "💽", arcade: "👾", psx: "💿", nds: "🖊️", n3ds: "🧊", flash: "⚡" };
     var EXT2SYS = {
       nes: "nes", smc: "snes", sfc: "snes", gb: "gb", gbc: "gb",
       gba: "gba",
@@ -113,6 +116,7 @@
       sms: "sms", gg: "gg", sg: "sms",
       pce: "pce",
       pbp: "psx", nds: "nds",
+      "3ds": "n3ds", "3dsx": "n3ds", cxi: "n3ds", cia: "n3ds",
       swf: "flash"
     };
     // CD image files: three machines read them, so a pick asks which
@@ -185,7 +189,7 @@
     function launchEmu(sys, url, name) {
       document.getElementById("jd-frame-wrap").classList
         .toggle("psx-deck", sys === "psx");
-      launch("../retro/play.html?v=20261211i&mode=emu&core=" + encodeURIComponent(CORES[sys]) +
+      launch("../retro/play.html?v=20261212a&mode=emu&core=" + encodeURIComponent(CORES[sys]) +
              "&url=" + encodeURIComponent(url) +
              "&name=" + encodeURIComponent(name), name);
     }
@@ -231,10 +235,18 @@
       stop();
       g.lastPlayedAt = new Date().toISOString();
       putGame(g).then(renderAll);
-      if (g.sys === "flash") {
+      if (g.sys === "n3ds") {
+        // 3DS opens as its own page (the threaded core needs a
+        // cross-origin-isolated page; a frame in here can never
+        // be one). The player reads the game back out of this
+        // same drawer by record id.
+        location.href = "../retro/play.html?v=20261212a&mode=emu&core=3ds" +
+          "&saved=" + encodeURIComponent(g.id) +
+          "&name=" + encodeURIComponent(g.name);
+      } else if (g.sys === "flash") {
         g.blob.arrayBuffer().then(function (buf) {
           pendingSwf = buf;
-          launch("../retro/play.html?v=20261211i&mode=flash&via=picker&name=" +
+          launch("../retro/play.html?v=20261212a&mode=flash&via=picker&name=" +
                  encodeURIComponent(g.name), g.name);
         }, function () {
           alert("Sorry, that Flash game couldn't be read from the drawer.");
@@ -248,7 +260,7 @@
         pendingFile = new File([g.blob], fname);
         document.getElementById("jd-frame-wrap").classList
           .toggle("psx-deck", g.sys === "psx");
-        launch("../retro/play.html?v=20261211i&mode=emu&via=picker&core=" +
+        launch("../retro/play.html?v=20261212a&mode=emu&via=picker&core=" +
                encodeURIComponent(CORES[g.sys]) +
                "&name=" + encodeURIComponent(g.name), g.name);
       }
@@ -440,7 +452,7 @@
         alert("Sorry, that kind of file can't play here. " +
               "Try a .nes, .smc, .sfc, .gb, .gbc, .gba, .md, .gen, " +
               ".sms, .gg, .sg, .pce, .bin, .cue, .iso, .ccd, .pbp, " +
-              ".chd, .nds, .swf or .zip file.");
+              ".chd, .nds, .3ds, .3dsx, .cxi, .cia, .swf or .zip file.");
       }
     });
 

@@ -382,6 +382,22 @@
   </section>
 
 
+  <section aria-labelledby="h-n3ds">
+    <h2 id="h-n3ds">🧊 Nintendo 3DS</h2>
+    <p class="shelf-note">3DS games open on their own page with both screens,
+    one on top of the other. The bottom screen listens to your taps, and the
+    blue circle is the Circle Pad. These are the biggest games on the box, so
+    they take a little while to start, and a slower tablet may not keep up
+    with every game. Games you add yourself must be <b>decrypted</b> dumps
+    from your own 3DS (.3ds, .3dsx, .cxi or .cia) — locked copies won't start.</p>
+    <div class="games">
+      <button class="game" type="button" data-sys="n3ds" data-url="roms/n3ds/snake3ds.3dsx" data-name="Snake 3DS">
+        <span class="icon">🐍</span><span class="name">Snake 3DS</span>
+        <span class="sub">Eat the dots, don't bite yourself. Press Start!</span>
+      </button>
+    </div>
+  </section>
+
   <section aria-labelledby="h-saved" id="saved-section" hidden>
     <h2 id="h-saved">💾 Your saved games</h2>
     <p class="shelf-note" id="saved-note"></p>
@@ -396,12 +412,13 @@
     <b>.bin</b> (a disc or a cartridge — it will ask), <b>.cue</b>, <b>.iso</b>,
     <b>.ccd</b>, <b>.chd</b> (a CD game — it will ask which CD machine),
     <b>.pbp</b> (PlayStation), <b>.nds</b> (Nintendo DS),
+    <b>.3ds</b>, <b>.3dsx</b>, <b>.cxi</b>, <b>.cia</b> (Nintendo 3DS — decrypted dumps only),
     <b>.swf</b> (Flash), and <b>.zip</b> files (arcade games too).<br>
     Your file stays on this device and is <b>saved on the shelf above</b> so it is still here next time. Nothing is uploaded, nothing leaves the box.</p>
     <p id="own-msg" hidden></p>
     <label id="own-pick" for="own-file">📂 Pick a game file (a .bin and its .cue can be picked together)</label>
     <input id="own-file" type="file" multiple
-      accept=".nes,.smc,.sfc,.gb,.gbc,.gba,.md,.gen,.sms,.gg,.sg,.pce,.bin,.cue,.iso,.ccd,.pbp,.chd,.nds,.swf,.zip">
+      accept=".nes,.smc,.sfc,.gb,.gbc,.gba,.md,.gen,.sms,.gg,.sg,.pce,.bin,.cue,.iso,.ccd,.pbp,.chd,.nds,.3ds,.3dsx,.cxi,.cia,.swf,.zip">
     <div id="own-zip-systems" hidden>
       <p>That was a .zip — what kind of game is inside?</p>
       <div class="games">
@@ -417,6 +434,7 @@
         <button class="game" type="button" data-zipsys="tgcd"><span class="name">TurboGrafx-CD</span></button>
         <button class="game" type="button" data-zipsys="psx"><span class="name">PlayStation</span></button>
         <button class="game" type="button" data-zipsys="nds"><span class="name">Nintendo DS</span></button>
+        <button class="game" type="button" data-zipsys="n3ds"><span class="name">Nintendo 3DS</span></button>
         <button class="game" type="button" data-zipsys="arcade"><span class="name">Arcade</span></button>
       </div>
     </div>
@@ -452,14 +470,15 @@
   // the player frame directly (see the message listener below): a
   // blob: address makes Ruffle refuse with its "file: protocol" page.
   (function () {
-    var CORES = { nes: "nes", snes: "snes", gb: "gb", gba: "gba", genesis: "segaMD", sms: "sms", gg: "gg", segacd: "segacd", pce: "pce", tgcd: "tgcd", arcade: "arcade", psx: "psx", nds: "nds" };
+    var CORES = { nes: "nes", snes: "snes", gb: "gb", gba: "gba", genesis: "segaMD", sms: "sms", gg: "gg", segacd: "segacd", pce: "pce", tgcd: "tgcd", arcade: "arcade", psx: "psx", nds: "nds", n3ds: "3ds" };
     var EXT2SYS = {
       nes: "nes", smc: "snes", sfc: "snes", gb: "gb", gbc: "gb",
       gba: "gba",
       md: "genesis", gen: "genesis",
       sms: "sms", gg: "gg", sg: "sms",
       pce: "pce",
-      pbp: "psx", nds: "nds"
+      pbp: "psx", nds: "nds",
+      "3ds": "n3ds", "3dsx": "n3ds", cxi: "n3ds", cia: "n3ds"
     };
     // CD image files: three machines read them, so a pick asks which
     // CD machine the game is for instead of guessing.
@@ -481,14 +500,25 @@
       box.scrollIntoView({ behavior: "smooth", block: "start" });
     }
     function launchEmu(sys, url, name) {
+      if (sys === "n3ds") {
+        // 3DS opens as its own page, not in the frame: the
+        // threaded Azahar core needs a cross-origin-isolated
+        // page, and a frame inside this (non-isolated) shelf
+        // can never be one. coi-sw.js adds the headers for
+        // that player path only.
+        location.href = "play.html?v=20261212a&mode=emu&core=3ds" +
+          "&url=" + encodeURIComponent(url) +
+          "&name=" + encodeURIComponent(name);
+        return;
+      }
       document.getElementById("player-frame-wrap").classList
         .toggle("psx-deck", sys === "psx");
-      launch("play.html?v=20261211i&mode=emu&core=" + encodeURIComponent(CORES[sys]) +
+      launch("play.html?v=20261212a&mode=emu&core=" + encodeURIComponent(CORES[sys]) +
              "&url=" + encodeURIComponent(url) +
              "&name=" + encodeURIComponent(name), name);
     }
     function launchFlashData(name) {
-      launch("play.html?v=20261211i&mode=flash&via=picker&name=" +
+      launch("play.html?v=20261212a&mode=flash&via=picker&name=" +
              encodeURIComponent(name), name);
     }
     // The player frame announces itself once its Flash player is up;
@@ -604,7 +634,7 @@
       pendingGameFile = file;
       document.getElementById("player-frame-wrap").classList
         .toggle("psx-deck", sys === "psx");
-      launch("play.html?v=20261211i&mode=emu&via=picker&core=" +
+      launch("play.html?v=20261212a&mode=emu&via=picker&core=" +
              encodeURIComponent(CORES[sys]) +
              "&name=" + encodeURIComponent(name), name);
     }
@@ -797,9 +827,9 @@
        round — one copy, never two stores. The system chosen in
        the .zip/.bin/CD choosers is stored with the game, so a
        saved tile never asks again. */
-    var SYSNAMES = { nes: "Nintendo (NES)", snes: "Super Nintendo", gb: "Game Boy", gba: "Game Boy Advance", genesis: "Sega Genesis", sms: "Sega Master System", gg: "Game Gear", segacd: "Sega CD", pce: "TurboGrafx-16", tgcd: "TurboGrafx-CD", arcade: "Arcade", psx: "PlayStation", nds: "Nintendo DS", flash: "Flash" };
-    var SYSICONS = { nes: "🎮", snes: "🕹️", gb: "🐢", gba: "🎒", genesis: "🦔", sms: "🐷", gg: "🔷", segacd: "💽", pce: "🚀", tgcd: "💽", arcade: "👾", psx: "💿", nds: "🖊️", flash: "⚡" };
-    var SYSORDER = ["nes","snes","gb","gba","genesis","sms","gg","segacd","pce","tgcd","arcade","psx","nds","flash"];
+    var SYSNAMES = { nes: "Nintendo (NES)", snes: "Super Nintendo", gb: "Game Boy", gba: "Game Boy Advance", genesis: "Sega Genesis", sms: "Sega Master System", gg: "Game Gear", segacd: "Sega CD", pce: "TurboGrafx-16", tgcd: "TurboGrafx-CD", arcade: "Arcade", psx: "PlayStation", nds: "Nintendo DS", n3ds: "Nintendo 3DS", flash: "Flash" };
+    var SYSICONS = { nes: "🎮", snes: "🕹️", gb: "🐢", gba: "🎒", genesis: "🦔", sms: "🐷", gg: "🔷", segacd: "💽", pce: "🚀", tgcd: "💽", arcade: "👾", psx: "💿", nds: "🖊️", n3ds: "🧊", flash: "⚡" };
+    var SYSORDER = ["nes","snes","gb","gba","genesis","sms","gg","segacd","pce","tgcd","arcade","psx","nds","n3ds","flash"];
     var dbPromise = null;
     function openDB() {
       if (dbPromise) return dbPromise;
@@ -862,7 +892,7 @@
     }
     var SYS_EXT = { nes:"nes", snes:"smc", gb:"gb", gba:"gba",
       genesis:"md", sms:"sms", gg:"gg", segacd:"bin", pce:"pce",
-      tgcd:"bin", arcade:"zip", psx:"bin", nds:"nds", flash:"swf" };
+      tgcd:"bin", arcade:"zip", psx:"bin", nds:"nds", n3ds:"3ds", flash:"swf" };
     function savedFile(g) {
       var fn = g.fileName || (g.name + "." + (g.ext || SYS_EXT[g.sys] || "bin"));
       return new File([g.blob], fn, { type: g.blob.type || "" });
@@ -908,6 +938,27 @@
             pendingSwf = { data: buf };
             launchFlashData(g.name);
           }, function () { ownMsg("Sorry, that Flash game couldn't be taken out of its .zip."); });
+        } else if (g.sys === "n3ds") {
+          // Own page, like bundled 3DS games (see launchEmu).
+          // The player reads the game back out of this same
+          // drawer by record id. A game the device refused to
+          // save gets one temporary drawer record so it can
+          // still play this once.
+          var go3ds = function (id) {
+            location.href = "play.html?v=20261212a&mode=emu&core=3ds" +
+              "&saved=" + encodeURIComponent(id) +
+              "&name=" + encodeURIComponent(g.name);
+          };
+          if (g.__unsaved) {
+            var tmp = { id: "ootb-pending-3ds", name: g.name,
+              sys: "n3ds", size: g.size, fileName: g.fileName,
+              ext: g.ext, blob: g.blob };
+            dbTx("readwrite", function (store) { store.put(tmp); })
+              .then(function () { go3ds(tmp.id); },
+                    function () { ownMsg("Sorry, that 3DS game couldn't be handed to the player."); });
+          } else {
+            go3ds(g.id);
+          }
         } else {
           launchEmuFile(g.sys, savedFile(g), g.name);
         }
@@ -1059,6 +1110,7 @@
               ownMsg("This device wouldn't save “" + name + "” (" +
                 niceSize(file.size) + ") — its storage may be full. " +
                 "It will play this once, but it won't be on the shelf next time.");
+              g.__unsaved = true;
               playSaved(g);
             });
         });
@@ -1205,7 +1257,7 @@
         alert("Sorry, that kind of file can't play here. " +
               "Try a .nes, .smc, .sfc, .gb, .gbc, .gba, .md, .gen, " +
               ".sms, .gg, .sg, .pce, .bin, .cue, .iso, .ccd, .pbp, " +
-              ".chd, .nds, .swf or .zip file.");
+              ".chd, .nds, .3ds, .3dsx, .cxi, .cia, .swf or .zip file.");
         stop();
       }
     });

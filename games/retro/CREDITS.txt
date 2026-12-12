@@ -144,6 +144,15 @@ PLAYERS (the software that runs the games)
 - Ruffle (Flash player) — MIT / Apache-2.0 dual license. https://ruffle.rs
   License texts are in the ruffle/ folder.
 
+Nintendo 3DS
+- Snake 3DS — by Sam Steele (c99koder). GPL-3.0-or-later.
+  Source: https://github.com/c99koder/Snake3DS
+- Azahar (the 3DS emulator core, via EmulatorJS) — GPL-3.0.
+  Source: https://github.com/azahar-emu/azahar and
+  https://github.com/EmulatorJS/EmulatorJS
+  The core loads only when a 3DS game is opened. 3DS games you
+  add yourself must be decrypted dumps from your own 3DS.
+
 WHERE THE FILES LIVE (pull-on-demand)
 -------------------------------------
 The box itself carries every file locally and never uses the network.
@@ -153,8 +162,9 @@ box (on the box, that is always there) and otherwise fetches the
 identical file — verified byte for byte — from its upstream home.
 The EmulatorJS engine in the preview likewise loads from the
 EmulatorJS CDN (https://cdn.emulatorjs.org/4.2.3/data/) — except
-PlayStation, which runs from the vendored copy in this folder so
-its newer DualShock-capable core is used; on the box the same
+PlayStation and Nintendo 3DS, which run from the vendored copy in
+this folder (PlayStation for its newer DualShock-capable core,
+3DS because the 4.2.3 CDN has no Azahar core); on the box the same
 engine sits in this folder. Ruffle stays bundled in both.
 
 On demand:
