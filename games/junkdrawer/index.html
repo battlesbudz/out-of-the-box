@@ -37,8 +37,9 @@
     <input type="search" id="jd-search" placeholder="🔍 Search the drawer…" aria-label="Search games">
     <button type="button" id="jd-random">🎲 Surprise me!</button>
     <label class="jd-add" for="jd-file">➕ Add a game file</label>
-    <input id="jd-file" type="file" hidden
-      accept=".nes,.smc,.sfc,.gb,.gbc,.gba,.md,.gen,.sms,.gg,.sg,.pce,.bin,.cue,.iso,.ccd,.pbp,.chd,.nds,.3ds,.3dsx,.cxi,.cia,.cci,.swf,.zip,.7z">
+    <!-- No accept filter: see the Retro shelf. Android's
+         picker MIME-filters .7z files into unselectable. -->
+    <input id="jd-file" type="file" hidden>
   </div>
   <div id="jd-zip" hidden>
     <p class="jd-note">That was a .zip — what kind of game is inside?
@@ -596,7 +597,9 @@
       jpeg:1, png:1, gif:1, html:1, htm:1, url:1 };
     function jdBase(path) { return (path || "").split(/[\\/]/).pop(); }
     function addSevenZip(f) {
-      jdSay("Opening your game file…");
+      jdSay("Opening your game file (" +
+            Math.max(1, Math.round(f.size / 1048576)) +
+            " MB)… a big game can take a minute.");
       loadSevenZip().then(function (seven) {
         return seven.extract(f, "../retro/libarchive/", function (path) {
           jdSay("Opening your game file… (" + jdBase(path) + ")");
@@ -755,12 +758,26 @@
                           { type: "application/zip" });
         });
     }
+    document.getElementById("jd-file").addEventListener("cancel", function () {
+      jdSay("No file was picked. Tap \u201cAdd a game file\u201d and choose the game again.");
+    });
     document.getElementById("jd-file").addEventListener("change", function () {
       var f = this.files && this.files[0];
       this.value = "";
-      if (!f) return;
+      if (!f) {
+        jdSay("No file came back from the picker. Tap \u201cAdd a game file\u201d and choose the game again.");
+        return;
+      }
+      jdSay("Opening \u201c" + f.name + "\u201d (" +
+            Math.max(1, Math.round(f.size / 1048576)) + " MB)\u2026");
+      if (!f.size) {
+        jdSay("That file is empty (0 bytes), so there is no game in it to play.");
+        return;
+      }
       var m = /\.([a-z0-9]+)$/i.exec(f.name);
       var ext = m ? m[1].toLowerCase() : "";
+      if (!ext && /7z/.test(f.type || "")) ext = "7z";
+      if (!ext && /zip/.test(f.type || "")) ext = "zip";
       if (ext === "7z") { addSevenZip(f); return; }
       if (ext === "zip") {
         // A 3DS game inside (by extension or header) goes

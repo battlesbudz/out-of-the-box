@@ -418,8 +418,11 @@
     Your file stays on this device and is <b>saved on the shelf above</b> so it is still here next time. Nothing is uploaded, nothing leaves the box.</p>
     <p id="own-msg" hidden></p>
     <label id="own-pick" for="own-file">📂 Pick a game file (a .bin and its .cue can be picked together)</label>
-    <input id="own-file" type="file" multiple
-      accept=".nes,.smc,.sfc,.gb,.gbc,.gba,.md,.gen,.sms,.gg,.sg,.pce,.bin,.cue,.iso,.ccd,.pbp,.chd,.nds,.3ds,.3dsx,.cxi,.cia,.cci,.swf,.zip,.7z">
+    <!-- No accept filter on purpose: Android's picker filters
+         by MIME type, and a .7z whose provider reports a
+         different type becomes unselectable with no error.
+         The change handler validates and explains instead. -->
+    <input id="own-file" type="file" multiple>
     <div id="own-zip-systems" hidden>
       <p>That was a .zip — what kind of game is inside?</p>
       <div class="games">
@@ -1309,7 +1312,9 @@
     }
     function sevenBase(path) { return baseOf(path); }
     function addSevenZip(f) {
-      ownMsg("Opening your game file…");
+      ownMsg("Opening your game file (" +
+             Math.max(1, Math.round(f.size / 1048576)) +
+             " MB)… a big game can take a minute.");
       loadSevenZip().then(function (seven) {
         return seven.extract(f, "libarchive/", function (path) {
           ownMsg("Opening your game file… (" + sevenBase(path) + ")");
@@ -1398,12 +1403,26 @@
                "Unzip it and add the game file inside.");
       });
     }
+    document.getElementById("own-file").addEventListener("cancel", function () {
+      ownMsg("No file was picked. Tap \u201cPick a game file\u201d and choose the game again.");
+    });
     document.getElementById("own-file").addEventListener("change", function () {
       var picked = Array.prototype.slice.call(this.files || []);
       this.value = "";
-      if (!picked.length) return;
+      if (!picked.length) {
+        ownMsg("No file came back from the picker. Tap \u201cPick a game file\u201d and choose the game again.");
+        return;
+      }
       stop();
-      ownMsg("");
+      ownMsg("Opening \u201c" + picked[0].name + "\u201d (" +
+             Math.max(1, Math.round(picked[0].size / 1048576)) +
+             " MB)\u2026");
+      document.getElementById("own-msg")
+        .scrollIntoView({ behavior: "smooth", block: "center" });
+      if (!picked[0].size) {
+        ownMsg("That file is empty (0 bytes), so there is no game in it to play.");
+        return;
+      }
       if (picked.length > 1) {
         // A disc pair picked together: .cue+.bin or .ccd+.img
         // (+.sub). They are zipped up (stored, not squeezed) so
@@ -1431,6 +1450,10 @@
       }
       var f = picked[0];
       var ext = extOf(f.name);
+      // Android sometimes hands back a name with no extension;
+      // the reported type is the fallback for archives.
+      if (!ext && /7z/.test(f.type || "")) ext = "7z";
+      if (!ext && /zip/.test(f.type || "")) ext = "zip";
       if (ext === "zip") { addZip(f); return; }
       if (ext === "7z") { addSevenZip(f); return; }
       if (ext === "cue" || ext === "ccd") {
