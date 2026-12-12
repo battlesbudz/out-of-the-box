@@ -162,6 +162,12 @@ Nintendo 3DS
   The engine, its licenses, and its complete corresponding
   source are in the panda/ folder; it loads only when a 3DS
   game is opened on the Panda engine.
+- libarchive.js 2.0.2 (opens .7z game files) — MIT License,
+  wrapping libarchive 3.7.2 (BSD-2-Clause) compiled to
+  WebAssembly. Source: https://github.com/nika-begiashvili/libarchivejs
+  and https://github.com/libarchive/libarchive
+  The engine is in the libarchive/ folder with its license
+  and provenance note; it loads only when a .7z is picked.
 
 WHERE THE FILES LIVE (pull-on-demand)
 -------------------------------------

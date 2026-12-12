@@ -414,12 +414,12 @@
     <b>.ccd</b>, <b>.chd</b> (a CD game — it will ask which CD machine),
     <b>.pbp</b> (PlayStation), <b>.nds</b> (Nintendo DS),
     <b>.3ds</b>, <b>.3dsx</b>, <b>.cxi</b>, <b>.cia</b> (Nintendo 3DS — decrypted dumps only),
-    <b>.swf</b> (Flash), and <b>.zip</b> files (arcade games too).<br>
+    <b>.swf</b> (Flash), <b>.zip</b> files (arcade games too), and <b>.7z</b> files.<br>
     Your file stays on this device and is <b>saved on the shelf above</b> so it is still here next time. Nothing is uploaded, nothing leaves the box.</p>
     <p id="own-msg" hidden></p>
     <label id="own-pick" for="own-file">📂 Pick a game file (a .bin and its .cue can be picked together)</label>
     <input id="own-file" type="file" multiple
-      accept=".nes,.smc,.sfc,.gb,.gbc,.gba,.md,.gen,.sms,.gg,.sg,.pce,.bin,.cue,.iso,.ccd,.pbp,.chd,.nds,.3ds,.3dsx,.cxi,.cia,.cci,.swf,.zip">
+      accept=".nes,.smc,.sfc,.gb,.gbc,.gba,.md,.gen,.sms,.gg,.sg,.pce,.bin,.cue,.iso,.ccd,.pbp,.chd,.nds,.3ds,.3dsx,.cxi,.cia,.cci,.swf,.zip,.7z">
     <div id="own-zip-systems" hidden>
       <p>That was a .zip — what kind of game is inside?</p>
       <div class="games">
@@ -1205,11 +1205,20 @@
     var zipBtns = document.querySelectorAll("[data-zipsys]");
     for (var j = 0; j < zipBtns.length; j++) {
       zipBtns[j].addEventListener("click", function () {
-        if (!pendingZip) return;
         var sys = this.getAttribute("data-zipsys");
+        document.getElementById("own-zip-systems").hidden = true;
+        if (pendingSeven) {
+          var files = pendingSeven;
+          pendingSeven = null;
+          var main = files.slice().sort(function (a, b) {
+            return b.file.size - a.file.size;
+          })[0];
+          saveThenPlay(new File([main.file], baseOf(main.path)), sys);
+          return;
+        }
+        if (!pendingZip) return;
         var f = pendingZip;
         pendingZip = null;
-        document.getElementById("own-zip-systems").hidden = true;
         saveThenPlay(f, sys);
       });
     }
@@ -1276,6 +1285,119 @@
                "or not really a .zip. Unzip it and add the game file inside.");
       });
     }
+
+    /* ---------- .7z games ----------
+       Battles's Ocarina arrived as a .7z, which the shelf
+       rejected outright. A .7z is opened in the browser by
+       libarchive (sevenzip.js + libarchive/, pull-on-demand:
+       zero bytes until a .7z is picked), the contained game
+       is routed by the same rules as zip contents (extension
+       first, NCSD/NCCH header sniff for a .bin), and the
+       extracted game itself is saved to the shelf so it never
+       re-extracts. A disc pair inside is zipped back together
+       (stored) for the CD chooser, exactly like a picked pair. */
+    var pendingSeven = null;
+    function loadSevenZip() {
+      if (window.OotbSevenZip) return Promise.resolve(window.OotbSevenZip);
+      return new Promise(function (resolve, reject) {
+        var s = document.createElement("script");
+        s.src = "sevenzip.js";
+        s.onload = function () { resolve(window.OotbSevenZip); };
+        s.onerror = reject;
+        document.body.appendChild(s);
+      });
+    }
+    function sevenBase(path) { return baseOf(path); }
+    function addSevenZip(f) {
+      ownMsg("Opening your game file…");
+      loadSevenZip().then(function (seven) {
+        return seven.extract(f, "libarchive/", function (path) {
+          ownMsg("Opening your game file… (" + sevenBase(path) + ")");
+        });
+      }).then(function (result) {
+        if (result.encrypted) {
+          ownMsg("That .7z is locked with a password, so the box can't open it. Unzip it first, then add the game file inside.");
+          return;
+        }
+        var files = (result.files || []).filter(function (e) {
+          var b = sevenBase(e.path);
+          return b && b.indexOf("._") !== 0 &&
+            e.path.indexOf("__MACOSX/") !== 0 && !JUNK_EXTS[extOf(b)];
+        });
+        if (!files.length) {
+          ownMsg("That .7z has no game inside that the box can play. Add the game file itself, or a .zip or .7z with the game in it.");
+          return;
+        }
+        var entries = files.map(function (e) {
+          return { name: e.path, size: e.file.size, entry: e };
+        });
+        var c = classifyZip(entries);
+        var exts = entries.map(function (e) { return extOf(e.name); });
+        var discNamed = ["cue", "ccd", "chd", "iso"].some(function (x) {
+          return exts.indexOf(x) >= 0;
+        });
+        var finish = function (c2) {
+          if (c2.missing) {
+            ownMsg(c2.missing.replace(/\.zip/g, ".7z"));
+            return;
+          }
+          if (c2.sys) {
+            var main = c2.main.entry;
+            var gameFile = new File([main.file], sevenBase(main.path));
+            var name = innerName(c2.main, f.name.replace(/\.[^.]+$/, ""));
+            ownMsg("That .7z has a " + SYSNAMES[c2.sys] + " game inside (" +
+                   sevenBase(main.path) + ") — playing it on that machine.");
+            saveThenPlay(gameFile, c2.sys, { name: name });
+            return;
+          }
+          if (c2.disc) {
+            var pair = files.filter(function (e) {
+              return ["cue", "bin", "img", "ccd", "sub", "iso", "chd"]
+                .indexOf(extOf(e.path)) >= 0;
+            });
+            var name2 = innerName(c2.main, f.name.replace(/\.[^.]+$/, ""));
+            if (pair.length === 1) {
+              var only = pair[0];
+              askCd(new File([only.file], sevenBase(only.path)), name2);
+              return;
+            }
+            ownMsg("Putting “" + name2 + "” together…");
+            makeZipFile(pair.map(function (e) {
+              return { name: sevenBase(e.path), blob: e.file };
+            }), name2 + ".zip").then(function (zipFile) {
+              ownMsg("That .7z has a CD game inside. Which CD machine is it for?");
+              askCd(zipFile, name2);
+            }).catch(function () {
+              ownMsg("Sorry, that CD game couldn't be put together on this device.");
+            });
+            return;
+          }
+          ownMsg("");
+          pendingSeven = files;
+          document.getElementById("own-zip-systems").hidden = false;
+          document.getElementById("own-zip-systems")
+            .scrollIntoView({ behavior: "smooth", block: "center" });
+        };
+        if (c.sys || c.missing || discNamed) { finish(c); return; }
+        // Extension cannot name it (a big .bin, unknown file):
+        // the header gets the last word, like the zip path.
+        var candidates = entries.filter(function (e) {
+          return !EXT2SYS[extOf(e.name)];
+        }).sort(function (a, b) { return b.size - a.size; }).slice(0, 4);
+        var tryNext = function (i) {
+          if (i >= candidates.length) { finish(c); return; }
+          sniff3dsBlob(candidates[i].entry.file).then(function (hit) {
+            if (hit) finish({ sys: "n3ds", main: candidates[i] });
+            else tryNext(i + 1);
+          });
+        };
+        tryNext(0);
+      }).catch(function () {
+        ownMsg("Sorry, that .7z couldn't be opened. It may be damaged, " +
+               "locked, or too big for this device's memory while opening. " +
+               "Unzip it and add the game file inside.");
+      });
+    }
     document.getElementById("own-file").addEventListener("change", function () {
       var picked = Array.prototype.slice.call(this.files || []);
       this.value = "";
@@ -1310,6 +1432,7 @@
       var f = picked[0];
       var ext = extOf(f.name);
       if (ext === "zip") { addZip(f); return; }
+      if (ext === "7z") { addSevenZip(f); return; }
       if (ext === "cue" || ext === "ccd") {
         // A cue/ccd is only a map to the disc file beside it.
         // Alone it can never boot — say what is missing instead
@@ -1361,14 +1484,14 @@
           alert("Sorry, that kind of file can't play here. " +
                 "Try a .nes, .smc, .sfc, .gb, .gbc, .gba, .md, .gen, " +
                 ".sms, .gg, .sg, .pce, .bin, .cue, .iso, .ccd, .pbp, " +
-                ".chd, .nds, .3ds, .3dsx, .cxi, .cia, .swf or .zip file.");
+                ".chd, .nds, .3ds, .3dsx, .cxi, .cia, .swf, .zip or .7z file.");
           stop();
         });
       } else {
         alert("Sorry, that kind of file can't play here. " +
               "Try a .nes, .smc, .sfc, .gb, .gbc, .gba, .md, .gen, " +
               ".sms, .gg, .sg, .pce, .bin, .cue, .iso, .ccd, .pbp, " +
-              ".chd, .nds, .3ds, .3dsx, .cxi, .cia, .swf or .zip file.");
+              ".chd, .nds, .3ds, .3dsx, .cxi, .cia, .swf, .zip or .7z file.");
         stop();
       }
     });
