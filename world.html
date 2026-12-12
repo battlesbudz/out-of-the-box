@@ -32,7 +32,7 @@
     BoxGames.byWorld(world.id).forEach(function (g) {
       var a = document.createElement("a");
       a.className = "tile t-play";
-      a.href = "game.html?game=" + g.id;
+      a.href = g.shelf ? g.url : "game.html?game=" + g.id;
       a.innerHTML =
         '<span class="icon">' + g.icon + "</span>" +
         '<span class="name">' + g.name + "</span>" +

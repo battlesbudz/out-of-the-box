@@ -37,7 +37,7 @@
         var list = map[g.id] || [];
         var a = document.createElement("a");
         a.className = "fame-row";
-        a.href = "game.html?game=" + g.id;
+        a.href = g.shelf ? g.url : "game.html?game=" + g.id;
         if (list.length) {
           any = true;
           var best = list[0];

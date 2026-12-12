@@ -65,6 +65,12 @@
   (function () {
     var id = new URLSearchParams(location.search).get("game") || "2048";
     var game = BoxGames.byId(id) || BoxGames.games[0];
+    // A shelf (Retro Games, Junkdrawer) is a listing page, not a
+    // game: it opens as itself, never inside this wrapper with
+    // its "Open the game big" / "Start the game over" bar, which
+    // only made the picker big and restarted nothing. Old links
+    // here land on the shelf itself.
+    if (game.shelf) { location.replace(game.url); return; }
     var world = BoxGames.worldById(game.world);
     document.title = game.name + " — Out of the Box";
     document.getElementById("game-title").textContent = game.icon + " " + game.name;
@@ -94,7 +100,7 @@
       if (g.id === game.id) return;
       var a = document.createElement("a");
       a.className = "tile t-play";
-      a.href = "game.html?game=" + g.id;
+      a.href = g.shelf ? g.url : "game.html?game=" + g.id;
       a.innerHTML =
         '<span class="icon">' + g.icon + "</span>" +
         '<span class="name">' + g.name + "</span>" +

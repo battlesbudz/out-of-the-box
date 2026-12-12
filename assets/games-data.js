@@ -205,14 +205,14 @@
               "Colour them all to finish the map."] },
 
     /* ---------------- Rewind Arcade ---------------- */
-    { id: "retro", world: "rewind-arcade", name: "Retro Games", icon: "🕹️",
+    { id: "retro", world: "rewind-arcade", name: "Retro Games", icon: "🕹️", shelf: true,
       sub: "Old games: NES, SNES, Game Boy, Genesis, Flash", url: "games/retro/index.html", scores: false,
       about: "A whole shelf of games from a long time ago, all given away free by the people who made them: Nintendo, Super Nintendo, Game Boy, Genesis and Flash games, running on emulators right here in the box.",
       howto: ["Pick a system shelf, then tap a game.",
               "The game starts in the player at the top of the page.",
               "On-screen buttons appear for touch; a keyboard works too.",
               "Tap ✖ Pick another game to go back to the shelf."] },
-    { id: "junkdrawer", world: "rewind-arcade", name: "The Junkdrawer", icon: "🗄️",
+    { id: "junkdrawer", world: "rewind-arcade", name: "The Junkdrawer", icon: "🗄️", shelf: true,
       sub: "Games from your own USB stick", url: "games/junkdrawer/index.html", scores: false,
       about: "Every drawer has a junk drawer — this is ours. Game files from the family's USB stick live here: load them once, and they stay in the drawer, ready to search, favourite and jump back into.",
       howto: ["Tap “Add a game file” and pick a game from this device or a USB stick.",
