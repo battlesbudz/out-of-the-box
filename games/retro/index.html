@@ -418,7 +418,7 @@
     <p id="own-msg" hidden></p>
     <label id="own-pick" for="own-file">📂 Pick a game file (a .bin and its .cue can be picked together)</label>
     <input id="own-file" type="file" multiple
-      accept=".nes,.smc,.sfc,.gb,.gbc,.gba,.md,.gen,.sms,.gg,.sg,.pce,.bin,.cue,.iso,.ccd,.pbp,.chd,.nds,.3ds,.3dsx,.cxi,.cia,.swf,.zip">
+      accept=".nes,.smc,.sfc,.gb,.gbc,.gba,.md,.gen,.sms,.gg,.sg,.pce,.bin,.cue,.iso,.ccd,.pbp,.chd,.nds,.3ds,.3dsx,.cxi,.cia,.cci,.swf,.zip">
     <div id="own-zip-systems" hidden>
       <p>That was a .zip — what kind of game is inside?</p>
       <div class="games">
@@ -478,7 +478,7 @@
       sms: "sms", gg: "gg", sg: "sms",
       pce: "pce",
       pbp: "psx", nds: "nds",
-      "3ds": "n3ds", "3dsx": "n3ds", cxi: "n3ds", cia: "n3ds"
+      "3ds": "n3ds", "3dsx": "n3ds", cxi: "n3ds", cia: "n3ds", cci: "n3ds"
     };
     // CD image files: three machines read them, so a pick asks which
     // CD machine the game is for instead of guessing.
@@ -506,19 +506,19 @@
         // page, and a frame inside this (non-isolated) shelf
         // can never be one. coi-sw.js adds the headers for
         // that player path only.
-        location.href = "play.html?v=20261212a&mode=emu&core=3ds" +
+        location.href = "play.html?v=20261212b&mode=emu&core=3ds" +
           "&url=" + encodeURIComponent(url) +
           "&name=" + encodeURIComponent(name);
         return;
       }
       document.getElementById("player-frame-wrap").classList
         .toggle("psx-deck", sys === "psx");
-      launch("play.html?v=20261212a&mode=emu&core=" + encodeURIComponent(CORES[sys]) +
+      launch("play.html?v=20261212b&mode=emu&core=" + encodeURIComponent(CORES[sys]) +
              "&url=" + encodeURIComponent(url) +
              "&name=" + encodeURIComponent(name), name);
     }
     function launchFlashData(name) {
-      launch("play.html?v=20261212a&mode=flash&via=picker&name=" +
+      launch("play.html?v=20261212b&mode=flash&via=picker&name=" +
              encodeURIComponent(name), name);
     }
     // The player frame announces itself once its Flash player is up;
@@ -634,7 +634,7 @@
       pendingGameFile = file;
       document.getElementById("player-frame-wrap").classList
         .toggle("psx-deck", sys === "psx");
-      launch("play.html?v=20261212a&mode=emu&via=picker&core=" +
+      launch("play.html?v=20261212b&mode=emu&via=picker&core=" +
              encodeURIComponent(CORES[sys]) +
              "&name=" + encodeURIComponent(name), name);
     }
@@ -695,7 +695,10 @@
           entries.push({
             name: name,
             size: v.getUint32(off + 24, true),
-            encrypted: !!(flags & 1)
+            encrypted: !!(flags & 1),
+            method: v.getUint16(off + 10, true),
+            compSize: v.getUint32(off + 20, true),
+            localOff: v.getUint32(off + 42, true)
           });
           off += 46 + nameLen + extraLen + commentLen;
         }
@@ -741,6 +744,87 @@
       var systems = Object.keys(sysSet);
       if (systems.length === 1) return { sys: systems[0], main: main };
       return { ambiguous: true, main: main };
+    }
+    /* A decrypted 3DS dump does not always carry a .3ds name:
+       some arrive as .bin (or no extension at all). The image
+       names itself in its header instead: NCSD (cartridge) or
+       NCCH (CXI) at byte 0x100. Sniff that magic so such a
+       game routes to the 3DS however it is named, direct or
+       inside a zip. Only the first 0x104 bytes are ever read,
+       so sniffing a 500 MB entry costs kilobytes. A .bin with
+       a .cue beside it stays a disc image (see classifyZip:
+       cue/ccd/chd/iso never reach the sniff). */
+    function is3dsMagic(u) {
+      if (!u || u.length < 0x104) return false;
+      var m = String.fromCharCode(u[0x100], u[0x101], u[0x102], u[0x103]);
+      return m === "NCSD" || m === "NCCH";
+    }
+    function sniff3dsBlob(blob) {
+      if (!blob || blob.size < 0x104) return Promise.resolve(false);
+      return blob.slice(0, 0x104).arrayBuffer().then(function (buf) {
+        return is3dsMagic(new Uint8Array(buf));
+      }).catch(function () { return false; });
+    }
+    function sniffZipEntryHead(file, entry) {
+      if (!entry || entry.encrypted || entry.size < 0x104) {
+        return Promise.resolve(false);
+      }
+      return file.slice(entry.localOff, entry.localOff + 30).arrayBuffer()
+        .then(function (lh) {
+          var lv = new DataView(lh);
+          if (lv.getUint32(0, true) !== 0x04034b50) return false;
+          var dataOff = entry.localOff + 30 +
+            lv.getUint16(26, true) + lv.getUint16(28, true);
+          if (entry.method === 0) {
+            return file.slice(dataOff, dataOff + 0x104).arrayBuffer()
+              .then(function (buf) { return is3dsMagic(new Uint8Array(buf)); });
+          }
+          if (entry.method !== 8 || !window.DecompressionStream) return false;
+          var stream = file.slice(dataOff, dataOff + entry.compSize).stream()
+            .pipeThrough(new DecompressionStream("deflate-raw"));
+          var reader = stream.getReader();
+          var got = new Uint8Array(0);
+          var step = function () {
+            return reader.read().then(function (r) {
+              if (r.done) return is3dsMagic(got);
+              var next = new Uint8Array(got.length + r.value.length);
+              next.set(got); next.set(r.value, got.length);
+              got = next;
+              if (got.length >= 0x104) {
+                reader.cancel().catch(function () {});
+                return is3dsMagic(got);
+              }
+              return step();
+            });
+          };
+          return step();
+        }).catch(function () { return false; });
+    }
+    // classifyZip, plus the header sniff for the cases the
+    // extension cannot name: a big .bin with no cue (disc or
+    // 3DS?) and unknown contents. Cue/ccd/chd/iso sets are
+    // discs and are never sniffed away from the CD chooser.
+    function classifyZipAsync(file, entries) {
+      var c = classifyZip(entries);
+      var exts = entries.map(function (e) { return extOf(e.name); });
+      var discNamed = ["cue", "ccd", "chd", "iso"].some(function (x) {
+        return exts.indexOf(x) >= 0;
+      });
+      if (c.sys || c.missing || discNamed) return Promise.resolve(c);
+      var candidates = entries.filter(function (e) {
+        var b = baseOf(e.name);
+        return b && e.name.slice(-1) !== "/" &&
+          e.name.indexOf("__MACOSX/") !== 0 && b.indexOf("._") !== 0 &&
+          !JUNK_EXTS[extOf(b)] && !EXT2SYS[extOf(b)];
+      }).sort(function (a, b) { return b.size - a.size; }).slice(0, 4);
+      var tryNext = function (i) {
+        if (i >= candidates.length) return Promise.resolve(c);
+        return sniffZipEntryHead(file, candidates[i]).then(function (hit) {
+          if (hit) return { sys: "n3ds", main: candidates[i] };
+          return tryNext(i + 1);
+        });
+      };
+      return tryNext(0);
     }
     function innerName(main, fallback) {
       var n = baseOf(main && main.name || "").replace(/\.[^.]+$/, "");
@@ -907,7 +991,8 @@
       sniffZip(g.blob).then(function (isZip) {
         if (!isZip) return null;
         return peekZip(g.blob).then(function (entries) {
-          var c = classifyZip(entries);
+          return classifyZipAsync(g.blob, entries);
+        }).then(function (c) {
           if (c.missing) { ownMsg(c.missing); return "stop"; }
           if (c.sys && c.sys !== g.sys) {
             ownMsg("“" + g.name + "” is really a " + SYSNAMES[c.sys] +
@@ -945,7 +1030,7 @@
           // save gets one temporary drawer record so it can
           // still play this once.
           var go3ds = function (id) {
-            location.href = "play.html?v=20261212a&mode=emu&core=3ds" +
+            location.href = "play.html?v=20261212b&mode=emu&core=3ds" +
               "&saved=" + encodeURIComponent(id) +
               "&name=" + encodeURIComponent(g.name);
           };
@@ -1164,7 +1249,8 @@
     function addZip(f) {
       ownMsg("Looking inside “" + f.name + "”…");
       peekZip(f).then(function (entries) {
-        var c = classifyZip(entries);
+        return classifyZipAsync(f, entries);
+      }).then(function (c) {
         if (c.missing) { ownMsg(c.missing); return; }
         if (c.sys) {
           var name = innerName(c.main, f.name.replace(/\.[^.]+$/, ""));
@@ -1234,25 +1320,49 @@
         return;
       }
       if (ext === "bin") {
-        // .bin could be a PlayStation or Sega CD or TurboGrafx-CD
-        // disc, or a Genesis cartridge — ask, rather than guessing
-        // wrong and starting the wrong machine.
-        pendingBin = f;
-        document.getElementById("own-bin-systems").hidden = false;
-        document.getElementById("own-bin-systems")
-          .scrollIntoView({ behavior: "smooth", block: "center" });
+        // A decrypted 3DS dump named .bin names itself in its
+        // header (NCSD/NCCH at 0x100): route it straight to
+        // the 3DS. Anything else could be a PlayStation or
+        // Sega CD or TurboGrafx-CD disc, or a Genesis
+        // cartridge — ask, rather than guessing wrong.
+        sniff3dsBlob(f).then(function (is3ds) {
+          if (is3ds) {
+            ownMsg("That .bin is a Nintendo 3DS game inside — playing it on that machine.");
+            saveThenPlay(f, "n3ds");
+            return;
+          }
+          pendingBin = f;
+          document.getElementById("own-bin-systems").hidden = false;
+          document.getElementById("own-bin-systems")
+            .scrollIntoView({ behavior: "smooth", block: "center" });
+        });
         return;
       }
       if (CD_EXTS[ext]) {
         // .iso/.chd are CD images for three different machines —
-        // ask which one, the same way .bin asks.
-        askCd(f, null);
+        // ask which one, the same way .bin asks. Unless the
+        // header says it is really a 3DS dump with a CD name.
+        sniff3dsBlob(f).then(function (is3ds) {
+          if (is3ds) { saveThenPlay(f, "n3ds"); return; }
+          askCd(f, null);
+        });
         return;
       }
       if (ext === "swf") {
         saveThenPlay(f, "flash");
       } else if (EXT2SYS[ext]) {
         saveThenPlay(f, EXT2SYS[ext]);
+      } else if (!ext || ext.length > 1) {
+        // Unknown or missing extension: the header gets the
+        // last word before rejection (3DS dumps again).
+        sniff3dsBlob(f).then(function (is3ds) {
+          if (is3ds) { saveThenPlay(f, "n3ds"); return; }
+          alert("Sorry, that kind of file can't play here. " +
+                "Try a .nes, .smc, .sfc, .gb, .gbc, .gba, .md, .gen, " +
+                ".sms, .gg, .sg, .pce, .bin, .cue, .iso, .ccd, .pbp, " +
+                ".chd, .nds, .3ds, .3dsx, .cxi, .cia, .swf or .zip file.");
+          stop();
+        });
       } else {
         alert("Sorry, that kind of file can't play here. " +
               "Try a .nes, .smc, .sfc, .gb, .gbc, .gba, .md, .gen, " +

@@ -269,7 +269,13 @@
   }
   @media (max-aspect-ratio: 1/1) {
     body.n3ds-pad .ejs_canvas {
-      height: calc(100% - 236px) !important; object-position: center !important;
+      /* Both screens stacked are 400x480 (5:6). Cap the canvas
+         box at that aspect so the frame fills it edge to edge
+         at the top of the page instead of floating in a tall
+         black band, and the compositor scales a native-size
+         frame, not a page-tall one. Controls deck below. */
+      height: min(calc(100% - 236px), 120vw) !important;
+      object-fit: contain !important; object-position: top center !important;
     }
     body.n3ds-pad .b_dpad {
       left: 20px !important; top: auto !important; bottom: 150px !important; width: 80px; height: 80px !important;
@@ -294,7 +300,10 @@
   /* Landscape: keep the screens clear of the bottom button bar. */
   @media (min-aspect-ratio: 1/1) {
     body.n3ds-pad .ejs_canvas {
-      height: calc(100% - 46px) !important; object-position: center !important;
+      height: calc(100% - 46px) !important;
+      width: min(100%, calc((100vh - 46px) * 5 / 6)) !important;
+      margin: 0 auto; display: block;
+      object-fit: contain !important; object-position: center !important;
     }
   }
   @media (max-height: 340px) and (min-aspect-ratio: 1/1) {
@@ -1194,11 +1203,31 @@
           // audio. Bottom-screen touch ON (the core ships it
           // off). Value strings are the core's own, read from
           // its option list 2026-12-12.
+          // Perf, measured 2026-12-12: this core build has no
+          // CPU JIT (Dynarmic not compiled into the wasm), so
+          // the emulated CPU runs interpreted and is the whole
+          // bottleneck on a phone. Halving the emulated CPU
+          // clock (citra_cpu_scale 50) halves that interpreted
+          // work; games that wait on the screen refresh still
+          // run at full speed, and CPU-bound scenes trade a
+          // little game speed for a lot of frame rate instead
+          // of slideshow. OpenGL is named explicitly so the
+          // renderer can never land on the (uncompiled, dead)
+          // software path; accurate multiplication off and
+          // nearest-neighbour sampling are the cheap shader
+          // settings. Value strings are the core's own.
           var N3DS_OPTS = {
             citra_resolution_factor: "1",
             citra_texture_filter: "none",
+            citra_texture_sampling: "NearestNeighbor",
             citra_layout_option: "default",
             citra_audio_emulation: "hle",
+            citra_graphics_api: "OpenGL",
+            citra_cpu_scale: "50",
+            citra_use_cpu_jit: "enabled",
+            citra_use_acc_mul: "disabled",
+            citra_use_hw_shaders: "enabled",
+            citra_use_shader_jit: "enabled",
             citra_touch_touchscreen: "enabled",
             citra_mouse_touchscreen: "enabled",
             citra_custom_textures: "disabled",
@@ -1206,6 +1235,26 @@
           };
           window.EJS_coreOpts = N3DS_OPTS;
           window.EJS_defaultOptions = N3DS_OPTS;
+          // Stored per-game settings win over the defaults
+          // above, and a game already on the shelf (added
+          // before these settings existed) has stored settings
+          // without them. Merge the perf settings into the
+          // stored record, keeping everything else, and force
+          // threaded mode on: a stored ejs_threads=disabled
+          // would silently drop the core to one thread.
+          try {
+            var lsKey3 = "ejs-1-3ds-" + name + "-settings";
+            var stored3 = {};
+            try { stored3 = JSON.parse(localStorage.getItem(lsKey3)) || {}; } catch (e) { stored3 = {}; }
+            if (!(stored3.settings instanceof Object)) stored3.settings = {};
+            if (!(stored3.controlSettings instanceof Object)) stored3.controlSettings = {};
+            if (!Array.isArray(stored3.cheats)) stored3.cheats = [];
+            Object.keys(N3DS_OPTS).forEach(function (k) {
+              stored3.settings[k] = N3DS_OPTS[k];
+            });
+            stored3.settings.ejs_threads = "enabled";
+            localStorage.setItem(lsKey3, JSON.stringify(stored3));
+          } catch (e) { /* storage unavailable: defaults still apply */ }
         }
         // EmulatorJS accepts a File for the BIOS address and files it
         // under the file's own name, which is what the gated cores
