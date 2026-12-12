@@ -26,6 +26,8 @@ var keys = 0, circle = [0, 0], touch = [0, 0, 0];
 var lastStatsAt = 0, lastSavesAt = 0, savesSig = "";
 var inFlight = 0, lastAckAt = 0, lastPresentAt = 0;
 var presentFb = false;
+var presentCanvas = false;
+var glCtx = null;
 
 function post(m, transfer) { self.postMessage(m, transfer || []); }
 function fail(reason) { running = false; post({ type: "failed", reason: reason }); }
@@ -115,15 +117,36 @@ function tick() {
   if (frames > 0) { presentFrame(); drainAudio(); }
   if (now - lastStatsAt >= 1000) {
     lastStatsAt = now;
-    var screenPtr = mod._pa_screen(0);
+    // Picture probes for the page's black-picture guard: what
+    // the GL renderer actually drew (read back from its own
+    // drawing buffer) and what the guest presented on BOTH
+    // screens. The old guard sampled only the bottom guest
+    // screen, so a game whose bottom framebuffer read back
+    // empty never tripped the fallback (Ocarina on the Fold:
+    // full speed, sound, black screen, no fallback).
     var nonzero = 0;
-    if (screenPtr) {
-      for (var si = 0; si < 400 * 240 * 4; si += 64) {
-        if (mod.HEAPU8[screenPtr + si]) nonzero++;
+    [[1, 400], [0, 320]].forEach(function (scr) {
+      var ptr = mod._pa_screen(scr[0]);
+      if (!ptr) return;
+      for (var si = 0; si < scr[1] * 240 * 4; si += 64) {
+        if (mod.HEAPU8[ptr + si] || mod.HEAPU8[ptr + si + 1] ||
+            mod.HEAPU8[ptr + si + 2]) nonzero++;
       }
+    });
+    var glNonzero = -1;
+    if (glCtx && !presentFb) {
+      try {
+        var px = new Uint8Array(400 * 480 * 4);
+        glCtx.readPixels(0, 0, 400, 480, glCtx.RGBA,
+                         glCtx.UNSIGNED_BYTE, px);
+        glNonzero = 0;
+        for (var gi = 0; gi < px.length; gi += 256) {
+          if (px[gi] || px[gi + 1] || px[gi + 2]) glNonzero++;
+        }
+      } catch (e) { glNonzero = -1; }
     }
     post({ type: "stats", frames: mod._pa_frame_count(),
-           screenNonzero: nonzero });
+           screenNonzero: nonzero, glNonzero: glNonzero });
   }
   if (now - lastSavesAt >= 2000) {
     lastSavesAt = now;
@@ -139,11 +162,14 @@ function presentFrame() {
   // the bitmap hand-off is the present path, acked by the page
   // with at most two frames in flight.
   var nowMs = performance.now();
-  if (nowMs - lastPresentAt < 33) return; // picture at 30 a second is plenty
   lastPresentAt = nowMs;
   if (presentFb) { presentGuestFb(); return; }
+  if (presentCanvas) return; // GL draws straight to the page canvas
   var bitmap;
-  try { bitmap = canvas.transferToImageBitmap(); }
+  try {
+    if (glCtx && glCtx.commit) glCtx.commit();
+    bitmap = canvas.transferToImageBitmap();
+  }
   catch (e) { return; }
   var now = performance.now();
   if (inFlight >= 2 && now - lastAckAt < 1000) { bitmap.close(); return; }
@@ -183,7 +209,14 @@ function presentGuestFb() {
 
 async function init(msg) {
   var width = 400, height = 480; // both screens stacked, native size
-  canvas = new OffscreenCanvas(width, height);
+  // The page's own canvas, transferred: the GL renderer draws
+  // straight into the compositor, the way PlayAgain presents.
+  // The ImageBitmap hand-off this replaced showed black on
+  // Battles's Fold 6 (full speed, sound, no picture) and in
+  // headless Chrome alike, so it is only the fallback for a
+  // browser without transferControlToOffscreen.
+  presentCanvas = !!msg.canvas;
+  canvas = msg.canvas || new OffscreenCanvas(width, height);
   canvas.addEventListener("webglcontextlost", function (e) {
     e.preventDefault();
     fail("The screen drawing stopped (graphics context lost).");
@@ -195,7 +228,11 @@ async function init(msg) {
     printErr: function (line) { post({ type: "log", line: String(line) }); },
     onAbort: function (what) { fail("The Panda engine stopped: " + what); }
   });
-  var started = mod._pa_init(width, height, 1);
+  var started = mod._pa_init(width, height, 0);
+  if (started === 1) {
+    mod._pa_layout(width, height, 0, 0.5);
+    try { glCtx = canvas.getContext("webgl2"); } catch (e) {}
+  }
   if (started !== 1) {
     fail(started === 0
       ? "This browser can't draw the Panda engine (no WebGL2)."

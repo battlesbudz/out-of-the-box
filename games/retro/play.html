@@ -270,6 +270,13 @@
   /* Panda touch controls: same places as the Azahar pad above,
      drawn by this page because EmulatorJS is not running. */
   .panda-controls { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
+  #panda-fb-canvas { position: absolute; top: 0; left: 0; z-index: 2; }
+  #panda-black-note {
+    position: absolute; top: 130px; left: 50%; transform: translateX(-50%);
+    z-index: 6; width: min(92%, 420px); padding: 12px 14px;
+    border-radius: 12px; background: rgba(23, 16, 10, 0.92);
+    color: #ffe1a8; font-size: 16px; line-height: 1.35; text-align: center;
+  }
   .panda-controls .pbtn, .panda-controls .pdpad, .panda-controls .pstick {
     position: absolute; pointer-events: auto; touch-action: none;
     -webkit-tap-highlight-color: transparent; user-select: none;
@@ -1192,32 +1199,6 @@
       // EmulatorJS settings so the next boot starts on it.
       function setupCpuToggle(choiceKey, choice, opts, lsKey) {
         var btn = document.getElementById("cpu-btn");
-        // Black-picture guard: some games (framebuffer
-        // homebrew) draw nothing through Panda's GL renderer
-        // while their guest framebuffer is full. Sample the
-        // drawn canvas; if it stays black while the guest is
-        // drawing, ask the worker for the guest-framebuffer
-        // picture instead. GPU games never trip this.
-        var blackChecks = 0;
-        var blackTimer = setInterval(function () {
-          if (state.presentMode !== "gl" || !state.ready ||
-              state.framesShown < 30 || !state.screenNonzero) return;
-          if (!canvas._ctx2d) return;
-          var data;
-          try {
-            data = canvas._ctx2d.getImageData(120, 260, 160, 200).data;
-          } catch (e) { return; }
-          var any = false;
-          for (var i = 0; i < data.length; i += 256) {
-            if (data[i] || data[i + 1] || data[i + 2]) { any = true; break; }
-          }
-          if (any) { clearInterval(blackTimer); return; }
-          if (++blackChecks >= 3) {
-            state.presentMode = "fb";
-            worker.postMessage({ type: "present-fb" });
-            clearInterval(blackTimer);
-          }
-        }, 1000);
         var pill = document.getElementById("fps-pill");
         if (!btn || btn.dataset.ootbCpu) return;
         btn.dataset.ootbCpu = "1";
@@ -2177,6 +2158,9 @@
         stage.innerHTML =
           '<canvas id="panda-canvas" class="panda-canvas" ' +
           'width="400" height="480"></canvas>' +
+          '<canvas id="panda-fb-canvas" class="panda-canvas" ' +
+          'width="400" height="480" hidden></canvas>' +
+          '<div id="panda-black-note" hidden></div>' +
           '<div class="panda-controls">' +
           '<div class="pdpad" data-panda="dpad">✚</div>' +
           '<div class="pstick" data-panda="stick">' +
@@ -2191,6 +2175,8 @@
           '<button type="button" class="pbtn pbar pr" data-bit="256">R</button>' +
           "</div>";
         var canvas = document.getElementById("panda-canvas");
+        var fbCanvas = document.getElementById("panda-fb-canvas");
+        var blackNote = document.getElementById("panda-black-note");
         if (!window.Worker || !window.ImageBitmap) {
           pandaPanel("Panda can't start in this browser.",
             "This browser is missing a piece the Panda engine " +
@@ -2200,7 +2186,7 @@
         var worker = new Worker("panda/panda-worker.js");
         var state = { ready: false, frames: 0, titleId: "",
                       saveDir: "", bottomRect: [40, 240, 320, 240],
-                      audioChunks: 0, screenNonzero: 0, framesShown: 0, log: [], presentMode: "gl" };
+                      audioChunks: 0, screenNonzero: 0, glNonzero: -1, framesShown: 0, log: [], presentMode: "gl" };
         window.ootbPandaState = state;
         var input = { keys: 0, circle: [0, 0], touch: [0, 0, 0] };
         function sendInput() {
@@ -2239,32 +2225,40 @@
           src.start(at);
           audioNext = at + buf.duration;
         }
-        // Black-picture guard: some games (framebuffer
-        // homebrew) draw nothing through Panda's GL renderer
-        // while their guest framebuffer is full. Sample the
-        // drawn canvas; if it stays black while the guest is
-        // drawing, ask the worker for the guest-framebuffer
-        // picture instead. GPU games never trip this.
-        var blackChecks = 0;
-        var blackTimer = setInterval(function () {
-          if (state.presentMode !== "gl" || !state.ready ||
-              state.framesShown < 30 || !state.screenNonzero) return;
-          if (!canvas._ctx2d) return;
-          var data;
-          try {
-            data = canvas._ctx2d.getImageData(120, 260, 160, 200).data;
-          } catch (e) { return; }
-          var any = false;
-          for (var i = 0; i < data.length; i += 256) {
-            if (data[i] || data[i + 1] || data[i + 2]) { any = true; break; }
+        // Black-picture guard: the worker probes what the GL
+        // renderer drew and what the guest presented on both
+        // screens, once a second. GL black while the guest is
+        // drawing -> guest-framebuffer picture on the overlay
+        // canvas (homebrew like Snake). Both black while frames
+        // advance -> a plain note, never a silent black screen.
+        var blackChecks = 0, bothBlackChecks = 0;
+        function blackGuard() {
+          if ((state.presentMode !== "gl" &&
+               state.presentMode !== "gl-canvas") || !state.ready ||
+              state.frames < 60) return;
+          if (state.glNonzero > 0) {
+            blackChecks = 0; bothBlackChecks = 0;
+            blackNote.hidden = true;
+            return;
           }
-          if (any) { clearInterval(blackTimer); return; }
-          if (++blackChecks >= 3) {
-            state.presentMode = "fb";
-            worker.postMessage({ type: "present-fb" });
-            clearInterval(blackTimer);
+          if (state.glNonzero < 0) return; // probe unavailable
+          if (state.screenNonzero > 0) {
+            if (++blackChecks >= 2) {
+              state.presentMode = "fb";
+              fbCanvas.hidden = false;
+              blackNote.hidden = true;
+              worker.postMessage({ type: "present-fb" });
+            }
+            return;
           }
-        }, 1000);
+          if (++bothBlackChecks >= 6 && blackNote.hidden) {
+            blackNote.textContent =
+              "Panda is running this game but not drawing a " +
+              "picture for it yet. Sound and buttons may still " +
+              "work. Tap Engine above to go back to Azahar.";
+            blackNote.hidden = false;
+          }
+        }
         var pill = document.getElementById("fps-pill");
         var lastFrames = null, lastAt = 0;
         worker.onmessage = function (e) {
@@ -2280,6 +2274,9 @@
           } else if (m.type === "stats") {
             state.frames = m.frames;
             state.screenNonzero = m.screenNonzero;
+            state.glNonzero = m.glNonzero;
+            state.framesShown = m.frames;
+            blackGuard();
             var now = performance.now();
             if (lastFrames !== null && now > lastAt) {
               var fps = (m.frames - lastFrames) /
@@ -2291,21 +2288,23 @@
             }
             lastFrames = m.frames; lastAt = now;
           } else if (m.type === "frame") {
-            if (!canvas._ctx2d) canvas._ctx2d = canvas.getContext("2d",
+            fbCanvas.hidden = false;
+            if (!fbCanvas._ctx2d) fbCanvas._ctx2d = fbCanvas.getContext("2d",
               { willReadFrequently: true });
-            if (canvas._ctx2d) canvas._ctx2d.drawImage(m.bitmap, 0, 0);
+            if (fbCanvas._ctx2d) fbCanvas._ctx2d.drawImage(m.bitmap, 0, 0);
             if (m.bitmap.close) m.bitmap.close();
             state.framesShown++;
             worker.postMessage({ type: "ack" });
           } else if (m.type === "log") {
             if (state.log.length < 60) state.log.push(m.line);
           } else if (m.type === "frame-data") {
-            if (!canvas._ctx2d) {
-              canvas._ctx2d = canvas.getContext("2d",
+            fbCanvas.hidden = false;
+            if (!fbCanvas._ctx2d) {
+              fbCanvas._ctx2d = fbCanvas.getContext("2d",
                 { willReadFrequently: true });
             }
-            if (canvas._ctx2d) {
-              canvas._ctx2d.putImageData(new ImageData(
+            if (fbCanvas._ctx2d) {
+              fbCanvas._ctx2d.putImageData(new ImageData(
                 new Uint8ClampedArray(m.buffer), 400, 480), 0, 0);
             }
             state.framesShown++;
@@ -2429,24 +2428,38 @@
                          Math.max(0, Math.min(239, ty)), down ? 1 : 0];
           sendInput();
         }
-        canvas.addEventListener("pointerdown", function (e) {
-          canvas.setPointerCapture(e.pointerId);
-          canvasTouch(e, true);
-        });
-        canvas.addEventListener("pointermove", function (e) {
-          if (e.buttons) canvasTouch(e, true);
-        });
-        ["pointerup", "pointercancel"].forEach(function (ty) {
-          canvas.addEventListener(ty, function (e) {
-            canvasTouch(e, false);
+        [canvas, fbCanvas].forEach(function (cv) {
+          cv.addEventListener("pointerdown", function (e) {
+            cv.setPointerCapture(e.pointerId);
+            canvasTouch(e, true);
+          });
+          cv.addEventListener("pointermove", function (e) {
+            if (e.buttons) canvasTouch(e, true);
+          });
+          ["pointerup", "pointercancel"].forEach(function (ty) {
+            cv.addEventListener(ty, function (e) {
+              canvasTouch(e, false);
+            });
           });
         });
-        worker.postMessage({
+        var initMsg = {
           type: "init", file: game,
           name: game.name, saves: saves,
           clockMs: Date.now(),
           tz: -new Date().getTimezoneOffset()
-        });
+        };
+        if (canvas.transferControlToOffscreen) {
+          try {
+            initMsg.canvas = canvas.transferControlToOffscreen();
+            state.presentMode = "gl-canvas";
+            worker.postMessage(initMsg, [initMsg.canvas]);
+          } catch (e) {
+            delete initMsg.canvas;
+            worker.postMessage(initMsg);
+          }
+        } else {
+          worker.postMessage(initMsg);
+        }
       }
       function load3dsGamePanda() {
         if (savedId) {
