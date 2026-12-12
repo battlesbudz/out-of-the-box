@@ -152,6 +152,16 @@ Nintendo 3DS
   https://github.com/EmulatorJS/EmulatorJS
   The core loads only when a 3DS game is opened. 3DS games you
   add yourself must be decrypted dumps from your own 3DS.
+- Panda3DS (the opt-in fast 3DS engine) — by wheremyfoodat and
+  contributors, GPL-3.0; browser port by gagarinyury
+  (GPL-3.0-or-later), packaged by PlayAgain. It recompiles the
+  3DS CPU to WebAssembly while the game runs, so it can be much
+  faster than Azahar, but it plays far fewer games.
+  Source: https://github.com/wheremyfoodat/Panda3DS and
+  https://github.com/gagarinyury/panda3ds-webxr
+  The engine, its licenses, and its complete corresponding
+  source are in the panda/ folder; it loads only when a 3DS
+  game is opened on the Panda engine.
 
 WHERE THE FILES LIVE (pull-on-demand)
 -------------------------------------

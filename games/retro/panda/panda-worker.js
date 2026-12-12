@@ -1,0 +1,259 @@
+// Out of the Box Panda3DS worker. One thread, no SharedArrayBuffer:
+// the core (panda3ds.js/.wasm beside this file) recompiles guest ARM
+// to WebAssembly at runtime through its Dynarmic wasm backend, so it
+// needs no cross-origin isolation and can start where the threaded
+// Azahar core cannot (the box's plain-http address included).
+// Protocol (page -> worker):
+//   {type:"init", file, name, saves:[{path,data}], clockMs, tz}
+//   {type:"ack"}  (page drew the frame bitmap)
+//   {type:"input", keys, circle:[x,y], touch:[x,y,down]}
+//   {type:"stop"}
+// Worker -> page: ready{titleId,saveDir,bottomRect,audioRate},
+//   frame{bitmap} (ImageBitmap of both screens, ack each one),
+//   failed{reason}, stats{frames}, audio{rate,samples:Int16Array},
+//   saves{files:[{path,data:ArrayBuffer}]}
+importScripts("panda3ds.js");
+
+var FRAME_MS = 1000 / 60;
+var MAX_CATCHUP = 3;
+var AUDIO_CHUNK = 4096;
+var ROM_DIR = "/pa/rom";
+var NOT_SAVES = { "SDMC/3ds/dspfirm.cdc": true };
+
+var mod = null, canvas = null, audioPtr = 0, saveDir = "";
+var running = false, timer = 0, lastTick = 0, acc = 0;
+var keys = 0, circle = [0, 0], touch = [0, 0, 0];
+var lastStatsAt = 0, lastSavesAt = 0, savesSig = "";
+var inFlight = 0, lastAckAt = 0, lastPresentAt = 0;
+var presentFb = false;
+
+function post(m, transfer) { self.postMessage(m, transfer || []); }
+function fail(reason) { running = false; post({ type: "failed", reason: reason }); }
+function cString(s) {
+  var len = mod.lengthBytesUTF8(s) + 1;
+  var ptr = mod._malloc(len);
+  mod.stringToUTF8(s, ptr, len);
+  return ptr;
+}
+
+function listSaveFiles() {
+  var out = [];
+  if (!saveDir) return out;
+  function walk(dir, rel) {
+    var entries;
+    try { entries = mod.FS.readdir(dir); } catch (e) { return; }
+    entries.forEach(function (name) {
+      if (name === "." || name === "..") return;
+      var path = dir + "/" + name;
+      var r = rel ? rel + "/" + name : name;
+      var st;
+      try { st = mod.FS.stat(path); } catch (e) { return; }
+      if (mod.FS.isDir(st.mode)) walk(path, r);
+      else if (!NOT_SAVES[r] && st.size <= 16 * 1024 * 1024) {
+        out.push({ path: r, size: st.size, mtime: st.mtime ? +st.mtime : 0 });
+      }
+    });
+  }
+  walk(saveDir, "");
+  return out;
+}
+function signature(files) {
+  return files.map(function (f) { return f.path + ":" + f.size + ":" + f.mtime; }).join("|");
+}
+function sendSaves(force) {
+  var files = listSaveFiles();
+  var sig = signature(files);
+  if (!force && sig === savesSig) return;
+  savesSig = sig;
+  var payload = [], transfer = [];
+  files.forEach(function (f) {
+    try {
+      var data = mod.FS.readFile(saveDir + "/" + f.path);
+      var buf = data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength);
+      payload.push({ path: f.path, data: buf });
+      transfer.push(buf);
+    } catch (e) { /* file vanished mid-read; next poll catches it */ }
+  });
+  post({ type: "saves", files: payload }, transfer);
+}
+function writeSaves(saves) {
+  (saves || []).forEach(function (f) {
+    if (!f || !f.path || !f.data) return;
+    var full = saveDir + "/" + f.path;
+    var dir = full.slice(0, full.lastIndexOf("/"));
+    try {
+      mod.FS.mkdirTree(dir);
+      mod.FS.writeFile(full, new Uint8Array(f.data));
+    } catch (e) { /* a bad save file must not stop the game */ }
+  });
+}
+
+function drainAudio() {
+  var got = mod._pa_read_audio(audioPtr, AUDIO_CHUNK);
+  if (got > 0) {
+    var samples = new Int16Array(got * 2);
+    samples.set(mod.HEAP16.subarray(audioPtr / 2, audioPtr / 2 + got * 2));
+    post({ type: "audio", rate: mod._pa_audio_rate(), samples: samples },
+         [samples.buffer]);
+  }
+}
+
+function tick() {
+  if (!running) return;
+  var now = performance.now();
+  acc += now - lastTick;
+  lastTick = now;
+  var frames = Math.floor(acc / FRAME_MS);
+  if (frames > MAX_CATCHUP) { frames = MAX_CATCHUP; acc = 0; }
+  else acc -= frames * FRAME_MS;
+  for (var i = 0; i < frames; i++) {
+    mod._pa_set_keys(keys);
+    mod._pa_set_circle(circle[0], circle[1]);
+    mod._pa_set_touch(touch[0], touch[1], touch[2]);
+    if (mod._pa_run_frame() !== 1) { fail("The game stopped."); return; }
+  }
+  if (frames > 0) { presentFrame(); drainAudio(); }
+  if (now - lastStatsAt >= 1000) {
+    lastStatsAt = now;
+    var screenPtr = mod._pa_screen(0);
+    var nonzero = 0;
+    if (screenPtr) {
+      for (var si = 0; si < 400 * 240 * 4; si += 64) {
+        if (mod.HEAPU8[screenPtr + si]) nonzero++;
+      }
+    }
+    post({ type: "stats", frames: mod._pa_frame_count(),
+           screenNonzero: nonzero });
+  }
+  if (now - lastSavesAt >= 2000) {
+    lastSavesAt = now;
+    sendSaves(false);
+  }
+  timer = setTimeout(tick, Math.max(0, FRAME_MS - acc - 1));
+}
+
+function presentFrame() {
+  // The picture is handed to the page as an ImageBitmap. Drawing
+  // straight onto a transferred page canvas showed black in
+  // headless Chrome (guest framebuffer full, canvas empty), so
+  // the bitmap hand-off is the present path, acked by the page
+  // with at most two frames in flight.
+  var nowMs = performance.now();
+  if (nowMs - lastPresentAt < 33) return; // picture at 30 a second is plenty
+  lastPresentAt = nowMs;
+  if (presentFb) { presentGuestFb(); return; }
+  var bitmap;
+  try { bitmap = canvas.transferToImageBitmap(); }
+  catch (e) { return; }
+  var now = performance.now();
+  if (inFlight >= 2 && now - lastAckAt < 1000) { bitmap.close(); return; }
+  if (inFlight >= 2) inFlight = 0;
+  if (inFlight === 0) lastAckAt = now;
+  inFlight++;
+  post({ type: "frame", bitmap: bitmap }, [bitmap]);
+}
+
+function presentGuestFb() {
+  // Fallback picture for games that draw straight into the
+  // guest framebuffers (homebrew like Snake): Panda's GL
+  // renderer shows black for them, while pa_screen reads what
+  // the guest actually presented. The page asks for this only
+  // after seeing a black GL picture with a non-empty guest
+  // framebuffer, so GPU-rendered games keep the GL path.
+  var out = new Uint8ClampedArray(400 * 480 * 4);
+  for (var i = 3; i < out.length; i += 4) out[i] = 255;
+  function blit(top, dx, dy, w) {
+    var ptr = mod._pa_screen(top);
+    if (!ptr) return;
+    for (var y = 0; y < 240; y++) {
+      var src = ptr + y * w * 4;
+      var dst = ((dy + y) * 400 + dx) * 4;
+      out.set(mod.HEAPU8.subarray(src, src + w * 4), dst);
+    }
+  }
+  blit(1, 0, 0, 400);
+  blit(0, 40, 240, 320);
+  var now = performance.now();
+  if (inFlight >= 2 && now - lastAckAt < 1000) return;
+  if (inFlight >= 2) inFlight = 0;
+  if (inFlight === 0) lastAckAt = now;
+  inFlight++;
+  post({ type: "frame-data", buffer: out.buffer }, [out.buffer]);
+}
+
+async function init(msg) {
+  var width = 400, height = 480; // both screens stacked, native size
+  canvas = new OffscreenCanvas(width, height);
+  canvas.addEventListener("webglcontextlost", function (e) {
+    e.preventDefault();
+    fail("The screen drawing stopped (graphics context lost).");
+  });
+  mod = await self.createPanda3dsModule({
+    locateFile: function (path) { return path; },
+    canvas: canvas,
+    print: function (line) { post({ type: "log", line: String(line) }); },
+    printErr: function (line) { post({ type: "log", line: String(line) }); },
+    onAbort: function (what) { fail("The Panda engine stopped: " + what); }
+  });
+  var started = mod._pa_init(width, height, 1);
+  if (started !== 1) {
+    fail(started === 0
+      ? "This browser can't draw the Panda engine (no WebGL2)."
+      : "The Panda engine didn't start (" + started + ").");
+    return;
+  }
+  mod._pa_set_clock(msg.clockMs || Date.now(), msg.tz | 0);
+  audioPtr = mod._malloc(AUDIO_CHUNK * 4);
+  var name = String(msg.name || "game.3ds").replace(/[/\\]/g, "_");
+  mod.FS.mkdirTree(ROM_DIR);
+  // Mounted, never copied: a big dump is read where the game asks.
+  mod.FS.mount(mod.FS.filesystems.WORKERFS,
+               { blobs: [{ name: name, data: msg.file }] }, ROM_DIR);
+  var pathPtr = cString(ROM_DIR + "/" + name);
+  var ok = mod._pa_load(pathPtr);
+  mod._free(pathPtr);
+  if (ok !== 1) {
+    fail("Panda couldn't start this game. It only loads decrypted " +
+         "3DS games (.3ds/.cci, .cxi, .3dsx), and it plays far " +
+         "fewer games than Azahar. Tap Engine to go back.");
+    return;
+  }
+  saveDir = mod.UTF8ToString(mod._pa_save_dir());
+  writeSaves(msg.saves);
+  savesSig = signature(listSaveFiles());
+  post({
+    type: "ready",
+    titleId: mod.UTF8ToString(mod._pa_title_id()),
+    saveDir: saveDir,
+    bottomRect: [0, 1, 2, 3].map(function (i) { return mod._pa_layout_rect(i); }),
+    audioRate: mod._pa_audio_rate()
+  });
+  running = true;
+  lastTick = performance.now();
+  lastStatsAt = lastTick;
+  lastSavesAt = lastTick;
+  tick();
+}
+
+self.onmessage = function (e) {
+  var msg = e.data || {};
+  if (msg.type === "init") {
+    init(msg).catch(function (err) {
+      fail("The Panda engine didn't start: " +
+           ((err && err.message) || err));
+    });
+  } else if (msg.type === "present-fb") {
+    presentFb = true;
+  } else if (msg.type === "ack") {
+    if (inFlight > 0) inFlight--;
+    lastAckAt = performance.now();
+  } else if (msg.type === "input") {
+    if (typeof msg.keys === "number") keys = msg.keys;
+    if (msg.circle) circle = msg.circle;
+    if (msg.touch) touch = msg.touch;
+  } else if (msg.type === "stop") {
+    running = false;
+    clearTimeout(timer);
+    if (mod) sendSaves(true);
+  }
+};

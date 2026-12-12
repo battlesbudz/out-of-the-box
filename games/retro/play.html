@@ -247,6 +247,81 @@
   }
   body.n3ds-pad #fps-pill { display: block; }
 
+  /* 3DS engine toggle: Azahar (plays the most games, interpreted
+     CPU, slow on heavy games) or Panda (recompiles the CPU to
+     WebAssembly while the game runs, much faster, plays far
+     fewer games). Top-center under the CPU button; switching
+     restarts the game and the button says so. On Panda the CPU
+     button goes away (that setting is Azahar's) and the stack
+     closes up. */
+  #engine-btn {
+    position: absolute; top: 58px; left: 50%; transform: translateX(-50%);
+    z-index: 10002; display: none; padding: 5px 12px; font-size: 15px;
+    font-weight: 700; line-height: 1.15; border-radius: 8px; text-align: center;
+    border: 2px solid #8a5a2b; background: rgba(23, 16, 10, 0.85);
+    color: #ffe1a8; cursor: pointer; white-space: nowrap;
+  }
+  #engine-btn small { display: block; font-size: 10px; font-weight: 400; }
+  body.n3ds-pad #engine-btn { display: block; }
+  body.n3ds-pad #fps-pill { top: 108px; }
+  body.panda-pad #cpu-btn { display: none; }
+  body.panda-pad #engine-btn { top: 10px; }
+  body.panda-pad #fps-pill { top: 60px; }
+  /* Panda touch controls: same places as the Azahar pad above,
+     drawn by this page because EmulatorJS is not running. */
+  .panda-controls { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
+  .panda-controls .pbtn, .panda-controls .pdpad, .panda-controls .pstick {
+    position: absolute; pointer-events: auto; touch-action: none;
+    -webkit-tap-highlight-color: transparent; user-select: none;
+    -webkit-user-select: none; color: #fff; text-shadow: 0 1px 2px #000;
+    background-color: rgba(255, 255, 255, 0.18); border: none;
+    font-weight: 700; text-align: center; padding: 0;
+  }
+  .panda-controls .pbtn.pdown { background-color: rgba(255, 193, 7, 0.75); color: #17100a; }
+  .panda-controls .pface { width: 48px; height: 48px; border-radius: 50%; font-size: 20px; line-height: 48px; }
+  .panda-controls .px { right: 53px; top: 66px; }
+  .panda-controls .py { right: 101px; top: 114px; }
+  .panda-controls .pa { right: 5px; top: 114px; }
+  .panda-controls .pb { right: 53px; top: 162px; }
+  .panda-controls .pdpad {
+    left: 16px; top: 76px; width: 104px; height: 104px; border-radius: 12px;
+    font-size: 22px; line-height: 104px; letter-spacing: 34px; text-indent: 34px;
+  }
+  .panda-controls .pstick {
+    left: 14px; bottom: 48px; width: 116px; height: 116px; border-radius: 50%;
+    background-color: rgba(45, 120, 190, 0.30);
+  }
+  .panda-controls .pknob {
+    position: absolute; left: 50%; top: 50%; width: 46%; height: 46%;
+    margin: -23% 0 0 -23%; border-radius: 50%; pointer-events: none;
+    background-color: rgba(70, 150, 220, 0.62);
+  }
+  .panda-controls .pbar { height: 32px; line-height: 32px; border-radius: 8px; font-size: 14px; bottom: 6px; }
+  .panda-controls .pl { left: 2%; width: 14%; }
+  .panda-controls .pselect { left: 24%; width: 20%; }
+  .panda-controls .pstart { left: 56%; width: 20%; }
+  .panda-controls .pr { left: 84%; width: 14%; }
+  @media (max-aspect-ratio: 1/1) {
+    .panda-controls .pdpad { left: 20px; top: auto; bottom: 150px; width: 80px; height: 80px; line-height: 80px; letter-spacing: 24px; text-indent: 24px; }
+    .panda-controls .pstick { left: 16px; bottom: 34px; width: 84px; height: 84px; }
+    .panda-controls .pface { width: 40px; height: 40px; line-height: 40px; }
+    .panda-controls .px { right: 56px; top: auto; bottom: 192px; }
+    .panda-controls .py { right: 96px; top: auto; bottom: 152px; }
+    .panda-controls .pa { right: 16px; top: auto; bottom: 152px; }
+    .panda-controls .pb { right: 56px; top: auto; bottom: 112px; }
+    .panda-controls .pbar { bottom: 2px; }
+  }
+  @media (max-height: 340px) and (min-aspect-ratio: 1/1) {
+    .panda-controls .pdpad { left: 8px; top: 56px; width: 64px; height: 64px; line-height: 64px; letter-spacing: 16px; text-indent: 16px; }
+    .panda-controls .pstick { left: 8px; bottom: 36px; width: 84px; height: 84px; }
+    .panda-controls .pface { width: 40px; height: 40px; line-height: 40px; }
+    .panda-controls .px { right: 44px; top: 8px; }
+    .panda-controls .py { right: 84px; top: 48px; }
+    .panda-controls .pa { right: 4px; top: 48px; }
+    .panda-controls .pb { right: 44px; top: 88px; }
+    .panda-controls .pbar { bottom: 2px; }
+  }
+
   body.n3ds-pad .ejs_virtualGamepad_parent {
     bottom: 0 !important; left: 0 !important; width: 100%; height: 100% !important;
     pointer-events: none;
@@ -290,7 +365,7 @@
     width: 64px; height: 32px !important; line-height: 32px !important; border-radius: 8px;
   }
   @media (max-aspect-ratio: 1/1) {
-    body.n3ds-pad .ejs_canvas {
+    body.n3ds-pad .ejs_canvas, body.n3ds-pad .panda-canvas {
       /* Both screens stacked are 400x480 (5:6). Cap the canvas
          box at that aspect so the frame fills it edge to edge
          at the top of the page instead of floating in a tall
@@ -321,7 +396,7 @@
   }
   /* Landscape: keep the screens clear of the bottom button bar. */
   @media (min-aspect-ratio: 1/1) {
-    body.n3ds-pad .ejs_canvas {
+    body.n3ds-pad .ejs_canvas, body.n3ds-pad .panda-canvas {
       height: calc(100% - 46px) !important;
       width: min(100%, calc((100vh - 46px) * 5 / 6)) !important;
       margin: 0 auto; display: block;
@@ -402,6 +477,7 @@
   <button id="back-btn" type="button">⬅ Games</button>
   <button id="touch-drive-btn" type="button" aria-pressed="false">🚗 Touch drive OFF</button>
   <button id="cpu-btn" type="button" aria-pressed="false">CPU: Normal</button>
+  <button id="engine-btn" type="button" aria-pressed="false">Engine: Azahar</button>
   <div id="fps-pill">… fps</div>
   <div id="drive-dot"></div>
 </div>
@@ -1116,6 +1192,32 @@
       // EmulatorJS settings so the next boot starts on it.
       function setupCpuToggle(choiceKey, choice, opts, lsKey) {
         var btn = document.getElementById("cpu-btn");
+        // Black-picture guard: some games (framebuffer
+        // homebrew) draw nothing through Panda's GL renderer
+        // while their guest framebuffer is full. Sample the
+        // drawn canvas; if it stays black while the guest is
+        // drawing, ask the worker for the guest-framebuffer
+        // picture instead. GPU games never trip this.
+        var blackChecks = 0;
+        var blackTimer = setInterval(function () {
+          if (state.presentMode !== "gl" || !state.ready ||
+              state.framesShown < 30 || !state.screenNonzero) return;
+          if (!canvas._ctx2d) return;
+          var data;
+          try {
+            data = canvas._ctx2d.getImageData(120, 260, 160, 200).data;
+          } catch (e) { return; }
+          var any = false;
+          for (var i = 0; i < data.length; i += 256) {
+            if (data[i] || data[i + 1] || data[i + 2]) { any = true; break; }
+          }
+          if (any) { clearInterval(blackTimer); return; }
+          if (++blackChecks >= 3) {
+            state.presentMode = "fb";
+            worker.postMessage({ type: "present-fb" });
+            clearInterval(blackTimer);
+          }
+        }, 1000);
         var pill = document.getElementById("fps-pill");
         if (!btn || btn.dataset.ootbCpu) return;
         btn.dataset.ootbCpu = "1";
@@ -1871,6 +1973,521 @@
         startEmu(null);
       }
 
+
+      // ---- 3DS engine choice: Azahar or Panda ----
+      // Azahar (EmulatorJS core) plays the most games but its
+      // browser build has no CPU JIT, so the emulated CPU runs
+      // interpreted and heavy games crawl. Panda3DS recompiles
+      // guest ARM to WebAssembly at runtime (Dynarmic wasm
+      // backend), which can be many times faster, but it plays
+      // far fewer games and some draw wrong. Default Azahar;
+      // Panda is opt-in per game, one tap, and switching
+      // restarts the game (the button says so). Panda is
+      // single-threaded and needs no SharedArrayBuffer, so it
+      // can start where Azahar cannot, the box's plain-http
+      // address included. Its core (panda/, 5.5 MB wasm) loads
+      // only when a game opens on Panda: zero bytes on the
+      // shelf, on other systems, and on Azahar.
+      function engineChoiceKey() {
+        return "ootb-3ds-engine-" + name;
+      }
+      function engineChoice() {
+        try {
+          return localStorage.getItem(engineChoiceKey()) === "panda"
+            ? "panda" : "azahar";
+        } catch (e) { return "azahar"; }
+      }
+      function setupEngineToggle() {
+        document.body.classList.add("n3ds-pad");
+        var btn = document.getElementById("engine-btn");
+        if (!btn || btn.dataset.ootbEngine) return;
+        btn.dataset.ootbEngine = "1";
+        var cur = engineChoice();
+        btn.innerHTML = (cur === "panda"
+          ? "Engine: Panda (fast)" : "Engine: Azahar") +
+          "<small>tap to switch · restarts game</small>";
+        btn.setAttribute("aria-pressed", cur === "panda" ? "true" : "false");
+        btn.addEventListener("click", function () {
+          try {
+            localStorage.setItem(engineChoiceKey(),
+              cur === "panda" ? "azahar" : "panda");
+          } catch (e) {}
+          location.reload();
+        });
+      }
+      function pandaPanel(title, text) {
+        msg.style.display = "none";
+        var old = document.getElementById("stuck-panel");
+        if (old) old.remove();
+        var panel = document.createElement("div");
+        panel.id = "stuck-panel";
+        panel.innerHTML =
+          '<div class="card"><h2></h2><p></p>' +
+          '<button type="button" id="panda-to-azahar">' +
+          "Use the Azahar engine</button>" +
+          '<button type="button" id="panda-back" class="secondary">' +
+          "Pick another game</button></div>";
+        panel.querySelector("h2").textContent = title;
+        panel.querySelector("p").textContent = text;
+        document.body.appendChild(panel);
+        panel.querySelector("#panda-to-azahar").addEventListener(
+          "click", function () {
+            try { localStorage.setItem(engineChoiceKey(), "azahar"); }
+            catch (e) {}
+            location.reload();
+          });
+        panel.querySelector("#panda-back").addEventListener(
+          "click", function () {
+            if (history.length > 1) history.back();
+            else location.href = "index.html";
+          });
+      }
+      // Panda loads one game file, not a zip. An added game may
+      // be a zip (Battles's Ocarina is), so pull the 3DS entry
+      // out here: central-directory walk, stored or deflated,
+      // .bin entries checked by their NCSD/NCCH header bytes
+      // exactly like the shelf routing.
+      function unzip3ds(file) {
+        return file.arrayBuffer().then(function (buf) {
+          var bytes = new Uint8Array(buf);
+          if (bytes.length < 22 || bytes[0] !== 0x50 || bytes[1] !== 0x4b) {
+            return file;
+          }
+          var view = new DataView(buf);
+          var eocd = -1;
+          for (var i = bytes.length - 22; i >= 0 && i > bytes.length - 66000; i--) {
+            if (view.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+          }
+          if (eocd < 0) return file;
+          var count = view.getUint16(eocd + 10, true);
+          var off = view.getUint32(eocd + 16, true);
+          var entries = [];
+          for (var n = 0; n < count && off + 46 <= bytes.length; n++) {
+            if (view.getUint32(off, true) !== 0x02014b50) break;
+            var method = view.getUint16(off + 10, true);
+            var csize = view.getUint32(off + 20, true);
+            var nlen = view.getUint16(off + 28, true);
+            var elen = view.getUint16(off + 30, true);
+            var clen = view.getUint16(off + 32, true);
+            var lhoff = view.getUint32(off + 42, true);
+            var ename = new TextDecoder().decode(
+              bytes.subarray(off + 46, off + 46 + nlen));
+            entries.push({ name: ename, method: method,
+                           csize: csize, lhoff: lhoff });
+            off += 46 + nlen + elen + clen;
+          }
+          var cands = entries.filter(function (e) {
+            return /\.(3ds|cci|cxi|3dsx|elf|bin)$/i.test(e.name) &&
+              e.name.indexOf("__MACOSX") !== 0;
+          });
+          cands.sort(function (a, b) {
+            var rank = function (e) {
+              return /\.bin$/i.test(e.name) ? 1 : 0;
+            };
+            return rank(a) - rank(b) || b.csize - a.csize;
+          });
+          function extract(e) {
+            var lnlen = view.getUint16(e.lhoff + 26, true);
+            var lelen = view.getUint16(e.lhoff + 28, true);
+            var start = e.lhoff + 30 + lnlen + lelen;
+            var data = bytes.subarray(start, start + e.csize);
+            var blob = new Blob([data]);
+            if (e.method === 8) {
+              var stream = blob.stream().pipeThrough(
+                new DecompressionStream("deflate-raw"));
+              return new Response(stream).blob();
+            }
+            return Promise.resolve(blob);
+          }
+          function tryNext(idx) {
+            if (idx >= cands.length) return Promise.resolve(file);
+            var e = cands[idx];
+            return extract(e).then(function (blob) {
+              var base = e.name.split("/").pop();
+              if (!/\.bin$/i.test(base)) {
+                return new File([blob], base);
+              }
+              return blob.slice(0x100, 0x104).arrayBuffer()
+                .then(function (head) {
+                  var magic = new TextDecoder().decode(head);
+                  if (magic === "NCSD") {
+                    return new File([blob],
+                      base.replace(/\.bin$/i, ".cci"));
+                  }
+                  if (magic === "NCCH") {
+                    return new File([blob],
+                      base.replace(/\.bin$/i, ".cxi"));
+                  }
+                  return tryNext(idx + 1);
+                });
+            });
+          }
+          return tryNext(0);
+        }).catch(function () { return file; });
+      }
+      function pandaSavesDb() {
+        return new Promise(function (resolve) {
+          var req = indexedDB.open("out-of-the-box-panda-saves", 1);
+          req.onupgradeneeded = function () {
+            req.result.createObjectStore("saves");
+          };
+          req.onsuccess = function () { resolve(req.result); };
+          req.onerror = function () { resolve(null); };
+        });
+      }
+      function pandaSavesGet() {
+        return pandaSavesDb().then(function (db) {
+          if (!db) return [];
+          return new Promise(function (resolve) {
+            var get = db.transaction(["saves"], "readonly")
+                        .objectStore("saves").get(name);
+            get.onsuccess = function () {
+              resolve(Array.isArray(get.result) ? get.result : []);
+            };
+            get.onerror = function () { resolve([]); };
+          });
+        }).catch(function () { return []; });
+      }
+      function pandaSavesPut(files) {
+        pandaSavesDb().then(function (db) {
+          if (!db) return;
+          try {
+            db.transaction(["saves"], "readwrite")
+              .objectStore("saves").put(files, name);
+          } catch (e) {}
+        });
+      }
+      function startPanda(file) {
+        document.body.classList.add("n3ds-pad");
+        document.body.classList.add("panda-pad");
+        msg.style.display = "flex";
+        msg.textContent = "Loading your game…";
+        unzip3ds(file).then(function (game) {
+          return pandaSavesGet().then(function (saves) {
+            runPanda(game, saves);
+          });
+        }).catch(function () {
+          pandaPanel("Panda couldn't open this game.",
+            "The game file couldn't be read. Tap Engine to go " +
+            "back to Azahar, or pick another game.");
+        });
+      }
+      function runPanda(game, saves) {
+        var stage = document.getElementById("game");
+        stage.innerHTML =
+          '<canvas id="panda-canvas" class="panda-canvas" ' +
+          'width="400" height="480"></canvas>' +
+          '<div class="panda-controls">' +
+          '<div class="pdpad" data-panda="dpad">✚</div>' +
+          '<div class="pstick" data-panda="stick">' +
+          '<div class="pknob"></div></div>' +
+          '<button type="button" class="pbtn pface px" data-bit="1024">X</button>' +
+          '<button type="button" class="pbtn pface py" data-bit="2048">Y</button>' +
+          '<button type="button" class="pbtn pface pa" data-bit="1">A</button>' +
+          '<button type="button" class="pbtn pface pb" data-bit="2">B</button>' +
+          '<button type="button" class="pbtn pbar pl" data-bit="512">L</button>' +
+          '<button type="button" class="pbtn pbar pselect" data-bit="4">Select</button>' +
+          '<button type="button" class="pbtn pbar pstart" data-bit="8">Start</button>' +
+          '<button type="button" class="pbtn pbar pr" data-bit="256">R</button>' +
+          "</div>";
+        var canvas = document.getElementById("panda-canvas");
+        if (!window.Worker || !window.ImageBitmap) {
+          pandaPanel("Panda can't start in this browser.",
+            "This browser is missing a piece the Panda engine " +
+            "needs. The Azahar engine still works here.");
+          return;
+        }
+        var worker = new Worker("panda/panda-worker.js");
+        var state = { ready: false, frames: 0, titleId: "",
+                      saveDir: "", bottomRect: [40, 240, 320, 240],
+                      audioChunks: 0, screenNonzero: 0, framesShown: 0, log: [], presentMode: "gl" };
+        window.ootbPandaState = state;
+        var input = { keys: 0, circle: [0, 0], touch: [0, 0, 0] };
+        function sendInput() {
+          worker.postMessage({ type: "input", keys: input.keys,
+            circle: input.circle, touch: input.touch });
+        }
+        // Sound: stereo s16 chunks from the worker, scheduled
+        // back to back. The context resumes on the first touch
+        // (browser autoplay rule).
+        var audioCtx = null, audioNext = 0;
+        function ensureAudio() {
+          if (!audioCtx) {
+            var AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) { audioCtx = new AC(); audioNext = 0; }
+          }
+          if (audioCtx && audioCtx.state === "suspended") {
+            audioCtx.resume();
+          }
+        }
+        document.addEventListener("pointerdown", ensureAudio);
+        function playAudio(rate, samples) {
+          ensureAudio();
+          if (!audioCtx) return;
+          var frames = samples.length / 2;
+          var buf = audioCtx.createBuffer(2, frames, rate);
+          for (var ch = 0; ch < 2; ch++) {
+            var out = buf.getChannelData(ch);
+            for (var i = 0; i < frames; i++) {
+              out[i] = samples[i * 2 + ch] / 32768;
+            }
+          }
+          var src = audioCtx.createBufferSource();
+          src.buffer = buf;
+          src.connect(audioCtx.destination);
+          var at = Math.max(audioCtx.currentTime + 0.03, audioNext);
+          src.start(at);
+          audioNext = at + buf.duration;
+        }
+        // Black-picture guard: some games (framebuffer
+        // homebrew) draw nothing through Panda's GL renderer
+        // while their guest framebuffer is full. Sample the
+        // drawn canvas; if it stays black while the guest is
+        // drawing, ask the worker for the guest-framebuffer
+        // picture instead. GPU games never trip this.
+        var blackChecks = 0;
+        var blackTimer = setInterval(function () {
+          if (state.presentMode !== "gl" || !state.ready ||
+              state.framesShown < 30 || !state.screenNonzero) return;
+          if (!canvas._ctx2d) return;
+          var data;
+          try {
+            data = canvas._ctx2d.getImageData(120, 260, 160, 200).data;
+          } catch (e) { return; }
+          var any = false;
+          for (var i = 0; i < data.length; i += 256) {
+            if (data[i] || data[i + 1] || data[i + 2]) { any = true; break; }
+          }
+          if (any) { clearInterval(blackTimer); return; }
+          if (++blackChecks >= 3) {
+            state.presentMode = "fb";
+            worker.postMessage({ type: "present-fb" });
+            clearInterval(blackTimer);
+          }
+        }, 1000);
+        var pill = document.getElementById("fps-pill");
+        var lastFrames = null, lastAt = 0;
+        worker.onmessage = function (e) {
+          var m = e.data || {};
+          if (m.type === "ready") {
+            state.ready = true;
+            state.titleId = m.titleId;
+            state.saveDir = m.saveDir;
+            state.bottomRect = m.bottomRect;
+            msg.style.display = "none";
+          } else if (m.type === "failed") {
+            pandaPanel("Panda couldn't start this game.", m.reason);
+          } else if (m.type === "stats") {
+            state.frames = m.frames;
+            state.screenNonzero = m.screenNonzero;
+            var now = performance.now();
+            if (lastFrames !== null && now > lastAt) {
+              var fps = (m.frames - lastFrames) /
+                        ((now - lastAt) / 1000);
+              if (fps >= 0 && fps < 1000) {
+                pill.textContent = Math.round(fps) + " fps \u00b7 " +
+                  Math.round(fps / 60 * 100) + "% speed";
+              }
+            }
+            lastFrames = m.frames; lastAt = now;
+          } else if (m.type === "frame") {
+            if (!canvas._ctx2d) canvas._ctx2d = canvas.getContext("2d",
+              { willReadFrequently: true });
+            if (canvas._ctx2d) canvas._ctx2d.drawImage(m.bitmap, 0, 0);
+            if (m.bitmap.close) m.bitmap.close();
+            state.framesShown++;
+            worker.postMessage({ type: "ack" });
+          } else if (m.type === "log") {
+            if (state.log.length < 60) state.log.push(m.line);
+          } else if (m.type === "frame-data") {
+            if (!canvas._ctx2d) {
+              canvas._ctx2d = canvas.getContext("2d",
+                { willReadFrequently: true });
+            }
+            if (canvas._ctx2d) {
+              canvas._ctx2d.putImageData(new ImageData(
+                new Uint8ClampedArray(m.buffer), 400, 480), 0, 0);
+            }
+            state.framesShown++;
+            worker.postMessage({ type: "ack" });
+          } else if (m.type === "audio") {
+            state.audioChunks++;
+            playAudio(m.rate, m.samples);
+          } else if (m.type === "saves") {
+            pandaSavesPut(m.files);
+          }
+        };
+        worker.onerror = function () {
+          pandaPanel("Panda couldn't start this game.",
+            "The Panda engine file couldn't load. Tap Engine " +
+            "to go back to Azahar, or pick another game.");
+        };
+        // Touch controls. Each finger owns the control it
+        // started on (pointer capture), buttons press on
+        // touch-down, the D-pad is a true 8-way, the Circle
+        // Pad reports analog position. Bits are Panda's HID
+        // mask: A1 B2 Select4 Start8 R256 L512 X1024 Y2048,
+        // D-pad Right16 Left32 Up64 Down128.
+        stage.querySelectorAll(".pbtn").forEach(function (el) {
+          var bit = +el.dataset.bit;
+          function set(on) {
+            input.keys = on ? (input.keys | bit)
+                            : (input.keys & ~bit);
+            el.classList.toggle("pdown", on);
+            sendInput();
+          }
+          el.addEventListener("pointerdown", function (e) {
+            e.preventDefault();
+            el.setPointerCapture(e.pointerId);
+            set(true);
+          });
+          ["pointerup", "pointercancel"].forEach(function (ty) {
+            el.addEventListener(ty, function () { set(false); });
+          });
+          el.addEventListener("contextmenu", function (e) {
+            e.preventDefault();
+          });
+        });
+        var dpad = stage.querySelector(".pdpad");
+        var DPAD_BITS = 16 | 32 | 64 | 128;
+        function dpadAt(e) {
+          var r = dpad.getBoundingClientRect();
+          var dx = (e.clientX - (r.left + r.width / 2)) / (r.width / 2);
+          var dy = (e.clientY - (r.top + r.height / 2)) / (r.height / 2);
+          var bits = 0;
+          if (Math.max(Math.abs(dx), Math.abs(dy)) > 0.28) {
+            var ang = Math.atan2(dy, dx);
+            var oct = Math.round(ang / (Math.PI / 4));
+            if (oct === 0) bits = 16;
+            else if (oct === 1) bits = 16 | 128;
+            else if (oct === 2) bits = 128;
+            else if (oct === 3) bits = 32 | 128;
+            else if (oct === 4 || oct === -4) bits = 32;
+            else if (oct === -3) bits = 32 | 64;
+            else if (oct === -2) bits = 64;
+            else if (oct === -1) bits = 16 | 64;
+          }
+          input.keys = (input.keys & ~DPAD_BITS) | bits;
+          sendInput();
+        }
+        dpad.addEventListener("pointerdown", function (e) {
+          e.preventDefault();
+          dpad.setPointerCapture(e.pointerId);
+          dpadAt(e);
+        });
+        dpad.addEventListener("pointermove", function (e) {
+          if (e.buttons) dpadAt(e);
+        });
+        ["pointerup", "pointercancel"].forEach(function (ty) {
+          dpad.addEventListener(ty, function () {
+            input.keys = input.keys & ~DPAD_BITS;
+            sendInput();
+          });
+        });
+        var stick = stage.querySelector(".pstick");
+        var knob = stick.querySelector(".pknob");
+        function stickAt(e) {
+          var r = stick.getBoundingClientRect();
+          var dx = (e.clientX - (r.left + r.width / 2)) / (r.width / 2);
+          var dy = (e.clientY - (r.top + r.height / 2)) / (r.height / 2);
+          var len = Math.hypot(dx, dy);
+          if (len > 1) { dx /= len; dy /= len; }
+          if (len < 0.12) { dx = 0; dy = 0; }
+          input.circle = [Math.round(dx * 156), Math.round(-dy * 156)];
+          knob.style.transform = "translate(" + dx * 60 + "%," +
+            dy * 60 + "%)";
+          sendInput();
+        }
+        stick.addEventListener("pointerdown", function (e) {
+          e.preventDefault();
+          stick.setPointerCapture(e.pointerId);
+          stickAt(e);
+        });
+        stick.addEventListener("pointermove", function (e) {
+          if (e.buttons) stickAt(e);
+        });
+        ["pointerup", "pointercancel"].forEach(function (ty) {
+          stick.addEventListener(ty, function () {
+            input.circle = [0, 0];
+            knob.style.transform = "";
+            sendInput();
+          });
+        });
+        // Bottom-screen touch: map the tap through the canvas
+        // box into the bottom screen's own 320x240 pixels.
+        function canvasTouch(e, down) {
+          var r = canvas.getBoundingClientRect();
+          var ix = (e.clientX - r.left) / r.width * 400;
+          var iy = (e.clientY - r.top) / r.height * 480;
+          var br = state.bottomRect;
+          var tx = Math.round((ix - br[0]) / br[2] * 320);
+          var ty = Math.round((iy - br[1]) / br[3] * 240);
+          if (down && (tx < 0 || tx > 319 || ty < 0 || ty > 239)) {
+            return;
+          }
+          input.touch = [Math.max(0, Math.min(319, tx)),
+                         Math.max(0, Math.min(239, ty)), down ? 1 : 0];
+          sendInput();
+        }
+        canvas.addEventListener("pointerdown", function (e) {
+          canvas.setPointerCapture(e.pointerId);
+          canvasTouch(e, true);
+        });
+        canvas.addEventListener("pointermove", function (e) {
+          if (e.buttons) canvasTouch(e, true);
+        });
+        ["pointerup", "pointercancel"].forEach(function (ty) {
+          canvas.addEventListener(ty, function (e) {
+            canvasTouch(e, false);
+          });
+        });
+        worker.postMessage({
+          type: "init", file: game,
+          name: game.name, saves: saves,
+          clockMs: Date.now(),
+          tz: -new Date().getTimezoneOffset()
+        });
+      }
+      function load3dsGamePanda() {
+        if (savedId) {
+          var req = indexedDB.open("out-of-the-box-junkdrawer", 1);
+          req.onerror = function () {
+            pandaPanel("That game couldn't be found.",
+              "Pick it again from the games page!");
+          };
+          req.onsuccess = function () {
+            var get = req.result.transaction(["roms"], "readonly")
+                          .objectStore("roms").get(savedId);
+            get.onerror = req.onerror;
+            get.onsuccess = function () {
+              var g = get.result;
+              if (!g || !g.blob) { req.onerror(); return; }
+              var fname = g.fileName ||
+                (g.name + "." + (g.ext || "3ds"));
+              startPanda(new File([g.blob], fname));
+            };
+          };
+          return;
+        }
+        if (viaPicker) {
+          if (gameFile) { startPanda(gameFile); return; }
+          gameFileWaiters.push(function () { startPanda(gameFile); });
+          return;
+        }
+        fetch(url).then(function (r) {
+          if (!r.ok) throw new Error("fetch " + r.status);
+          return r.blob();
+        }).then(function (blob) {
+          var base = decodeURIComponent(
+            String(url).split("?")[0].split("/").pop() || "game.3dsx");
+          startPanda(new File([blob], base));
+        }).catch(function () {
+          pandaPanel("Panda couldn't open this game.",
+            "The game file couldn't be loaded. Tap Engine to " +
+            "go back to Azahar, or pick another game.");
+        });
+      }
+
       // Nintendo 3DS start. The Azahar core is threaded and needs
       // SharedArrayBuffer, which only exists on a cross-origin-
       // isolated page. Neither GitHub Pages nor the box's plain
@@ -1884,11 +2501,19 @@
       // plain-http address has no service workers), say so
       // plainly with a way back — never a silent black screen.
       function start3ds() {
+        setupEngineToggle();
         var back = document.getElementById("back-btn");
         if (back) back.addEventListener("click", function () {
           if (history.length > 1) history.back();
           else location.href = "index.html";
         });
+        if (engineChoice() === "panda") {
+          // Panda needs no isolation (single thread, no
+          // SharedArrayBuffer), so it starts right here,
+          // plain-http box address included.
+          load3dsGamePanda();
+          return;
+        }
         if (window.crossOriginIsolated &&
             typeof SharedArrayBuffer === "function") {
           try { sessionStorage.removeItem("ootb-coi-tried"); } catch (e) {}
@@ -1927,14 +2552,24 @@
         panel.innerHTML =
           '<div class="card">' +
           "<h2>3DS games can't start here yet.</h2>" +
-          "<p>The 3DS player needs a kind of page this address " +
-          "can't give it. On the box's own Wi-Fi address that " +
-          "piece is still missing, so 3DS games won't run there " +
-          "for now. Every other game still works.</p>" +
-          '<button type="button" id="n3ds-retry">Try again</button>' +
+          "<p>The Azahar engine needs a kind of page this " +
+          "address can't give it. On the box's own Wi-Fi " +
+          "address that piece is still missing, so Azahar " +
+          "won't run there for now. The Panda engine doesn't " +
+          "need it, so it can try here, though it plays fewer " +
+          "games. Every other game still works.</p>" +
+          '<button type="button" id="n3ds-panda">' +
+          "Try the Panda (fast) engine</button>" +
+          '<button type="button" id="n3ds-retry" class="secondary">Try again</button>' +
           '<button type="button" id="n3ds-back" class="secondary">' +
           "Pick another game</button></div>";
         document.body.appendChild(panel);
+        panel.querySelector("#n3ds-panda").addEventListener(
+          "click", function () {
+            try { localStorage.setItem(engineChoiceKey(), "panda"); }
+            catch (e) {}
+            location.reload();
+          });
         panel.querySelector("#n3ds-retry").addEventListener("click",
           function () {
             try { sessionStorage.removeItem("ootb-coi-tried"); } catch (e) {}
