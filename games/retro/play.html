@@ -225,6 +225,28 @@
     background: rgba(23, 16, 10, 0.85); color: #ffe1a8; cursor: pointer;
   }
   body.n3ds-pad #back-btn { display: block; }
+  /* 3DS CPU speed toggle + live fps readout. Battles asked for a
+     way to test Normal (100% emulated CPU clock) against Half
+     (50%) himself on a real game, with the speed measured, not
+     guessed. Top-center, between Play big and Games; the readout
+     never takes touches. */
+  #cpu-btn {
+    position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+    z-index: 10002; display: none; padding: 8px 12px; font-size: 15px;
+    font-weight: 700; line-height: 1.2; border-radius: 8px;
+    border: 2px solid #8a5a2b; background: rgba(23, 16, 10, 0.85);
+    color: #ffe1a8; cursor: pointer; white-space: nowrap;
+  }
+  body.n3ds-pad #cpu-btn { display: block; }
+  #fps-pill {
+    position: absolute; top: 58px; left: 50%; transform: translateX(-50%);
+    z-index: 10002; display: none; padding: 3px 10px; font-size: 14px;
+    font-weight: 700; line-height: 1.2; border-radius: 999px;
+    background: rgba(23, 16, 10, 0.75); color: #ffe1a8;
+    pointer-events: none; white-space: nowrap;
+  }
+  body.n3ds-pad #fps-pill { display: block; }
+
   body.n3ds-pad .ejs_virtualGamepad_parent {
     bottom: 0 !important; left: 0 !important; width: 100%; height: 100% !important;
     pointer-events: none;
@@ -379,6 +401,8 @@
   <button id="big-btn" type="button">⛶ Play big</button>
   <button id="back-btn" type="button">⬅ Games</button>
   <button id="touch-drive-btn" type="button" aria-pressed="false">🚗 Touch drive OFF</button>
+  <button id="cpu-btn" type="button" aria-pressed="false">CPU: Normal</button>
+  <div id="fps-pill">… fps</div>
   <div id="drive-dot"></div>
 </div>
 
@@ -1083,6 +1107,64 @@
               { capture: true, passive: false });
           });
       }
+      // 3DS CPU Normal/Half toggle + fps readout. The flip goes
+      // through EmulatorJS's own menuOptionChanged, which calls
+      // the core's setVariable at runtime (verified against
+      // getCoreOptions in the harness), so it applies live with
+      // no restart and no lost progress. The choice persists per
+      // game under our key and is also written into the stored
+      // EmulatorJS settings so the next boot starts on it.
+      function setupCpuToggle(choiceKey, choice, opts, lsKey) {
+        var btn = document.getElementById("cpu-btn");
+        var pill = document.getElementById("fps-pill");
+        if (!btn || btn.dataset.ootbCpu) return;
+        btn.dataset.ootbCpu = "1";
+        var current = choice === "50" ? "50" : "100";
+        function paint() {
+          btn.textContent = current === "50" ? "CPU: Half" : "CPU: Normal";
+          btn.setAttribute("aria-pressed", current === "50" ? "true" : "false");
+        }
+        paint();
+        btn.addEventListener("click", function () {
+          current = current === "50" ? "100" : "50";
+          paint();
+          opts.citra_cpu_scale = current;
+          try { localStorage.setItem(choiceKey, current); } catch (e) {}
+          var emu = window.EJS_emulator;
+          if (emu && emu.gameManager && emu.menuOptionChanged) {
+            try { emu.menuOptionChanged("citra_cpu_scale", current); } catch (e) {}
+          }
+          // After menuOptionChanged, whose saveSettings rewrites
+          // the stored record: put our value back so the next
+          // boot's stored settings agree with the choice.
+          try {
+            var stored = JSON.parse(localStorage.getItem(lsKey)) || {};
+            if (!(stored.settings instanceof Object)) stored.settings = {};
+            stored.settings.citra_cpu_scale = current;
+            localStorage.setItem(lsKey, JSON.stringify(stored));
+          } catch (e) {}
+        });
+        // Live speed readout: core frame counter over wall time,
+        // once a second. 60 fps is full 3DS speed, so the percent
+        // is fps/60. Honest fps, derived, labelled as fps.
+        var lastFrame = null, lastTime = 0;
+        setInterval(function () {
+          var emu = window.EJS_emulator;
+          if (!emu || !emu.started || !emu.gameManager ||
+              !emu.gameManager.getFrameNum) return;
+          var frame;
+          try { frame = emu.gameManager.getFrameNum(); } catch (e) { return; }
+          var now = performance.now();
+          if (lastFrame !== null && now > lastTime) {
+            var fps = (frame - lastFrame) / ((now - lastTime) / 1000);
+            if (fps >= 0 && fps < 1000) {
+              pill.textContent = Math.round(fps) + " fps \u00b7 " +
+                Math.round(fps / 60 * 100) + "% speed";
+            }
+          }
+          lastFrame = frame; lastTime = now;
+        }, 1000);
+      }
       var cachePurgeDone = false;
       function startEmu(biosFile, biosFromBox) {
         if (viaPicker && !gameFile) {
@@ -1206,16 +1288,28 @@
           // Perf, measured 2026-12-12: this core build has no
           // CPU JIT (Dynarmic not compiled into the wasm), so
           // the emulated CPU runs interpreted and is the whole
-          // bottleneck on a phone. Halving the emulated CPU
-          // clock (citra_cpu_scale 50) halves that interpreted
-          // work; games that wait on the screen refresh still
-          // run at full speed, and CPU-bound scenes trade a
-          // little game speed for a lot of frame rate instead
-          // of slideshow. OpenGL is named explicitly so the
-          // renderer can never land on the (uncompiled, dead)
-          // software path; accurate multiplication off and
-          // nearest-neighbour sampling are the cheap shader
-          // settings. Value strings are the core's own.
+          // bottleneck on a phone. The CPU clock is the player's
+          // choice, per game, from the CPU button at the top:
+          // Normal (citra_cpu_scale 100, the game's real clock,
+          // the default) or Half (50, half the interpreted work;
+          // refresh-synced games keep full speed, CPU-bound
+          // scenes trade game speed for frame rate). Battles
+          // asked to compare the two himself on a real game, so
+          // Normal is the default and Half is one tap away; the
+          // fps pill under the button is the measurement. The
+          // choice is stored under our own key and wins over
+          // the stored EmulatorJS settings merged below, so a
+          // game saved while Half was forced is not stuck.
+          // OpenGL is named explicitly so the renderer can never
+          // land on the (uncompiled, dead) software path;
+          // accurate multiplication off and nearest-neighbour
+          // sampling are the cheap shader settings. Value
+          // strings are the core's own.
+          var cpuChoiceKey = "ootb-3ds-cpu-" + name;
+          var cpuChoice = "100";
+          try {
+            if (localStorage.getItem(cpuChoiceKey) === "50") cpuChoice = "50";
+          } catch (e) { /* storage unavailable: Normal */ }
           var N3DS_OPTS = {
             citra_resolution_factor: "1",
             citra_texture_filter: "none",
@@ -1223,7 +1317,7 @@
             citra_layout_option: "default",
             citra_audio_emulation: "hle",
             citra_graphics_api: "OpenGL",
-            citra_cpu_scale: "50",
+            citra_cpu_scale: cpuChoice,
             citra_use_cpu_jit: "enabled",
             citra_use_acc_mul: "disabled",
             citra_use_hw_shaders: "enabled",
@@ -1255,6 +1349,7 @@
             stored3.settings.ejs_threads = "enabled";
             localStorage.setItem(lsKey3, JSON.stringify(stored3));
           } catch (e) { /* storage unavailable: defaults still apply */ }
+          setupCpuToggle(cpuChoiceKey, cpuChoice, N3DS_OPTS, lsKey3);
         }
         // EmulatorJS accepts a File for the BIOS address and files it
         // under the file's own name, which is what the gated cores
