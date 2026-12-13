@@ -2155,43 +2155,60 @@
       }
       function runPanda(game, saves) {
         var stage = document.getElementById("game");
-        stage.innerHTML =
-          '<canvas id="panda-canvas" class="panda-canvas" ' +
-          'width="400" height="480"></canvas>' +
-          '<canvas id="panda-fb-canvas" class="panda-canvas" ' +
-          'width="400" height="480" hidden></canvas>' +
-          '<div id="panda-black-note" hidden></div>' +
-          '<div class="panda-controls">' +
-          '<div class="pdpad" data-panda="dpad">✚</div>' +
-          '<div class="pstick" data-panda="stick">' +
-          '<div class="pknob"></div></div>' +
-          '<button type="button" class="pbtn pface px" data-bit="1024">X</button>' +
-          '<button type="button" class="pbtn pface py" data-bit="2048">Y</button>' +
-          '<button type="button" class="pbtn pface pa" data-bit="1">A</button>' +
-          '<button type="button" class="pbtn pface pb" data-bit="2">B</button>' +
-          '<button type="button" class="pbtn pbar pl" data-bit="512">L</button>' +
-          '<button type="button" class="pbtn pbar pselect" data-bit="4">Select</button>' +
-          '<button type="button" class="pbtn pbar pstart" data-bit="8">Start</button>' +
-          '<button type="button" class="pbtn pbar pr" data-bit="256">R</button>' +
-          "</div>";
-        var canvas = document.getElementById("panda-canvas");
-        var fbCanvas = document.getElementById("panda-fb-canvas");
-        var blackNote = document.getElementById("panda-black-note");
-        if (!window.Worker || !window.ImageBitmap) {
-          pandaPanel("Panda can't start in this browser.",
-            "This browser is missing a piece the Panda engine " +
-            "needs. The Azahar engine still works here.");
-          return;
+        // Picture paths, in the order the guard tries them. The
+        // core's GL renderer draws both screens; guest
+        // framebuffers only ever hold what the guest CPU wrote
+        // (homebrew like Snake), never a GPU game's picture, so
+        // a GPU game with a black GL picture has no framebuffer
+        // picture to fall back to. What can change is how the
+        // picture reaches the screen (bitmap hand-off through a
+        // bitmaprenderer, the way PlayAgain presents this core,
+        // or straight onto the page canvas) and the core's own
+        // graphics settings. The guard below watches the actual
+        // pixels on both sides of the hand-off and walks this
+        // ladder out loud: every restart says why on screen, and
+        // the setting that works is remembered for the game.
+        function gfxConfig(accel, hash, accurate) {
+          return "[GPU]\nRenderer = \"opengl\"\n" +
+            "EnableShaderJIT = false\n" +
+            "HashTextures = " + hash + "\n" +
+            "UseUbershaders = false\n" +
+            "AccelerateShaders = " + accel + "\n" +
+            "AccurateShaderMultiplication = " + accurate + "\n" +
+            "ScreenLayout = \"Default\"\nTopScreenSize = 0.5\n" +
+            "[Audio]\nEnableAudio = true\nDSPEmulation = \"HLE\"\n" +
+            "[General]\nEnableDiscordRPC = false\n" +
+            "PrintAppVersion = false\n";
         }
-        var worker = new Worker("panda/panda-worker.js");
+        var CONFIGS = [null,
+          gfxConfig("false", "true", "false"),
+          gfxConfig("false", "false", "true")];
+        var gfxKey = "ootb-panda-gfx-" + (name || game.name || "");
+        var firstAttempt = 0;
+        try {
+          firstAttempt = Math.min(2, Math.max(0,
+            parseInt(localStorage.getItem(gfxKey), 10) || 0));
+        } catch (e) {}
         var state = { ready: false, frames: 0, titleId: "",
                       saveDir: "", bottomRect: [40, 240, 320, 240],
-                      audioChunks: 0, screenNonzero: 0, glNonzero: -1, framesShown: 0, log: [], presentMode: "gl" };
+                      audioChunks: 0, screenNonzero: 0,
+                      glNonzero: -1, bitmapNonzero: -1,
+                      glError: 0, glErrorCount: 0,
+                      cpuVertexDraws: 0, renderer: "",
+                      framesShown: 0, log: [], presentMode: "bitmap",
+                      attempt: firstAttempt, note: "" };
         window.ootbPandaState = state;
         var input = { keys: 0, circle: [0, 0], touch: [0, 0, 0] };
+        var worker = null, canvas = null, fbCanvas = null;
+        var blackNote = null, bmpCtx = null, fbCtx = null;
+        var lastSaves = saves, noteTimer = 0;
+        var blackChecks = 0, bothBlackChecks = 0;
+        var presentBlackChecks = 0, goodChecks = 0;
+        var announcedGood = false, lastBitmapSampleAt = 0;
         function sendInput() {
-          worker.postMessage({ type: "input", keys: input.keys,
-            circle: input.circle, touch: input.touch });
+          if (worker) worker.postMessage({ type: "input",
+            keys: input.keys, circle: input.circle,
+            touch: input.touch });
         }
         // Sound: stereo s16 chunks from the worker, scheduled
         // back to back. The context resumes on the first touch
@@ -2225,49 +2242,119 @@
           src.start(at);
           audioNext = at + buf.duration;
         }
-        // Black-picture guard: the worker probes what the GL
-        // renderer drew and what the guest presented on both
-        // screens, once a second. GL black while the guest is
-        // drawing -> guest-framebuffer picture on the overlay
-        // canvas (homebrew like Snake). Both black while frames
-        // advance -> a plain note, never a silent black screen.
-        var blackChecks = 0, bothBlackChecks = 0;
+        function showNote(text, autoHideMs) {
+          if (!blackNote) return;
+          state.note = text;
+          blackNote.textContent = text;
+          blackNote.hidden = false;
+          clearTimeout(noteTimer);
+          if (autoHideMs) {
+            noteTimer = setTimeout(function () {
+              blackNote.hidden = true; state.note = "";
+            }, autoHideMs);
+          }
+        }
+        function hideNote() {
+          if (blackNote) blackNote.hidden = true;
+          state.note = "";
+          clearTimeout(noteTimer);
+        }
+        function lastLogLine() {
+          for (var i = state.log.length - 1; i >= 0; i--) {
+            var line = state.log[i]
+              .replace(/\x1b\[[0-9;]*m/g, "").trim();
+            if (line && !/SetBufferSwap/.test(line)) return line;
+          }
+          return "";
+        }
+        // The black-picture guard. Once a second the worker
+        // reports what its GL renderer drew (read back from the
+        // drawing buffer in the same task that drew it) and
+        // what the guest CPU presented; the page samples the
+        // bitmaps it actually receives. GL black with the guest
+        // drawing is homebrew: show the guest framebuffer. GL
+        // black with the guest black too is a GPU game whose
+        // picture never got drawn: restart with different core
+        // graphics settings, out loud. GL drawing but black
+        // bitmaps arriving is the hand-off failing: restart
+        // drawing straight onto the page canvas. Nothing here
+        // is silent, and the last step leaves the numbers on
+        // screen so one screenshot settles what is left.
         function blackGuard() {
-          if ((state.presentMode !== "gl" &&
-               state.presentMode !== "gl-canvas") || !state.ready ||
-              state.frames < 60) return;
-          if (state.glNonzero > 0) {
+          if (state.presentMode === "fb" || !state.ready ||
+              state.frames < 180) return;
+          var canvasMode = state.presentMode === "canvas";
+          var pictureGood = canvasMode ? state.glNonzero > 0
+                                       : state.bitmapNonzero > 0;
+          if (pictureGood) {
             blackChecks = 0; bothBlackChecks = 0;
-            blackNote.hidden = true;
+            presentBlackChecks = 0;
+            if (++goodChecks >= 2 && !announcedGood) {
+              announcedGood = true;
+              if (state.attempt > 0 || canvasMode) {
+                try {
+                  localStorage.setItem(gfxKey, String(state.attempt));
+                } catch (e) {}
+                showNote("Picture is working with the alternate " +
+                  "graphics settings. Panda will remember them " +
+                  "for this game.", 10000);
+              } else hideNote();
+            }
             return;
           }
+          goodChecks = 0;
           if (state.glNonzero < 0) return; // probe unavailable
-          if (state.screenNonzero > 0) {
+          if (state.glNonzero === 0 && state.screenNonzero > 0) {
             if (++blackChecks >= 2) {
               state.presentMode = "fb";
               fbCanvas.hidden = false;
-              blackNote.hidden = true;
+              hideNote();
               worker.postMessage({ type: "present-fb" });
             }
             return;
           }
-          if (++bothBlackChecks >= 6 && blackNote.hidden) {
-            blackNote.textContent =
-              "Panda is running this game but not drawing a " +
-              "picture for it yet. Sound and buttons may still " +
-              "work. Tap Engine above to go back to Azahar.";
-            blackNote.hidden = false;
+          if (state.glNonzero > 0 && !canvasMode &&
+              state.bitmapNonzero === 0) {
+            if (++presentBlackChecks >= 3) {
+              startAttempt(state.attempt, true,
+                "Panda is drawing the picture but it isn't " +
+                "reaching the screen, so it restarted with a " +
+                "different screen path. Give it a few seconds.");
+            }
+            return;
+          }
+          if (state.glNonzero === 0 && state.screenNonzero === 0) {
+            var needed = state.attempt === 0 ? 6 : 8;
+            if (++bothBlackChecks < needed) return;
+            if (state.attempt < CONFIGS.length - 1) {
+              startAttempt(state.attempt + 1, false,
+                "Panda wasn't drawing a picture for this game, " +
+                "so it restarted with different graphics " +
+                "settings. Give it a few seconds.");
+            } else {
+              showNote("Panda is running this game but still " +
+                "not drawing a picture for it, even with " +
+                "alternate graphics settings. Sound and " +
+                "buttons may still work. Tap Engine above to " +
+                "go back to Azahar. (For Scout: GL error " +
+                state.glError + " x" + state.glErrorCount +
+                ", CPU vertex draws " + state.cpuVertexDraws +
+                ", " + (state.renderer || "renderer unknown") +
+                (lastLogLine() ? ", last core line: " +
+                  lastLogLine() : "") + ")");
+            }
           }
         }
         var pill = document.getElementById("fps-pill");
         var lastFrames = null, lastAt = 0;
-        worker.onmessage = function (e) {
+        function onWorkerMessage(e) {
           var m = e.data || {};
           if (m.type === "ready") {
             state.ready = true;
             state.titleId = m.titleId;
             state.saveDir = m.saveDir;
             state.bottomRect = m.bottomRect;
+            state.renderer = m.renderer || "";
             msg.style.display = "none";
           } else if (m.type === "failed") {
             pandaPanel("Panda couldn't start this game.", m.reason);
@@ -2275,6 +2362,9 @@
             state.frames = m.frames;
             state.screenNonzero = m.screenNonzero;
             state.glNonzero = m.glNonzero;
+            state.glError = m.glError || 0;
+            state.glErrorCount = m.glErrorCount || 0;
+            state.cpuVertexDraws = m.cpuVertexDraws || 0;
             state.framesShown = m.frames;
             blackGuard();
             var now = performance.now();
@@ -2288,23 +2378,43 @@
             }
             lastFrames = m.frames; lastAt = now;
           } else if (m.type === "frame") {
-            fbCanvas.hidden = false;
-            if (!fbCanvas._ctx2d) fbCanvas._ctx2d = fbCanvas.getContext("2d",
-              { willReadFrequently: true });
-            if (fbCanvas._ctx2d) fbCanvas._ctx2d.drawImage(m.bitmap, 0, 0);
-            if (m.bitmap.close) m.bitmap.close();
+            // Sample what actually arrived, once a second,
+            // before the bitmap is handed to the screen.
+            var nowMs = performance.now();
+            if (nowMs - lastBitmapSampleAt >= 1000) {
+              lastBitmapSampleAt = nowMs;
+              try {
+                var probe = document.createElement("canvas");
+                probe.width = 100; probe.height = 120;
+                var pctx = probe.getContext("2d",
+                  { willReadFrequently: true });
+                pctx.drawImage(m.bitmap, 0, 0, 100, 120);
+                var d = pctx.getImageData(0, 0, 100, 120).data;
+                var nz = 0;
+                for (var o = 0; o < d.length; o += 16) {
+                  if (d[o] || d[o + 1] || d[o + 2]) nz++;
+                }
+                state.bitmapNonzero = nz;
+              } catch (err) { state.bitmapNonzero = -1; }
+            }
+            if (bmpCtx) bmpCtx.transferFromImageBitmap(m.bitmap);
+            else if (fbCtx) {
+              fbCanvas.hidden = false;
+              fbCtx.drawImage(m.bitmap, 0, 0);
+              if (m.bitmap.close) m.bitmap.close();
+            }
             state.framesShown++;
             worker.postMessage({ type: "ack" });
           } else if (m.type === "log") {
             if (state.log.length < 60) state.log.push(m.line);
           } else if (m.type === "frame-data") {
             fbCanvas.hidden = false;
-            if (!fbCanvas._ctx2d) {
-              fbCanvas._ctx2d = fbCanvas.getContext("2d",
+            if (!fbCtx) {
+              fbCtx = fbCanvas.getContext("2d",
                 { willReadFrequently: true });
             }
-            if (fbCanvas._ctx2d) {
-              fbCanvas._ctx2d.putImageData(new ImageData(
+            if (fbCtx) {
+              fbCtx.putImageData(new ImageData(
                 new Uint8ClampedArray(m.buffer), 400, 480), 0, 0);
             }
             state.framesShown++;
@@ -2313,153 +2423,221 @@
             state.audioChunks++;
             playAudio(m.rate, m.samples);
           } else if (m.type === "saves") {
+            lastSaves = m.files;
             pandaSavesPut(m.files);
           }
-        };
-        worker.onerror = function () {
-          pandaPanel("Panda couldn't start this game.",
-            "The Panda engine file couldn't load. Tap Engine " +
-            "to go back to Azahar, or pick another game.");
-        };
-        // Touch controls. Each finger owns the control it
-        // started on (pointer capture), buttons press on
-        // touch-down, the D-pad is a true 8-way, the Circle
-        // Pad reports analog position. Bits are Panda's HID
-        // mask: A1 B2 Select4 Start8 R256 L512 X1024 Y2048,
-        // D-pad Right16 Left32 Up64 Down128.
-        stage.querySelectorAll(".pbtn").forEach(function (el) {
-          var bit = +el.dataset.bit;
-          function set(on) {
-            input.keys = on ? (input.keys | bit)
-                            : (input.keys & ~bit);
-            el.classList.toggle("pdown", on);
-            sendInput();
-          }
-          el.addEventListener("pointerdown", function (e) {
-            e.preventDefault();
-            el.setPointerCapture(e.pointerId);
-            set(true);
-          });
-          ["pointerup", "pointercancel"].forEach(function (ty) {
-            el.addEventListener(ty, function () { set(false); });
-          });
-          el.addEventListener("contextmenu", function (e) {
-            e.preventDefault();
-          });
-        });
-        var dpad = stage.querySelector(".pdpad");
-        var DPAD_BITS = 16 | 32 | 64 | 128;
-        function dpadAt(e) {
-          var r = dpad.getBoundingClientRect();
-          var dx = (e.clientX - (r.left + r.width / 2)) / (r.width / 2);
-          var dy = (e.clientY - (r.top + r.height / 2)) / (r.height / 2);
-          var bits = 0;
-          if (Math.max(Math.abs(dx), Math.abs(dy)) > 0.28) {
-            var ang = Math.atan2(dy, dx);
-            var oct = Math.round(ang / (Math.PI / 4));
-            if (oct === 0) bits = 16;
-            else if (oct === 1) bits = 16 | 128;
-            else if (oct === 2) bits = 128;
-            else if (oct === 3) bits = 32 | 128;
-            else if (oct === 4 || oct === -4) bits = 32;
-            else if (oct === -3) bits = 32 | 64;
-            else if (oct === -2) bits = 64;
-            else if (oct === -1) bits = 16 | 64;
-          }
-          input.keys = (input.keys & ~DPAD_BITS) | bits;
-          sendInput();
         }
-        dpad.addEventListener("pointerdown", function (e) {
-          e.preventDefault();
-          dpad.setPointerCapture(e.pointerId);
-          dpadAt(e);
-        });
-        dpad.addEventListener("pointermove", function (e) {
-          if (e.buttons) dpadAt(e);
-        });
-        ["pointerup", "pointercancel"].forEach(function (ty) {
-          dpad.addEventListener(ty, function () {
-            input.keys = input.keys & ~DPAD_BITS;
-            sendInput();
-          });
-        });
-        var stick = stage.querySelector(".pstick");
-        var knob = stick.querySelector(".pknob");
-        function stickAt(e) {
-          var r = stick.getBoundingClientRect();
-          var dx = (e.clientX - (r.left + r.width / 2)) / (r.width / 2);
-          var dy = (e.clientY - (r.top + r.height / 2)) / (r.height / 2);
-          var len = Math.hypot(dx, dy);
-          if (len > 1) { dx /= len; dy /= len; }
-          if (len < 0.12) { dx = 0; dy = 0; }
-          input.circle = [Math.round(dx * 156), Math.round(-dy * 156)];
-          knob.style.transform = "translate(" + dx * 60 + "%," +
-            dy * 60 + "%)";
-          sendInput();
-        }
-        stick.addEventListener("pointerdown", function (e) {
-          e.preventDefault();
-          stick.setPointerCapture(e.pointerId);
-          stickAt(e);
-        });
-        stick.addEventListener("pointermove", function (e) {
-          if (e.buttons) stickAt(e);
-        });
-        ["pointerup", "pointercancel"].forEach(function (ty) {
-          stick.addEventListener(ty, function () {
-            input.circle = [0, 0];
-            knob.style.transform = "";
-            sendInput();
-          });
-        });
-        // Bottom-screen touch: map the tap through the canvas
-        // box into the bottom screen's own 320x240 pixels.
-        function canvasTouch(e, down) {
-          var r = canvas.getBoundingClientRect();
-          var ix = (e.clientX - r.left) / r.width * 400;
-          var iy = (e.clientY - r.top) / r.height * 480;
-          var br = state.bottomRect;
-          var tx = Math.round((ix - br[0]) / br[2] * 320);
-          var ty = Math.round((iy - br[1]) / br[3] * 240);
-          if (down && (tx < 0 || tx > 319 || ty < 0 || ty > 239)) {
-            return;
-          }
-          input.touch = [Math.max(0, Math.min(319, tx)),
-                         Math.max(0, Math.min(239, ty)), down ? 1 : 0];
-          sendInput();
-        }
-        [canvas, fbCanvas].forEach(function (cv) {
-          cv.addEventListener("pointerdown", function (e) {
-            cv.setPointerCapture(e.pointerId);
-            canvasTouch(e, true);
-          });
-          cv.addEventListener("pointermove", function (e) {
-            if (e.buttons) canvasTouch(e, true);
-          });
-          ["pointerup", "pointercancel"].forEach(function (ty) {
-            cv.addEventListener(ty, function (e) {
-              canvasTouch(e, false);
+        function bindControls() {
+          // Touch controls. Each finger owns the control it
+          // started on (pointer capture), buttons press on
+          // touch-down, the D-pad is a true 8-way, the Circle
+          // Pad reports analog position. Bits are Panda's HID
+          // mask: A1 B2 Select4 Start8 R256 L512 X1024 Y2048,
+          // D-pad Right16 Left32 Up64 Down128.
+          stage.querySelectorAll(".pbtn").forEach(function (el) {
+            var bit = +el.dataset.bit;
+            function set(on) {
+              input.keys = on ? (input.keys | bit)
+                              : (input.keys & ~bit);
+              el.classList.toggle("pdown", on);
+              sendInput();
+            }
+            el.addEventListener("pointerdown", function (e) {
+              e.preventDefault();
+              el.setPointerCapture(e.pointerId);
+              set(true);
+            });
+            ["pointerup", "pointercancel"].forEach(function (ty) {
+              el.addEventListener(ty, function () { set(false); });
+            });
+            el.addEventListener("contextmenu", function (e) {
+              e.preventDefault();
             });
           });
-        });
-        var initMsg = {
-          type: "init", file: game,
-          name: game.name, saves: saves,
-          clockMs: Date.now(),
-          tz: -new Date().getTimezoneOffset()
-        };
-        if (canvas.transferControlToOffscreen) {
-          try {
-            initMsg.canvas = canvas.transferControlToOffscreen();
-            state.presentMode = "gl-canvas";
-            worker.postMessage(initMsg, [initMsg.canvas]);
-          } catch (e) {
-            delete initMsg.canvas;
-            worker.postMessage(initMsg);
+          var dpad = stage.querySelector(".pdpad");
+          var DPAD_BITS = 16 | 32 | 64 | 128;
+          function dpadAt(e) {
+            var r = dpad.getBoundingClientRect();
+            var dx = (e.clientX - (r.left + r.width / 2)) / (r.width / 2);
+            var dy = (e.clientY - (r.top + r.height / 2)) / (r.height / 2);
+            var bits = 0;
+            if (Math.max(Math.abs(dx), Math.abs(dy)) > 0.28) {
+              var ang = Math.atan2(dy, dx);
+              var oct = Math.round(ang / (Math.PI / 4));
+              if (oct === 0) bits = 16;
+              else if (oct === 1) bits = 16 | 128;
+              else if (oct === 2) bits = 128;
+              else if (oct === 3) bits = 32 | 128;
+              else if (oct === 4 || oct === -4) bits = 32;
+              else if (oct === -3) bits = 32 | 64;
+              else if (oct === -2) bits = 64;
+              else if (oct === -1) bits = 16 | 64;
+            }
+            input.keys = (input.keys & ~DPAD_BITS) | bits;
+            sendInput();
           }
-        } else {
+          dpad.addEventListener("pointerdown", function (e) {
+            e.preventDefault();
+            dpad.setPointerCapture(e.pointerId);
+            dpadAt(e);
+          });
+          dpad.addEventListener("pointermove", function (e) {
+            if (e.buttons) dpadAt(e);
+          });
+          ["pointerup", "pointercancel"].forEach(function (ty) {
+            dpad.addEventListener(ty, function () {
+              input.keys = input.keys & ~DPAD_BITS;
+              sendInput();
+            });
+          });
+          var stick = stage.querySelector(".pstick");
+          var knob = stick.querySelector(".pknob");
+          function stickAt(e) {
+            var r = stick.getBoundingClientRect();
+            var dx = (e.clientX - (r.left + r.width / 2)) / (r.width / 2);
+            var dy = (e.clientY - (r.top + r.height / 2)) / (r.height / 2);
+            var len = Math.hypot(dx, dy);
+            if (len > 1) { dx /= len; dy /= len; }
+            if (len < 0.12) { dx = 0; dy = 0; }
+            input.circle = [Math.round(dx * 156), Math.round(-dy * 156)];
+            knob.style.transform = "translate(" + dx * 60 + "%," +
+              dy * 60 + "%)";
+            sendInput();
+          }
+          stick.addEventListener("pointerdown", function (e) {
+            e.preventDefault();
+            stick.setPointerCapture(e.pointerId);
+            stickAt(e);
+          });
+          stick.addEventListener("pointermove", function (e) {
+            if (e.buttons) stickAt(e);
+          });
+          ["pointerup", "pointercancel"].forEach(function (ty) {
+            stick.addEventListener(ty, function () {
+              input.circle = [0, 0];
+              knob.style.transform = "";
+              sendInput();
+            });
+          });
+          // Bottom-screen touch: map the tap through the canvas
+          // box into the bottom screen's own 320x240 pixels.
+          function canvasTouch(e, down) {
+            var r = canvas.getBoundingClientRect();
+            var ix = (e.clientX - r.left) / r.width * 400;
+            var iy = (e.clientY - r.top) / r.height * 480;
+            var br = state.bottomRect;
+            var tx = Math.round((ix - br[0]) / br[2] * 320);
+            var ty = Math.round((iy - br[1]) / br[3] * 240);
+            if (down && (tx < 0 || tx > 319 || ty < 0 || ty > 239)) {
+              return;
+            }
+            input.touch = [Math.max(0, Math.min(319, tx)),
+                           Math.max(0, Math.min(239, ty)), down ? 1 : 0];
+            sendInput();
+          }
+          [canvas, fbCanvas].forEach(function (cv) {
+            cv.addEventListener("pointerdown", function (e) {
+              cv.setPointerCapture(e.pointerId);
+              canvasTouch(e, true);
+            });
+            cv.addEventListener("pointermove", function (e) {
+              if (e.buttons) canvasTouch(e, true);
+            });
+            ["pointerup", "pointercancel"].forEach(function (ty) {
+              cv.addEventListener(ty, function (e) {
+                canvasTouch(e, false);
+              });
+            });
+          });
+        }
+        function startAttempt(attempt, useCanvas, why) {
+          if (worker) {
+            try { worker.postMessage({ type: "stop" }); } catch (e) {}
+            worker.terminate();
+            worker = null;
+          }
+          state.attempt = attempt;
+          state.presentMode = useCanvas ? "canvas" : "bitmap";
+          state.ready = false;
+          state.frames = 0;
+          state.glNonzero = -1;
+          state.bitmapNonzero = -1;
+          state.screenNonzero = 0;
+          blackChecks = 0; bothBlackChecks = 0;
+          presentBlackChecks = 0; goodChecks = 0;
+          announcedGood = false;
+          lastFrames = null;
+          stage.innerHTML =
+            '<canvas id="panda-canvas" class="panda-canvas" ' +
+            'width="400" height="480"></canvas>' +
+            '<canvas id="panda-fb-canvas" class="panda-canvas" ' +
+            'width="400" height="480" hidden></canvas>' +
+            '<div id="panda-black-note" hidden></div>' +
+            '<div class="panda-controls">' +
+            '<div class="pdpad" data-panda="dpad">\u271a</div>' +
+            '<div class="pstick" data-panda="stick">' +
+            '<div class="pknob"></div></div>' +
+            '<button type="button" class="pbtn pface px" data-bit="1024">X</button>' +
+            '<button type="button" class="pbtn pface py" data-bit="2048">Y</button>' +
+            '<button type="button" class="pbtn pface pa" data-bit="1">A</button>' +
+            '<button type="button" class="pbtn pface pb" data-bit="2">B</button>' +
+            '<button type="button" class="pbtn pbar pl" data-bit="512">L</button>' +
+            '<button type="button" class="pbtn pbar pselect" data-bit="4">Select</button>' +
+            '<button type="button" class="pbtn pbar pstart" data-bit="8">Start</button>' +
+            '<button type="button" class="pbtn pbar pr" data-bit="256">R</button>' +
+            "</div>";
+          canvas = document.getElementById("panda-canvas");
+          fbCanvas = document.getElementById("panda-fb-canvas");
+          blackNote = document.getElementById("panda-black-note");
+          bmpCtx = null; fbCtx = null;
+          if (why) showNote(why);
+          bindControls();
+          worker = new Worker("panda/panda-worker.js?v=20261213a");
+          worker.onmessage = onWorkerMessage;
+          worker.onerror = function () {
+            pandaPanel("Panda couldn't start this game.",
+              "The Panda engine file couldn't load. Tap Engine " +
+              "to go back to Azahar, or pick another game.");
+          };
+          var initMsg = {
+            type: "init", file: game,
+            name: game.name, saves: lastSaves,
+            clockMs: Date.now(),
+            tz: -new Date().getTimezoneOffset(),
+            config: CONFIGS[attempt]
+          };
+          if (useCanvas && canvas.transferControlToOffscreen) {
+            try {
+              initMsg.canvas = canvas.transferControlToOffscreen();
+              worker.postMessage(initMsg, [initMsg.canvas]);
+              return;
+            } catch (e) {
+              delete initMsg.canvas;
+              state.presentMode = "bitmap";
+            }
+          }
+          // Bitmap present through a bitmaprenderer: the way
+          // PlayAgain presents this exact core. The 2d drawImage
+          // path this replaces is only for a browser without
+          // bitmaprenderer.
+          try { bmpCtx = canvas.getContext("bitmaprenderer"); }
+          catch (e) { bmpCtx = null; }
+          if (!bmpCtx) {
+            fbCtx = fbCanvas.getContext("2d",
+              { willReadFrequently: true });
+          }
           worker.postMessage(initMsg);
         }
+        if (!window.Worker || !window.ImageBitmap) {
+          pandaPanel("Panda can't start in this browser.",
+            "This browser is missing a piece the Panda engine " +
+            "needs. The Azahar engine still works here.");
+          return;
+        }
+        startAttempt(firstAttempt, false, firstAttempt > 0
+          ? "Panda is using the alternate graphics settings " +
+            "that drew a picture for this game last time."
+          : null);
       }
       function load3dsGamePanda() {
         if (savedId) {

@@ -4,7 +4,9 @@
 // needs no cross-origin isolation and can start where the threaded
 // Azahar core cannot (the box's plain-http address included).
 // Protocol (page -> worker):
-//   {type:"init", file, name, saves:[{path,data}], clockMs, tz}
+//   {type:"init", file, name, saves:[{path,data}], clockMs, tz,
+//    config (config.toml text, or null for the core default),
+//    canvas (transferred page canvas, or absent for bitmaps)}
 //   {type:"ack"}  (page drew the frame bitmap)
 //   {type:"input", keys, circle:[x,y], touch:[x,y,down]}
 //   {type:"stop"}
@@ -28,6 +30,7 @@ var inFlight = 0, lastAckAt = 0, lastPresentAt = 0;
 var presentFb = false;
 var presentCanvas = false;
 var glCtx = null;
+var glError = 0, glErrorCount = 0;
 
 function post(m, transfer) { self.postMessage(m, transfer || []); }
 function fail(reason) { running = false; post({ type: "failed", reason: reason }); }
@@ -114,7 +117,13 @@ function tick() {
     mod._pa_set_touch(touch[0], touch[1], touch[2]);
     if (mod._pa_run_frame() !== 1) { fail("The game stopped."); return; }
   }
-  if (frames > 0) { presentFrame(); drainAudio(); }
+  if (frames > 0) {
+    presentFrame(); drainAudio();
+    if (glCtx) {
+      var err = glCtx.getError();
+      if (err) { glError = err; glErrorCount++; }
+    }
+  }
   if (now - lastStatsAt >= 1000) {
     lastStatsAt = now;
     // Picture probes for the page's black-picture guard: what
@@ -146,7 +155,9 @@ function tick() {
       } catch (e) { glNonzero = -1; }
     }
     post({ type: "stats", frames: mod._pa_frame_count(),
-           screenNonzero: nonzero, glNonzero: glNonzero });
+           screenNonzero: nonzero, glNonzero: glNonzero,
+           glError: glError, glErrorCount: glErrorCount,
+           cpuVertexDraws: mod._pa_cpu_vertex_draws() });
   }
   if (now - lastSavesAt >= 2000) {
     lastSavesAt = now;
@@ -156,11 +167,12 @@ function tick() {
 }
 
 function presentFrame() {
-  // The picture is handed to the page as an ImageBitmap. Drawing
-  // straight onto a transferred page canvas showed black in
-  // headless Chrome (guest framebuffer full, canvas empty), so
-  // the bitmap hand-off is the present path, acked by the page
-  // with at most two frames in flight.
+  // The picture is handed to the page as an ImageBitmap, acked
+  // by the page with at most two frames in flight: the present
+  // PlayAgain ships for this core (the page shows bitmaps
+  // through a bitmaprenderer). Drawing straight onto a
+  // transferred page canvas is the guard's alternate path when
+  // bitmaps arrive black.
   var nowMs = performance.now();
   lastPresentAt = nowMs;
   if (presentFb) { presentGuestFb(); return; }
@@ -209,14 +221,19 @@ function presentGuestFb() {
 
 async function init(msg) {
   var width = 400, height = 480; // both screens stacked, native size
-  // The page's own canvas, transferred: the GL renderer draws
-  // straight into the compositor, the way PlayAgain presents.
-  // The ImageBitmap hand-off this replaced showed black on
-  // Battles's Fold 6 (full speed, sound, no picture) and in
-  // headless Chrome alike, so it is only the fallback for a
-  // browser without transferControlToOffscreen.
+  // Bitmap present on the worker's own OffscreenCanvas is the
+  // default; a transferred page canvas (msg.canvas) is the
+  // guard's alternate screen path. Both showed black for
+  // Ocarina on Battles's Fold 6 while the game ran at full
+  // speed, which is why the page guard watches the pixels on
+  // both sides of the hand-off and walks its ladder out loud.
   presentCanvas = !!msg.canvas;
   canvas = msg.canvas || new OffscreenCanvas(width, height);
+  // A config the page chose (the black-picture guard's alternate
+  // graphics settings) goes in before pa_init: the shim only
+  // writes its default config.toml when none exists yet.
+  var pendingConfig = typeof msg.config === "string"
+    ? msg.config : null;
   canvas.addEventListener("webglcontextlost", function (e) {
     e.preventDefault();
     fail("The screen drawing stopped (graphics context lost).");
@@ -228,6 +245,10 @@ async function init(msg) {
     printErr: function (line) { post({ type: "log", line: String(line) }); },
     onAbort: function (what) { fail("The Panda engine stopped: " + what); }
   });
+  if (pendingConfig) {
+    mod.FS.mkdirTree("/pa/3ds");
+    mod.FS.writeFile("/pa/3ds/config.toml", pendingConfig);
+  }
   var started = mod._pa_init(width, height, 0);
   if (started === 1) {
     mod._pa_layout(width, height, 0, 0.5);
@@ -263,7 +284,15 @@ async function init(msg) {
     titleId: mod.UTF8ToString(mod._pa_title_id()),
     saveDir: saveDir,
     bottomRect: [0, 1, 2, 3].map(function (i) { return mod._pa_layout_rect(i); }),
-    audioRate: mod._pa_audio_rate()
+    audioRate: mod._pa_audio_rate(),
+    renderer: (function () {
+      try {
+        var dbg = glCtx &&
+          glCtx.getExtension("WEBGL_debug_renderer_info");
+        return dbg ? String(glCtx.getParameter(
+          dbg.UNMASKED_RENDERER_WEBGL)) : "";
+      } catch (e) { return ""; }
+    })()
   });
   running = true;
   lastTick = performance.now();
