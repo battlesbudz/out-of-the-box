@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Play Together — Out of the Box</title>
+<link rel="stylesheet" href="assets/shell.css">
+<link rel="stylesheet" href="assets/skin.css">
+<style>
+  .tg-wrap { max-width: 900px; margin: 0 auto; padding: 6px 14px 44px; }
+  .tg-wrap > h1 { font-size: 38px; margin: 6px 0 2px; text-align: center; }
+  .tg-lede { font-size: 20px; text-align: center; margin: 0 0 16px; color: var(--brown); }
+  .tg-bedtime {
+    display: block; width: 100%; font-family: inherit; cursor: pointer;
+    background: #2c3e70; color: #fff; border: 4px solid var(--ink);
+    border-radius: 24px; padding: 16px 14px; text-align: center;
+    box-shadow: 0 4px 12px rgba(30,63,143,.25);
+  }
+  .tg-bedtime .big { display: block; font-size: 27px; font-weight: 800; line-height: 1.15; }
+  .tg-bedtime .small { display: block; font-size: 17px; margin-top: 4px; opacity: .92; }
+  .tg-bedtime:active { transform: scale(.98); }
+  .tg-pick {
+    display: block; width: 100%; font-family: inherit; cursor: pointer;
+    background: var(--backpack); color: #fff; border: 4px solid var(--ink);
+    border-radius: 24px; padding: 14px; margin-top: 12px;
+    font-size: 25px; font-weight: 800; line-height: 1.15;
+    box-shadow: 0 4px 12px rgba(30,63,143,.22);
+  }
+  .tg-pick:active { transform: scale(.98); }
+  .tg-filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 4px; }
+  .tg-chip {
+    flex: 1 1 30%; font-family: inherit; cursor: pointer;
+    font-size: 18px; font-weight: 800; color: var(--ink);
+    background: #fff; border: 3px solid var(--ink); border-radius: 999px;
+    padding: 10px 6px; white-space: nowrap;
+  }
+  .tg-chip.on { background: var(--ink); color: #fff; }
+  .tg-chip:active { transform: scale(.96); }
+  .tg-count { text-align: center; font-size: 17px; font-weight: 700; color: var(--brown); margin: 10px 0 12px; }
+  .tg-grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+  @media (min-width: 640px) { .tg-grid { grid-template-columns: 1fr 1fr; } }
+  .tg-card {
+    font-family: inherit; text-align: left; cursor: pointer; width: 100%;
+    background: #fff; border: 4px solid var(--ink); border-radius: 24px;
+    padding: 14px 16px; color: #2b2118;
+    box-shadow: 0 3px 8px rgba(30,63,143,.14);
+  }
+  .tg-card:active { transform: scale(.98); }
+  .tg-card .icon { font-size: 40px; line-height: 1.1; }
+  .tg-card .name { display: block; font-size: 25px; font-weight: 800; line-height: 1.15; margin: 2px 0 8px; }
+  .tg-meta { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tg-meta span {
+    font-size: 15px; font-weight: 800; color: var(--ink);
+    background: var(--cream); border: 2px solid var(--ink);
+    border-radius: 999px; padding: 3px 10px;
+  }
+  .tg-card .need { display: block; font-size: 16px; margin-top: 9px; color: rgba(43,33,24,.78); }
+  .tg-card .tap { display: block; font-size: 16px; font-weight: 800; color: var(--ink-soft); margin-top: 6px; }
+  .tg-card.c-bedtime { background: #e3e9fb; }
+  .tg-card.c-outside { background: #d9f0dc; }
+  .tg-card.c-inside { background: #fdeecb; }
+
+  /* game detail overlay */
+  #tg-detail {
+    position: fixed; inset: 0; z-index: 3000; display: none;
+    background: rgba(20,16,12,.55); padding: 14px;
+    overflow-y: auto; -webkit-overflow-scrolling: touch;
+  }
+  #tg-detail.open { display: block; }
+  .tg-panel {
+    background: #fff; border: 4px solid var(--ink); border-radius: 26px;
+    max-width: 560px; margin: 10px auto; padding: 18px 18px 20px;
+    box-shadow: 0 10px 30px rgba(0,0,0,.35);
+  }
+  .tg-panel .icon { font-size: 52px; line-height: 1.1; text-align: center; display: block; }
+  .tg-panel h2 { font-size: 32px; text-align: center; margin: 4px 0 10px; line-height: 1.15; }
+  .tg-panel .tg-meta { justify-content: center; }
+  .tg-panel .need { text-align: center; font-size: 18px; margin: 12px 0 4px; }
+  .tg-rules { font-size: 21px; line-height: 1.45; margin: 12px 0 4px; padding-left: 30px; }
+  .tg-rules li { margin: 8px 0; }
+  .tg-timer { text-align: center; margin-top: 16px; background: var(--cream);
+    border: 3px solid var(--ink); border-radius: 20px; padding: 12px; }
+  .tg-timer .clock { font-size: 48px; font-weight: 800; color: var(--ink); line-height: 1.1; }
+  .tg-timer .done { font-size: 20px; font-weight: 800; color: var(--brown); min-height: 26px; }
+  .tg-timer button {
+    font-family: inherit; font-size: 20px; font-weight: 800; cursor: pointer;
+    border: 3px solid var(--ink); border-radius: 14px; padding: 10px 18px; margin: 6px 4px 0;
+    background: #58b368; color: #fff;
+  }
+  .tg-timer button.alt { background: #fff; color: var(--ink); }
+  .tg-close {
+    display: block; width: 100%; margin-top: 16px; font-family: inherit;
+    font-size: 22px; font-weight: 800; padding: 13px; cursor: pointer;
+    border: 3px solid var(--ink); border-radius: 16px; background: var(--cream); color: #2b2118;
+  }
+  .tg-again {
+    display: block; width: 100%; margin-top: 10px; font-family: inherit;
+    font-size: 20px; font-weight: 800; padding: 12px; cursor: pointer;
+    border: 3px solid var(--ink); border-radius: 16px; background: var(--backpack); color: #fff;
+  }
+</style>
+</head>
+<body>
+
+<main class="tg-wrap">
+  <h1>🤸 Play Together</h1>
+  <p class="tg-lede">Real games for the house and the yard — no screen needed. Tap a game to see how to play.</p>
+
+  <button class="tg-bedtime" id="tg-bedtime-btn" type="button">
+    <span class="big">🌙 Bedtime quickies</span>
+    <span class="small">Calm games that fit in 2 to 5 minutes before bed</span>
+  </button>
+
+  <button class="tg-pick" id="tg-pick-btn" type="button">🎲 Pick one for us!</button>
+
+  <div class="tg-filters" id="tg-filters" role="group" aria-label="Pick a kind of game">
+    <button class="tg-chip on" type="button" data-filter="all">⭐ All</button>
+    <button class="tg-chip" type="button" data-filter="bedtime">🌙 Bedtime</button>
+    <button class="tg-chip" type="button" data-filter="inside">🏠 Inside</button>
+    <button class="tg-chip" type="button" data-filter="outside">🌳 Outside</button>
+    <button class="tg-chip" type="button" data-filter="family">👨‍👩‍👧‍👦 Family</button>
+  </div>
+
+  <p class="tg-count" id="tg-count"></p>
+  <div class="tg-grid" id="tg-grid"></div>
+</main>
+
+<div id="tg-detail" role="dialog" aria-modal="true" aria-label="How to play">
+  <div class="tg-panel">
+    <span class="icon" id="tg-d-icon"></span>
+    <h2 id="tg-d-name"></h2>
+    <div class="tg-meta" id="tg-d-meta"></div>
+    <p class="need" id="tg-d-need"></p>
+    <ol class="tg-rules" id="tg-d-rules"></ol>
+    <div class="tg-timer" id="tg-timer">
+      <div class="clock" id="tg-clock">3:00</div>
+      <div class="done" id="tg-done"></div>
+      <button type="button" id="tg-timer-btn">▶ Start timer</button>
+      <button type="button" class="alt" id="tg-timer-reset">↺ Reset</button>
+    </div>
+    <button class="tg-again" type="button" id="tg-again">🎲 Pick a different one</button>
+    <button class="tg-close" type="button" id="tg-close">✖ Close</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  // where: Inside / Outside / Either. players: "2 kids" / "Family".
+  // mins: [low, high]. timer: seconds for the built-in gentle timer.
+  var GAMES = [
+    /* ---------- Bedtime quickies: calm, quiet, 2-5 minutes ---------- */
+    { name: "Whisper Story Chain", icon: "🤫", where: "Inside", players: "Family", mins: [3, 5], timer: 240,
+      tags: ["bedtime", "inside", "family"], need: "Nothing — just whispering voices",
+      rules: ["Sit or lie down together. One person whispers the first line of a story: “Once there was a sleepy dragon…”",
+              "The next person whispers what happens next. Keep taking turns, one line each.",
+              "Make the story slower and sleepier every turn.",
+              "The last person whispers: “…and they all fell fast asleep. The end.”"] },
+    { name: "Three Good Things", icon: "💛", where: "Inside", players: "Family", mins: [2, 3], timer: 180,
+      tags: ["bedtime", "inside", "family"], need: "Nothing",
+      rules: ["Take turns. Each person says one good thing from today — big or tiny.",
+              "Keep going until everybody has said three good things.",
+              "Finish by saying one good thing you hope for tomorrow."] },
+    { name: "Sleepy Animal Breaths", icon: "🐻", where: "Inside", players: "Family", mins: [2, 3], timer: 150,
+      tags: ["bedtime", "inside", "family"], need: "Nothing — a bed or couch is perfect",
+      rules: ["Lie down and close your eyes. Breathe in slow like a bear sniffing honey.",
+              "Breathe out slow like a whale blowing bubbles.",
+              "Take turns picking the animal: owl, cat, turtle, elephant…",
+              "After five animals, breathe quiet and still like a sleeping bunny."] },
+    { name: "I Spy Something Soft", icon: "🛏️", where: "Inside", players: "2 kids", mins: [3, 5], timer: 240,
+      tags: ["bedtime", "inside"], need: "Nothing",
+      rules: ["One person looks around the room and says: “I spy something soft…” (or round, or blue, or cozy).",
+              "The other person guesses. Only whisper guesses!",
+              "When they find it, swap. Nobody is out — just keep spying.",
+              "End with: “I spy something sleepy…” and point at each other."] },
+    { name: "One-Word Story", icon: "💬", where: "Inside", players: "Family", mins: [2, 4], timer: 180,
+      tags: ["bedtime", "inside", "family"], need: "Nothing",
+      rules: ["Tell a story together, but each person may only say ONE word at a time.",
+              "Go around: “The… moon… found… a… tiny… boat…”",
+              "If it gets silly, that's the best part. Keep whispering.",
+              "Try to land the story in bed: the last words should be “…good night.”"] },
+    { name: "Count the Quiet Sounds", icon: "👂", where: "Inside", players: "Family", mins: [2, 3], timer: 120,
+      tags: ["bedtime", "inside", "family"], need: "Nothing",
+      rules: ["Everyone closes their eyes and gets very quiet.",
+              "Listen. Every time you hear a sound — a creak, a car, the fridge — hold up one finger.",
+              "After one quiet minute, open your eyes and whisper what you heard.",
+              "Whose ears found the most sounds? Tell each other the strangest one."] },
+    { name: "Dream Menu", icon: "🌙", where: "Inside", players: "Family", mins: [3, 5], timer: 240,
+      tags: ["bedtime", "inside", "family"], need: "Nothing",
+      rules: ["One person is the Dream Chef. Ask: “What would you like to dream about tonight?”",
+              "The dreamer orders anything: flying over the ocean, a puppy parade, pancakes for breakfast in space.",
+              "The chef “cooks” it by describing the dream in a sleepy voice.",
+              "Swap, so everybody gets a dream cooked for them."] },
+    { name: "Rhyming Whispers", icon: "🎵", where: "Inside", players: "2 kids", mins: [2, 4], timer: 180,
+      tags: ["bedtime", "inside"], need: "Nothing",
+      rules: ["One person whispers a word: “moon.”",
+              "The next person whispers a word that rhymes: “spoon!” Then “tune,” then “balloon…”",
+              "Made-up rhymes count double. When you run out, pick a new word.",
+              "Finish with the sleepiest rhyme you can think of."] },
+    { name: "What Changed?", icon: "🧸", where: "Inside", players: "2 kids", mins: [3, 5], timer: 240,
+      tags: ["bedtime", "inside"], need: "3 or 4 stuffed animals or toys",
+      rules: ["Line up the stuffed animals. Everyone looks at them and remembers the order.",
+              "One person closes their eyes. The other quietly swaps two animals.",
+              "Open your eyes — what changed? Point to the two that moved.",
+              "Swap jobs. Try hiding one animal under the blanket instead."] },
+    { name: "Slow-Motion Simon", icon: "🐌", where: "Inside", players: "Family", mins: [3, 5], timer: 240,
+      tags: ["bedtime", "inside", "family"], need: "Nothing",
+      rules: ["One person is Simon, moving in super slow motion: “Simon says… touch your toes… sloooowly.”",
+              "Everyone copies, slow as honey. No fast moves allowed!",
+              "Simon never tries to trick anyone out — the game is being the slowest.",
+              "End with “Simon says… lie down and close your eyes.”"] },
+    { name: "Weather Report Feelings", icon: "🌦️", where: "Inside", players: "Family", mins: [2, 3], timer: 150,
+      tags: ["bedtime", "inside", "family"], need: "Nothing",
+      rules: ["Take turns giving your weather report: “Today I felt sunny when…”",
+              "Rainy, windy, snowy, rainbow — every weather is allowed.",
+              "Say what tomorrow's weather might be.",
+              "End with everyone's forecast for sleep: calm and cozy."] },
+    { name: "ABC of Today", icon: "🔤", where: "Inside", players: "Family", mins: [3, 5], timer: 240,
+      tags: ["bedtime", "inside", "family"], need: "Nothing",
+      rules: ["Go through the alphabet together, one letter each: A is for… apple we ate.",
+              "B is for… the bus, C is for… the cat we saw. Anything from today counts.",
+              "Stuck on a letter? Make up the silliest thing that starts with it.",
+              "You don't have to finish the alphabet — stop at Z or at sleepy, whichever comes first."] },
+
+    /* ---------- Inside ---------- */
+    { name: "Blanket Fort Builders", icon: "🏰", where: "Inside", players: "Family", mins: [10, 20], timer: 900,
+      tags: ["inside", "family"], need: "Blankets, pillows, chairs or a couch",
+      rules: ["Build a fort together: blankets over chairs, pillows for walls.",
+              "Make a door, a window, and one secret spot for a stuffed animal.",
+              "Crawl in with a flashlight or a book and read one story inside.",
+              "Grown-ups have to knock before entering. That's the law of the fort."] },
+    { name: "Indoor Scavenger Hunt", icon: "🔎", where: "Inside", players: "2 kids", mins: [5, 10], timer: 600,
+      tags: ["inside"], need: "Nothing — just the house",
+      rules: ["One person calls out a hunt: “Find something red! Something round! Something that makes a sound!”",
+              "Hunt together as a team — walk, don't run — and bring each thing back.",
+              "After five finds, swap who calls the hunt.",
+              "Last hunt: find something that makes everybody smile."] },
+    { name: "Statue Dance", icon: "🗿", where: "Either", players: "Family", mins: [5, 10], timer: 420,
+      tags: ["inside", "outside", "family"], need: "Music, or someone to sing and clap",
+      rules: ["Dance while the music plays — the sillier the better.",
+              "When the music stops, freeze like a statue. Wobbling is allowed, falling over laughing is allowed.",
+              "Nobody is ever out. The music starts again and everyone dances.",
+              "Take turns being the music-stopper."] },
+    { name: "Mirror Moves", icon: "🪞", where: "Either", players: "2 kids", mins: [3, 5], timer: 300,
+      tags: ["inside", "outside"], need: "Nothing",
+      rules: ["Stand face to face. One person moves very slowly — arms up, head tilt, silly face.",
+              "The other person is the mirror and copies every move.",
+              "Try to move so smoothly nobody can tell who is leading.",
+              "Swap after a minute."] },
+    { name: "Fold-a-Monster Drawing", icon: "👹", where: "Inside", players: "2 kids", mins: [5, 10], timer: 600,
+      tags: ["inside"], need: "Paper and crayons or pencils",
+      rules: ["Fold a paper into three parts. One person draws a head on the top part, then folds it away.",
+              "The next person draws the middle — a body, wings, anything — without peeking.",
+              "Swap back for the legs and feet.",
+              "Unfold and meet your monster. Give it a name and a favorite food."] },
+    { name: "Hot and Cold Treasure", icon: "🌡️", where: "Inside", players: "2 kids", mins: [5, 10], timer: 600,
+      tags: ["inside"], need: "One stuffed animal or small toy",
+      rules: ["One person hides the treasure somewhere in the room while the other waits outside the door.",
+              "The hunter comes in. The hider only says “colder…” when they walk away from it and “warmer… warmer… HOT!” when they get close.",
+              "Found it? Swap jobs and hide it somewhere new.",
+              "No hiding inside drawers or under heavy things — keep it findable."] },
+    { name: "Act It Out", icon: "🎭", where: "Either", players: "Family", mins: [5, 15], timer: 600,
+      tags: ["inside", "outside", "family"], need: "Nothing",
+      rules: ["One person acts something out without talking: brushing teeth, a penguin walking, making pancakes.",
+              "Everyone else guesses out loud. Shout the silliest guesses too.",
+              "When someone guesses it, the actor picks the next actor.",
+              "Animals and jobs are the easiest. Feelings (sleepy, surprised) are the funniest."] },
+    { name: "Balloon Keep-Up", icon: "🎈", where: "Either", players: "Family", mins: [5, 10], timer: 420,
+      tags: ["inside", "outside", "family"], need: "One balloon",
+      rules: ["Tap the balloon up and keep it in the air together — it's the whole team against gravity.",
+              "Count every tap out loud together. How high can the team count?",
+              "If it touches the floor, just start counting again. No one loses.",
+              "Try rules: only elbows, only heads, everyone sitting down."] },
+    { name: "Sock Basket Toss", icon: "🧦", where: "Inside", players: "2 kids", mins: [5, 10], timer: 420,
+      tags: ["inside"], need: "Rolled-up soft socks and a laundry basket or box",
+      rules: ["Put the basket on the floor. Stand a few steps back — closer for smaller arms.",
+              "Take turns tossing socks in. Count how many the TEAM lands, not who wins.",
+              "Move the basket farther or try a trick shot: backwards, eyes closed, sitting down.",
+              "Last round: everyone throws at the same time. Sock rain!"] },
+    { name: "Silly Restaurant", icon: "🍽️", where: "Inside", players: "Family", mins: [10, 15], timer: 900,
+      tags: ["inside", "family"], need: "Pretend food, real cups, or drawings of food",
+      rules: ["One person is the waiter with a very fancy voice. The others are hungry customers.",
+              "The menu is ridiculous: spaghetti soup, pickle pancakes, invisible ice cream.",
+              "Customers order, the waiter serves with a bow, and everyone pretends to taste.",
+              "Swap jobs so everybody gets to be fancy."] },
+
+    /* ---------- Outside ---------- */
+    { name: "Nature Scavenger Hunt", icon: "🍂", where: "Outside", players: "2 kids", mins: [10, 15], timer: 900,
+      tags: ["outside"], need: "A bag or bucket for treasures (optional)",
+      rules: ["Hunt together for: something smooth, something rough, something red, something tiny, something that smells good.",
+              "Touch and look — leave living things where they live.",
+              "Show each other your favorite find and say why you picked it.",
+              "Put nature's things back where you found them before you go in."] },
+    { name: "Shadow Step", icon: "👣", where: "Outside", players: "2 kids", mins: [5, 10], timer: 420,
+      tags: ["outside"], need: "A sunny spot",
+      rules: ["On a sunny day, try to step on each other's shadow — just the shadow, never the person.",
+              "Dance, spin, and hop to keep your shadow safe.",
+              "If your shadow gets stepped on, you both do five silly jumps and keep playing. Nobody is out.",
+              "Try it with long evening shadows — they're much easier to catch!"] },
+    { name: "Follow the Leader Trail", icon: "🐾", where: "Outside", players: "Family", mins: [5, 10], timer: 600,
+      tags: ["outside", "family"], need: "Nothing",
+      rules: ["The leader walks a trail: around a tree, over a stick, three hops, spin once.",
+              "Everyone follows and copies every move.",
+              "The leader must pick a trail everybody can do — help smaller legs over the tricky parts.",
+              "Swap leaders at the end of the trail."] },
+    { name: "Cloud Stories", icon: "☁️", where: "Outside", players: "Family", mins: [5, 10], timer: 600,
+      tags: ["outside", "family"], need: "A blanket or soft grass",
+      rules: ["Lie down and look at the clouds. What shapes do you see?",
+              "Pick a cloud together and tell its story: where is the cloud-dragon going?",
+              "Watch it change. When it turns into something new, the story changes too.",
+              "No clouds? Watch the treetops and birds instead and tell their story."] },
+    { name: "Sound Map", icon: "🗺️", where: "Outside", players: "2 kids", mins: [5, 10], timer: 420,
+      tags: ["outside"], need: "Paper and a crayon (optional)",
+      rules: ["Sit still outside and close your eyes for one minute. Just listen.",
+              "Point at every sound you hear: birds, wind, a car, a dog.",
+              "Draw a map of the sounds, or take turns describing them.",
+              "Which sound was closest? Which was farthest away?"] },
+    { name: "Animal Walk Parade", icon: "🦩", where: "Outside", players: "Family", mins: [5, 10], timer: 600,
+      tags: ["outside", "family"], need: "Nothing",
+      rules: ["Pick an animal and walk like it to the tree (or the fence, or the mailbox): frog hops, bear stomps, flamingo steps.",
+              "Everyone parades together — make the animal sounds too.",
+              "At the end, pick a new animal and parade back.",
+              "Invent an animal nobody has ever seen for the last parade."] },
+    { name: "Stick Fort / Fairy House", icon: "🏡", where: "Outside", players: "2 kids", mins: [10, 20], timer: 900,
+      tags: ["outside"], need: "Sticks, leaves, stones — things already on the ground",
+      rules: ["Build a tiny house or a big fort from sticks and leaves you find on the ground.",
+              "Give it a door, a roof, and a garden. Who lives there?",
+              "Make up the story of the family that lives in it.",
+              "Leave it standing for the next visitors — or for the fairies."] },
+    { name: "Treasure Map Yard", icon: "💎", where: "Outside", players: "Family", mins: [10, 15], timer: 900,
+      tags: ["outside", "family"], need: "Paper, a crayon, and one small toy to hide",
+      rules: ["One person hides the treasure outside and draws a map with clues: past the big tree, ten steps from the steps…",
+              "The hunters follow the map together. X marks the spot!",
+              "Found it? The hunters hide it next and draw a new map.",
+              "Keep the treasure somewhere safe and reachable — no climbing for it."] },
+    { name: "Water Paint the Fence", icon: "🖌️", where: "Outside", players: "2 kids", mins: [10, 15], timer: 900,
+      tags: ["outside"], need: "A bucket of water and a big brush (or a sponge)",
+      rules: ["Paint pictures on the fence, the sidewalk, or the driveway — with plain water.",
+              "Draw together: a house, a dragon, your names as big as you can.",
+              "Race the sun: can you finish before your picture dries and disappears?",
+              "The best part: the canvas cleans itself."] },
+    { name: "Bubble Team", icon: "🫧", where: "Outside", players: "Family", mins: [5, 10], timer: 600,
+      tags: ["outside", "family"], need: "Bubbles and a wand",
+      rules: ["One person blows bubbles. Everyone else works as a team to pop them — fingers, elbows, noses!",
+              "Count the pops together. Can the team pop twenty before they land?",
+              "Try keeping ONE bubble alive, passing it gently hand to hand.",
+              "Swap who blows. Biggest bubble wins a round of applause from everybody."] }
+  ];
+
+  var FILTERS = {
+    all:     { label: "All the games", test: function () { return true; } },
+    bedtime: { label: "Bedtime quickies", test: function (g) { return g.tags.indexOf("bedtime") >= 0; } },
+    inside:  { label: "Inside games", test: function (g) { return g.tags.indexOf("inside") >= 0; } },
+    outside: { label: "Outside games", test: function (g) { return g.tags.indexOf("outside") >= 0; } },
+    family:  { label: "Family games", test: function (g) { return g.tags.indexOf("family") >= 0; } }
+  };
+  var current = "all";
+  var grid = document.getElementById("tg-grid");
+  var count = document.getElementById("tg-count");
+
+  function whereLabel(g) {
+    return g.where === "Inside" ? "🏠 Inside" : g.where === "Outside" ? "🌳 Outside" : "🏠🌳 Either";
+  }
+  function metaHTML(g) {
+    return "<span>" + whereLabel(g) + "</span>" +
+           "<span>" + (g.players === "Family" ? "👨‍👩‍👧‍👦 Family" : "👧👦 2 kids") + "</span>" +
+           "<span>⏱️ " + g.mins[0] + "–" + g.mins[1] + " min</span>" +
+           (g.tags.indexOf("bedtime") >= 0 ? "<span>🌙 Bedtime</span>" : "");
+  }
+  function visible() { return GAMES.filter(FILTERS[current].test); }
+
+  function render() {
+    var list = visible();
+    count.textContent = FILTERS[current].label + " — " + list.length + " games. Tap one to play!";
+    grid.innerHTML = "";
+    list.forEach(function (g) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "tg-card c-" + (g.tags.indexOf("bedtime") >= 0 ? "bedtime" :
+                    g.where === "Outside" ? "outside" : "inside");
+      b.innerHTML = '<span class="icon">' + g.icon + '</span>' +
+        '<span class="name">' + g.name + "</span>" +
+        '<span class="tg-meta">' + metaHTML(g) + "</span>" +
+        '<span class="need">You need: ' + g.need + "</span>" +
+        '<span class="tap">Tap to see how to play ▶</span>';
+      b.addEventListener("click", function () { openGame(g); });
+      grid.appendChild(b);
+    });
+    var chips = document.querySelectorAll("#tg-filters .tg-chip");
+    chips.forEach(function (c) {
+      c.classList.toggle("on", c.getAttribute("data-filter") === current);
+    });
+  }
+
+  function setFilter(f) { current = f; render(); }
+  document.querySelectorAll("#tg-filters .tg-chip").forEach(function (c) {
+    c.addEventListener("click", function () { setFilter(c.getAttribute("data-filter")); });
+  });
+  document.getElementById("tg-bedtime-btn").addEventListener("click", function () {
+    setFilter("bedtime");
+    document.getElementById("tg-filters").scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+
+  /* ---------- detail + gentle timer ---------- */
+  var detail = document.getElementById("tg-detail");
+  var clock = document.getElementById("tg-clock");
+  var done = document.getElementById("tg-done");
+  var timerBtn = document.getElementById("tg-timer-btn");
+  var left = 0, total = 0, ticking = null;
+
+  function fmt(s) { return Math.floor(s / 60) + ":" + ("0" + (s % 60)).slice(-2); }
+  function stopTimer() {
+    if (ticking) { clearInterval(ticking); ticking = null; }
+    timerBtn.textContent = "▶ Start timer";
+  }
+  function setClock(s) { left = s; total = s; clock.textContent = fmt(s); done.textContent = ""; stopTimer(); }
+  timerBtn.addEventListener("click", function () {
+    if (ticking) { stopTimer(); return; }
+    if (left <= 0) { setClock(total); }
+    done.textContent = "";
+    timerBtn.textContent = "⏸ Pause";
+    ticking = setInterval(function () {
+      left -= 1;
+      clock.textContent = fmt(Math.max(left, 0));
+      if (left <= 0) {
+        stopTimer();
+        done.textContent = "⏰ Time's up — nice playing!";
+        if (navigator.vibrate) { navigator.vibrate([120, 80, 120]); }
+      }
+    }, 1000);
+  });
+  document.getElementById("tg-timer-reset").addEventListener("click", function () { setClock(total); });
+
+  function openGame(g) {
+    document.getElementById("tg-d-icon").textContent = g.icon;
+    document.getElementById("tg-d-name").textContent = g.name;
+    document.getElementById("tg-d-meta").innerHTML = metaHTML(g);
+    document.getElementById("tg-d-need").textContent = "You need: " + g.need;
+    var ol = document.getElementById("tg-d-rules");
+    ol.innerHTML = "";
+    g.rules.forEach(function (r) {
+      var li = document.createElement("li");
+      li.textContent = r;
+      ol.appendChild(li);
+    });
+    setClock(g.timer);
+    detail.classList.add("open");
+    detail.scrollTop = 0;
+  }
+  function closeGame() { detail.classList.remove("open"); stopTimer(); }
+  document.getElementById("tg-close").addEventListener("click", closeGame);
+  detail.addEventListener("click", function (e) { if (e.target === detail) { closeGame(); } });
+
+  var lastPick = null;
+  function pickRandom() {
+    var list = visible();
+    if (!list.length) { return; }
+    var g = list[Math.floor(Math.random() * list.length)];
+    if (list.length > 1) {
+      var guard = 0;
+      while (g === lastPick && guard++ < 12) {
+        g = list[Math.floor(Math.random() * list.length)];
+      }
+    }
+    lastPick = g;
+    openGame(g);
+  }
+  document.getElementById("tg-pick-btn").addEventListener("click", pickRandom);
+  document.getElementById("tg-again").addEventListener("click", pickRandom);
+
+  render();
+})();
+</script>
+<script src="assets/skin.js" defer></script>
+</body>
+</html>
