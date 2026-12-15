@@ -31,6 +31,13 @@ var presentFb = false;
 var presentCanvas = false;
 var glCtx = null;
 var glError = 0, glErrorCount = 0;
+// Picture probes (GL readPixels + guest scan, once a
+// second) run only until the page confirms the picture
+// is drawing, then it sends probes-off and they never
+// run again: readPixels forces a GPU sync, and paying
+// it every second forever is a hitch the game does not
+// need once the picture is proven.
+var probes = true;
 
 function post(m, transfer) { self.postMessage(m, transfer || []); }
 function fail(reason) { running = false; post({ type: "failed", reason: reason }); }
@@ -119,7 +126,7 @@ function tick() {
   }
   if (frames > 0) {
     presentFrame(); drainAudio();
-    if (glCtx) {
+    if (probes && glCtx) {
       var err = glCtx.getError();
       if (err) { glError = err; glErrorCount++; }
     }
@@ -133,8 +140,8 @@ function tick() {
     // screen, so a game whose bottom framebuffer read back
     // empty never tripped the fallback (Ocarina on the Fold:
     // full speed, sound, black screen, no fallback).
-    var nonzero = 0;
-    [[1, 400], [0, 320]].forEach(function (scr) {
+    var nonzero = probes ? 0 : -2;
+    if (probes) [[1, 400], [0, 320]].forEach(function (scr) {
       var ptr = mod._pa_screen(scr[0]);
       if (!ptr) return;
       for (var si = 0; si < scr[1] * 240 * 4; si += 64) {
@@ -142,8 +149,8 @@ function tick() {
             mod.HEAPU8[ptr + si + 2]) nonzero++;
       }
     });
-    var glNonzero = -1;
-    if (glCtx && !presentFb) {
+    var glNonzero = probes ? -1 : -2;
+    if (probes && glCtx && !presentFb) {
       try {
         var px = new Uint8Array(400 * 480 * 4);
         glCtx.readPixels(0, 0, 400, 480, glCtx.RGBA,
@@ -310,6 +317,8 @@ self.onmessage = function (e) {
     });
   } else if (msg.type === "present-fb") {
     presentFb = true;
+  } else if (msg.type === "probes-off") {
+    probes = false;
   } else if (msg.type === "ack") {
     if (inFlight > 0) inFlight--;
     lastAckAt = performance.now();

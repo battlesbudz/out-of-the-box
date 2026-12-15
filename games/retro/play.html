@@ -2168,11 +2168,22 @@
         // pixels on both sides of the hand-off and walks this
         // ladder out loud: every restart says why on screen, and
         // the setting that works is remembered for the game.
-        function gfxConfig(accel, hash, accurate) {
+        // Speed order matters here. AccelerateShaders is
+        // "run 3DS shaders on the GPU"; turning it off moves
+        // every vertex shader onto the CPU (interpreted, since
+        // shader JIT is off in this build) and cost Ocarina
+        // roughly 92% -> 20% speed on the Fold. The Dec 13
+        // ladder changed it FIRST, together with ubershaders,
+        // so it never learned whether a GPU-shader combination
+        // draws. This ladder changes one thing at a time and
+        // keeps GPU shaders on until every fast combination
+        // has failed; the CPU-shader settings that are known
+        // to draw are the last resort, announced as slow.
+        function gfxConfig(accel, hash, accurate, uber) {
           return "[GPU]\nRenderer = \"opengl\"\n" +
             "EnableShaderJIT = false\n" +
             "HashTextures = " + hash + "\n" +
-            "UseUbershaders = false\n" +
+            "UseUbershaders = " + uber + "\n" +
             "AccelerateShaders = " + accel + "\n" +
             "AccurateShaderMultiplication = " + accurate + "\n" +
             "ScreenLayout = \"Default\"\nTopScreenSize = 0.5\n" +
@@ -2181,12 +2192,22 @@
             "PrintAppVersion = false\n";
         }
         var CONFIGS = [null,
-          gfxConfig("false", "true", "false"),
-          gfxConfig("false", "false", "true")];
-        var gfxKey = "ootb-panda-gfx-" + (name || game.name || "");
+          gfxConfig("true", "true", "false", "false"),
+          gfxConfig("true", "false", "false", "false"),
+          gfxConfig("true", "true", "true", "false"),
+          gfxConfig("false", "true", "false", "false"),
+          gfxConfig("false", "false", "true", "false")];
+        // Short label rides in the fps pill so one screenshot
+        // names the active setting.
+        var GFX_LABELS = ["gfx0 GPU", "gfx1 GPU", "gfx2 GPU",
+          "gfx3 GPU", "gfx4 CPU slow", "gfx5 CPU slow"];
+        // Key bumped (gfx2): settings remembered under the old
+        // ladder's numbering are the slow CPU-shader ones, so
+        // every game re-probes the fast combinations once.
+        var gfxKey = "ootb-panda-gfx2-" + (name || game.name || "");
         var firstAttempt = 0;
         try {
-          firstAttempt = Math.min(2, Math.max(0,
+          firstAttempt = Math.min(CONFIGS.length - 1, Math.max(0,
             parseInt(localStorage.getItem(gfxKey), 10) || 0));
         } catch (e) {}
         var state = { ready: false, frames: 0, titleId: "",
@@ -2196,7 +2217,9 @@
                       glError: 0, glErrorCount: 0,
                       cpuVertexDraws: 0, renderer: "",
                       framesShown: 0, log: [], presentMode: "bitmap",
-                      attempt: firstAttempt, note: "" };
+                      attempt: firstAttempt, note: "",
+                      gfxLabel: GFX_LABELS[firstAttempt],
+                      probesOff: false };
         window.ootbPandaState = state;
         var input = { keys: 0, circle: [0, 0], touch: [0, 0, 0] };
         var worker = null, canvas = null, fbCanvas = null;
@@ -2281,8 +2304,8 @@
         // is silent, and the last step leaves the numbers on
         // screen so one screenshot settles what is left.
         function blackGuard() {
-          if (state.presentMode === "fb" || !state.ready ||
-              state.frames < 180) return;
+          if (announcedGood || state.presentMode === "fb" ||
+              !state.ready || state.frames < 180) return;
           var canvasMode = state.presentMode === "canvas";
           var pictureGood = canvasMode ? state.glNonzero > 0
                                        : state.bitmapNonzero > 0;
@@ -2291,13 +2314,23 @@
             presentBlackChecks = 0;
             if (++goodChecks >= 2 && !announcedGood) {
               announcedGood = true;
+              // Picture proven: every probe stops for good
+              // (worker readPixels/guest scan and the page's
+              // bitmap sampling below).
+              state.probesOff = true;
+              if (worker) worker.postMessage({ type: "probes-off" });
               if (state.attempt > 0 || canvasMode) {
                 try {
                   localStorage.setItem(gfxKey, String(state.attempt));
                 } catch (e) {}
-                showNote("Picture is working with the alternate " +
-                  "graphics settings. Panda will remember them " +
-                  "for this game.", 10000);
+                showNote("Picture is working (" +
+                  GFX_LABELS[state.attempt] +
+                  (state.attempt >= 4
+                    ? ": shaders on the CPU, so this setting " +
+                      "runs slow"
+                    : ": shaders on the GPU") +
+                  "). Panda will remember this setting for " +
+                  "this game.", 10000);
               } else hideNote();
             }
             return;
@@ -2309,7 +2342,9 @@
               state.presentMode = "fb";
               fbCanvas.hidden = false;
               hideNote();
+              state.probesOff = true;
               worker.postMessage({ type: "present-fb" });
+              worker.postMessage({ type: "probes-off" });
             }
             return;
           }
@@ -2324,13 +2359,14 @@
             return;
           }
           if (state.glNonzero === 0 && state.screenNonzero === 0) {
-            var needed = state.attempt === 0 ? 6 : 8;
+            var needed = 6;
             if (++bothBlackChecks < needed) return;
             if (state.attempt < CONFIGS.length - 1) {
               startAttempt(state.attempt + 1, false,
                 "Panda wasn't drawing a picture for this game, " +
-                "so it restarted with different graphics " +
-                "settings. Give it a few seconds.");
+                "so it restarted with the next graphics " +
+                "setting (" + GFX_LABELS[state.attempt + 1] +
+                "). Give it a few seconds.");
             } else {
               showNote("Panda is running this game but still " +
                 "not drawing a picture for it, even with " +
@@ -2373,7 +2409,8 @@
                         ((now - lastAt) / 1000);
               if (fps >= 0 && fps < 1000) {
                 pill.textContent = Math.round(fps) + " fps \u00b7 " +
-                  Math.round(fps / 60 * 100) + "% speed";
+                  Math.round(fps / 60 * 100) + "% speed \u00b7 " +
+                  GFX_LABELS[state.attempt];
               }
             }
             lastFrames = m.frames; lastAt = now;
@@ -2381,7 +2418,8 @@
             // Sample what actually arrived, once a second,
             // before the bitmap is handed to the screen.
             var nowMs = performance.now();
-            if (nowMs - lastBitmapSampleAt >= 1000) {
+            if (!announcedGood &&
+                nowMs - lastBitmapSampleAt >= 1000) {
               lastBitmapSampleAt = nowMs;
               try {
                 var probe = document.createElement("canvas");
@@ -2557,6 +2595,8 @@
             worker = null;
           }
           state.attempt = attempt;
+          state.gfxLabel = GFX_LABELS[attempt];
+          state.probesOff = false;
           state.presentMode = useCanvas ? "canvas" : "bitmap";
           state.ready = false;
           state.frames = 0;
@@ -2592,7 +2632,7 @@
           bmpCtx = null; fbCtx = null;
           if (why) showNote(why);
           bindControls();
-          worker = new Worker("panda/panda-worker.js?v=20261213a");
+          worker = new Worker("panda/panda-worker.js?v=20261215a");
           worker.onmessage = onWorkerMessage;
           worker.onerror = function () {
             pandaPanel("Panda couldn't start this game.",
@@ -2635,8 +2675,9 @@
           return;
         }
         startAttempt(firstAttempt, false, firstAttempt > 0
-          ? "Panda is using the alternate graphics settings " +
-            "that drew a picture for this game last time."
+          ? "Panda is using the graphics setting that drew a " +
+            "picture for this game last time (" +
+            GFX_LABELS[firstAttempt] + ")."
           : null);
       }
       function load3dsGamePanda() {
