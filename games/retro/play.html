@@ -2191,20 +2191,33 @@
             "[General]\nEnableDiscordRPC = false\n" +
             "PrintAppVersion = false\n";
         }
+        // Dec 15 retest settled it: every GPU-shader setting
+        // (gfx0-gfx3) still drew black on the Fold and only the
+        // CPU-shader setting drew, at 20-70% speed. The cause
+        // is in the core's generated shaders: they declare
+        // mediump precision, which is true 16-bit half float on
+        // Adreno, so the game's world-space vertex math
+        // overflows and every triangle clips away. The worker
+        // now rewrites shader precision to highp (full 32-bit,
+        // the way Citra/Azahar generate PICA shaders) before
+        // the driver sees it. Ladder: GPU shaders at full
+        // precision first; then GPU shaders exactly as before
+        // (in case the rewrite itself breaks a game that drew);
+        // then the CPU-shader setting known to draw, announced
+        // slow. Hashing/ubershader shuffles are gone: they were
+        // proven not to be the black layer.
         var CONFIGS = [null,
           gfxConfig("true", "true", "false", "false"),
-          gfxConfig("true", "false", "false", "false"),
-          gfxConfig("true", "true", "true", "false"),
-          gfxConfig("false", "true", "false", "false"),
-          gfxConfig("false", "false", "true", "false")];
+          gfxConfig("false", "true", "false", "false")];
+        var HIGHP = [true, false, false];
         // Short label rides in the fps pill so one screenshot
         // names the active setting.
-        var GFX_LABELS = ["gfx0 GPU", "gfx1 GPU", "gfx2 GPU",
-          "gfx3 GPU", "gfx4 CPU slow", "gfx5 CPU slow"];
-        // Key bumped (gfx2): settings remembered under the old
-        // ladder's numbering are the slow CPU-shader ones, so
-        // every game re-probes the fast combinations once.
-        var gfxKey = "ootb-panda-gfx2-" + (name || game.name || "");
+        var GFX_LABELS = ["gfx0 GPU", "gfx1 GPU old",
+          "gfx2 CPU slow"];
+        // Key bumped (gfx3): the old numbering's remembered
+        // winner is the slow CPU-shader setting, so every game
+        // re-probes the full-precision GPU setting once.
+        var gfxKey = "ootb-panda-gfx3-" + (name || game.name || "");
         var firstAttempt = 0;
         try {
           firstAttempt = Math.min(CONFIGS.length - 1, Math.max(0,
@@ -2215,7 +2228,8 @@
                       audioChunks: 0, screenNonzero: 0,
                       glNonzero: -1, bitmapNonzero: -1,
                       glError: 0, glErrorCount: 0,
-                      cpuVertexDraws: 0, renderer: "",
+                      cpuVertexDraws: 0, renderer: "", diag: null,
+                      limits: "",
                       framesShown: 0, log: [], presentMode: "bitmap",
                       attempt: firstAttempt, note: "",
                       gfxLabel: GFX_LABELS[firstAttempt],
@@ -2290,6 +2304,28 @@
           }
           return "";
         }
+        // One line of worker GL diagnostics for the notes, so
+        // a single screenshot says which layer failed: shader
+        // compile/link failures and the driver's own words,
+        // draw calls issued, precision rewrites applied.
+        function diagText() {
+          var d = state.diag;
+          if (!d) return "";
+          return " (For Scout: shaders " + d.shaders + " compiled, " +
+            d.shaderFail + " failed; programs " + d.programs +
+            " linked, " + d.linkFail + " failed; draws " + d.draws +
+            "; precision rewrites " + d.rewrites +
+            "; ubo binds " + d.uboBinds + ", misaligned " +
+            d.uboMisaligned + "; GL error " + state.glError +
+            " x" + state.glErrorCount + "; CPU vertex draws " +
+            state.cpuVertexDraws + "; " +
+            (state.renderer || "renderer unknown") +
+            (state.limits ? "; " + state.limits : "") +
+            (d.firstError ? "; first driver error: " +
+              d.firstError : "") +
+            (lastLogLine() ? "; last core line: " +
+              lastLogLine() : "") + ")";
+        }
         // The black-picture guard. Once a second the worker
         // reports what its GL renderer drew (read back from the
         // drawing buffer in the same task that drew it) and
@@ -2325,7 +2361,7 @@
                 } catch (e) {}
                 showNote("Picture is working (" +
                   GFX_LABELS[state.attempt] +
-                  (state.attempt >= 4
+                  (state.attempt >= 2
                     ? ": shaders on the CPU, so this setting " +
                       "runs slow"
                     : ": shaders on the GPU") +
@@ -2366,18 +2402,13 @@
                 "Panda wasn't drawing a picture for this game, " +
                 "so it restarted with the next graphics " +
                 "setting (" + GFX_LABELS[state.attempt + 1] +
-                "). Give it a few seconds.");
+                "). Give it a few seconds." + diagText());
             } else {
               showNote("Panda is running this game but still " +
                 "not drawing a picture for it, even with " +
                 "alternate graphics settings. Sound and " +
                 "buttons may still work. Tap Engine above to " +
-                "go back to Azahar. (For Scout: GL error " +
-                state.glError + " x" + state.glErrorCount +
-                ", CPU vertex draws " + state.cpuVertexDraws +
-                ", " + (state.renderer || "renderer unknown") +
-                (lastLogLine() ? ", last core line: " +
-                  lastLogLine() : "") + ")");
+                "go back to Azahar." + diagText());
             }
           }
         }
@@ -2391,6 +2422,7 @@
             state.saveDir = m.saveDir;
             state.bottomRect = m.bottomRect;
             state.renderer = m.renderer || "";
+            state.limits = m.limits || "";
             msg.style.display = "none";
           } else if (m.type === "failed") {
             pandaPanel("Panda couldn't start this game.", m.reason);
@@ -2401,6 +2433,7 @@
             state.glError = m.glError || 0;
             state.glErrorCount = m.glErrorCount || 0;
             state.cpuVertexDraws = m.cpuVertexDraws || 0;
+            if (m.diag) state.diag = m.diag;
             state.framesShown = m.frames;
             blackGuard();
             var now = performance.now();
@@ -2632,7 +2665,7 @@
           bmpCtx = null; fbCtx = null;
           if (why) showNote(why);
           bindControls();
-          worker = new Worker("panda/panda-worker.js?v=20261215a");
+          worker = new Worker("panda/panda-worker.js?v=20261215b");
           worker.onmessage = onWorkerMessage;
           worker.onerror = function () {
             pandaPanel("Panda couldn't start this game.",
@@ -2644,7 +2677,8 @@
             name: game.name, saves: lastSaves,
             clockMs: Date.now(),
             tz: -new Date().getTimezoneOffset(),
-            config: CONFIGS[attempt]
+            config: CONFIGS[attempt],
+            highp: HIGHP[attempt]
           };
           if (useCanvas && canvas.transferControlToOffscreen) {
             try {

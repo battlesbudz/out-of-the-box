@@ -6,6 +6,7 @@
 // Protocol (page -> worker):
 //   {type:"init", file, name, saves:[{path,data}], clockMs, tz,
 //    config (config.toml text, or null for the core default),
+//    highp (rewrite shader precision to full, default on),
 //    canvas (transferred page canvas, or absent for bitmaps)}
 //   {type:"ack"}  (page drew the frame bitmap)
 //   {type:"input", keys, circle:[x,y], touch:[x,y,down]}
@@ -38,6 +39,130 @@ var glError = 0, glErrorCount = 0;
 // it every second forever is a hitch the game does not
 // need once the picture is proven.
 var probes = true;
+
+// GL shim: full-precision shaders + one-screenshot diagnostics.
+//
+// Root cause it fixes: Panda3DS's GLES shader generators declare
+// "precision mediump float; precision mediump int;" in every
+// shader, including the decompiled PICA vertex shader that runs
+// the game's own vertex program on the GPU (AccelerateShaders).
+// On desktop GPUs and SwiftShader mediump is really 32-bit, so
+// it draws there. On Adreno (Battles's Fold 6) mediump float is
+// true 16-bit half float: 10 mantissa bits, largest finite value
+// 65504. The PICA vertex program does world-space math in those
+// registers (modelview translations in the thousands and up), so
+// positions quantize, overflow to infinity, and every triangle
+// clips away: a black picture at full speed, no GL error. The
+// CPU-shader path draws because the CPU computes positions in
+// 32-bit and the fixed pass-through vertex shader only ever sees
+// small clip-space values. Citra/Azahar's PICA shader generator
+// declares highp for exactly this reason.
+//
+// The shim rewrites the precision declarations to highp as each
+// shader is handed to the driver. Vertex and fragment both, so
+// the varyings and shared uniform blocks keep matching precision
+// (a mismatch is a link error on strict Adreno drivers). The
+// picture is 400x480, so full-precision fragment math costs
+// nothing that matters. The page can turn the rewrite off per
+// ladder attempt (msg.highp false) so the old behaviour stays
+// reachable out loud if the rewrite ever breaks a game.
+//
+// It also counts what a black picture needs to explain itself:
+// shaders compiled/failed, programs linked/failed, the first
+// driver error log, draw calls issued, precision rewrites, and
+// uniform-buffer binds that miss the driver's alignment. The
+// page shows these in its notes, so one screenshot from the
+// phone settles which layer failed.
+var diag = { shaders: 0, shaderFail: 0, programs: 0, linkFail: 0,
+             rewrites: 0, draws: 0, verts: 0, uboBinds: 0,
+             uboMisaligned: 0, firstError: "" };
+var glLimits = "";
+function installGlShim(ctx, highp) {
+  function orig(name) { return ctx[name].bind(ctx); }
+  var createShader = orig("createShader");
+  var shaderSource = orig("shaderSource");
+  var compileShader = orig("compileShader");
+  var getShaderParameter = orig("getShaderParameter");
+  var getShaderInfoLog = orig("getShaderInfoLog");
+  var linkProgram = orig("linkProgram");
+  var getProgramParameter = orig("getProgramParameter");
+  var getProgramInfoLog = orig("getProgramInfoLog");
+  var shaderTypes = new Map();
+  try {
+    var align = ctx.getParameter(ctx.UNIFORM_BUFFER_OFFSET_ALIGNMENT);
+    glLimits = "attribs " + ctx.getParameter(ctx.MAX_VERTEX_ATTRIBS) +
+      ", varyings " + ctx.getParameter(ctx.MAX_VARYING_VECTORS) +
+      ", vs uniforms " + ctx.getParameter(ctx.MAX_VERTEX_UNIFORM_VECTORS) +
+      ", ubo align " + align;
+    diag.uboAlign = align || 0;
+  } catch (e) {}
+  ctx.createShader = function (type) {
+    var sh = createShader(type);
+    shaderTypes.set(sh, type === ctx.VERTEX_SHADER ? "vertex" : "fragment");
+    return sh;
+  };
+  ctx.shaderSource = function (sh, src) {
+    if (highp && typeof src === "string" &&
+        src.indexOf("precision mediump") >= 0) {
+      var fixed = src.replace(/precision\s+mediump\s+(float|int)\s*;/g,
+                              "precision highp $1;");
+      if (fixed !== src) { diag.rewrites++; src = fixed; }
+    }
+    return shaderSource(sh, src);
+  };
+  ctx.compileShader = function (sh) {
+    compileShader(sh);
+    diag.shaders++;
+    try {
+      if (!getShaderParameter(sh, ctx.COMPILE_STATUS)) {
+        diag.shaderFail++;
+        if (!diag.firstError) {
+          diag.firstError = (shaderTypes.get(sh) || "?") +
+            " shader: " + String(getShaderInfoLog(sh) || "")
+              .replace(/\s+/g, " ").slice(0, 160);
+        }
+      }
+    } catch (e) {}
+  };
+  ctx.linkProgram = function (prog) {
+    linkProgram(prog);
+    diag.programs++;
+    try {
+      if (!getProgramParameter(prog, ctx.LINK_STATUS)) {
+        diag.linkFail++;
+        if (!diag.firstError) {
+          diag.firstError = "link: " +
+            String(getProgramInfoLog(prog) || "")
+              .replace(/\s+/g, " ").slice(0, 160);
+        }
+      }
+    } catch (e) {}
+  };
+  ["drawArrays", "drawElements", "drawRangeElements"].forEach(
+    function (name) {
+      if (!ctx[name]) return;
+      var fn = orig(name);
+      ctx[name] = function () {
+        diag.draws++;
+        // Vertex/index count sits at a different slot per call.
+        diag.verts += (name === "drawArrays" ? arguments[2]
+          : name === "drawElements" ? arguments[1] : arguments[3]) || 0;
+        return fn.apply(null, arguments);
+      };
+    });
+  if (ctx.bindBufferRange) {
+    var bindBufferRange = orig("bindBufferRange");
+    ctx.bindBufferRange = function (target, index, buffer, offset, size) {
+      if (target === ctx.UNIFORM_BUFFER) {
+        diag.uboBinds++;
+        if (diag.uboAlign && offset % diag.uboAlign !== 0) {
+          diag.uboMisaligned++;
+        }
+      }
+      return bindBufferRange(target, index, buffer, offset, size);
+    };
+  }
+}
 
 function post(m, transfer) { self.postMessage(m, transfer || []); }
 function fail(reason) { running = false; post({ type: "failed", reason: reason }); }
@@ -164,7 +289,8 @@ function tick() {
     post({ type: "stats", frames: mod._pa_frame_count(),
            screenNonzero: nonzero, glNonzero: glNonzero,
            glError: glError, glErrorCount: glErrorCount,
-           cpuVertexDraws: mod._pa_cpu_vertex_draws() });
+           cpuVertexDraws: mod._pa_cpu_vertex_draws(),
+           diag: diag });
   }
   if (now - lastSavesAt >= 2000) {
     lastSavesAt = now;
@@ -241,6 +367,13 @@ async function init(msg) {
   // writes its default config.toml when none exists yet.
   var pendingConfig = typeof msg.config === "string"
     ? msg.config : null;
+  try {
+    glCtx = canvas.getContext("webgl2", {
+      alpha: false, depth: true, stencil: true,
+      antialias: false, preserveDrawingBuffer: false,
+      powerPreference: "high-performance" });
+  } catch (e) { glCtx = null; }
+  if (glCtx) installGlShim(glCtx, msg.highp !== false);
   canvas.addEventListener("webglcontextlost", function (e) {
     e.preventDefault();
     fail("The screen drawing stopped (graphics context lost).");
@@ -259,7 +392,9 @@ async function init(msg) {
   var started = mod._pa_init(width, height, 0);
   if (started === 1) {
     mod._pa_layout(width, height, 0, 0.5);
-    try { glCtx = canvas.getContext("webgl2"); } catch (e) {}
+    if (!glCtx) {
+      try { glCtx = canvas.getContext("webgl2"); } catch (e) {}
+    }
   }
   if (started !== 1) {
     fail(started === 0
@@ -292,6 +427,7 @@ async function init(msg) {
     saveDir: saveDir,
     bottomRect: [0, 1, 2, 3].map(function (i) { return mod._pa_layout_rect(i); }),
     audioRate: mod._pa_audio_rate(),
+    limits: glLimits,
     renderer: (function () {
       try {
         var dbg = glCtx &&
