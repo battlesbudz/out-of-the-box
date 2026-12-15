@@ -2316,7 +2316,9 @@
             " linked, " + d.linkFail + " failed; draws " + d.draws +
             "; precision rewrites " + d.rewrites +
             "; ubo binds " + d.uboBinds + ", misaligned " +
-            d.uboMisaligned + "; GL error " + state.glError +
+            d.uboMisaligned + ", padded " + (d.uboPadded || 0) +
+            "; big strides " + (d.bigStrides || 0) +
+            "; GL error " + state.glError +
             " x" + state.glErrorCount + "; CPU vertex draws " +
             state.cpuVertexDraws + "; " +
             (state.renderer || "renderer unknown") +
@@ -2665,7 +2667,7 @@
           bmpCtx = null; fbCtx = null;
           if (why) showNote(why);
           bindControls();
-          worker = new Worker("panda/panda-worker.js?v=20261215b");
+          worker = new Worker("panda/panda-worker.js?v=20261215c");
           worker.onmessage = onWorkerMessage;
           worker.onerror = function () {
             pandaPanel("Panda couldn't start this game.",

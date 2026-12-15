@@ -67,6 +67,21 @@ var probes = true;
 // ladder attempt (msg.highp false) so the old behaviour stays
 // reachable out loud if the rewrite ever breaks a game.
 //
+// Second mechanism, same shim: the vertex-shader uniform
+// block (PICAShaderUniforms: vec4[96] + uvec4 + uint) is 1568
+// bytes under std140 layout, but the core uploads and binds
+// only 1556 (96*16 + 16 + 4, no tail padding), and its WebGL
+// stream buffer resizes the GL buffer to exactly that. Native
+// GLES drivers tolerate the undersized block; ANGLE/WebGL
+// validation rejects every draw whose bound range is smaller
+// than the block's data size once the tail members are active
+// (a shader that tests bool uniforms, as commercial games do;
+// simple homebrew that never touches them gets a trimmed block
+// size and draws, which is why the harness picture worked).
+// The shim pads uniform-buffer uploads and bound ranges up to
+// a multiple of 16 bytes, so the block the driver validates is
+// the block the shader declared.
+//
 // It also counts what a black picture needs to explain itself:
 // shaders compiled/failed, programs linked/failed, the first
 // driver error log, draw calls issued, precision rewrites, and
@@ -75,7 +90,8 @@ var probes = true;
 // phone settles which layer failed.
 var diag = { shaders: 0, shaderFail: 0, programs: 0, linkFail: 0,
              rewrites: 0, draws: 0, verts: 0, uboBinds: 0,
-             uboMisaligned: 0, firstError: "" };
+             uboMisaligned: 0, uboPadded: 0, bigStrides: 0,
+             firstError: "" };
 var glLimits = "";
 function installGlShim(ctx, highp) {
   function orig(name) { return ctx[name].bind(ctx); }
@@ -150,6 +166,32 @@ function installGlShim(ctx, highp) {
         return fn.apply(null, arguments);
       };
     });
+  if (ctx.bufferData) {
+    var bufferData = orig("bufferData");
+    ctx.bufferData = function (target, data, usage) {
+      // Pad uniform-buffer uploads to a multiple of 16 bytes:
+      // the core's 1556-byte vertex-shader uniform upload must
+      // physically cover its 1568-byte std140 block. Emscripten
+      // calls the WebGL2 five-argument form (target, heap,
+      // usage, srcOffset, size); the plain form passes a view.
+      // Anything else passes through untouched, arguments and
+      // all.
+      if (target === ctx.UNIFORM_BUFFER && data &&
+          typeof data.byteLength === "number") {
+        var srcOffset = arguments.length >= 5 ? arguments[3] : 0;
+        var size = arguments.length >= 5 ? arguments[4]
+                                         : data.byteLength;
+        if (size % 16 !== 0) {
+          var padded = new Uint8Array(size + (16 - size % 16));
+          padded.set(new Uint8Array(data.buffer,
+            data.byteOffset + srcOffset, size));
+          diag.uboPadded++;
+          return bufferData(target, padded, usage);
+        }
+      }
+      return bufferData.apply(null, arguments);
+    };
+  }
   if (ctx.bindBufferRange) {
     var bindBufferRange = orig("bindBufferRange");
     ctx.bindBufferRange = function (target, index, buffer, offset, size) {
@@ -158,8 +200,20 @@ function installGlShim(ctx, highp) {
         if (diag.uboAlign && offset % diag.uboAlign !== 0) {
           diag.uboMisaligned++;
         }
+        if (size % 16 !== 0) size += 16 - size % 16;
       }
       return bindBufferRange(target, index, buffer, offset, size);
+    };
+  }
+  if (ctx.vertexAttribPointer) {
+    var vertexAttribPointer = orig("vertexAttribPointer");
+    ctx.vertexAttribPointer = function (index, size, type,
+                                        normalized, stride, offset) {
+      // WebGL rejects strides over 255 where native GLES does
+      // not; count them so a screenshot can name this layer.
+      if (stride > 255) diag.bigStrides++;
+      return vertexAttribPointer(index, size, type, normalized,
+                                 stride, offset);
     };
   }
 }
