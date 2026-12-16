@@ -2688,7 +2688,7 @@
           bmpCtx = null; fbCtx = null;
           if (why) showNote(why);
           bindControls();
-          worker = new Worker("panda/panda-worker.js?v=20261215d");
+          worker = new Worker("panda/panda-worker.js?v=20261215e");
           worker.onmessage = onWorkerMessage;
           worker.onerror = function () {
             pandaPanel("Panda couldn't start this game.",

@@ -465,8 +465,18 @@ function tick() {
     diag.presentMs = Math.round(presentMsSum / timedFrames * 100) / 100;
   }
   var wait = frameDeadline - performance.now() - 1;
-  timer = setTimeout(tick, wait > 0 ? wait : 0);
+  if (wait > 0) {
+    timer = setTimeout(tick, wait);
+  } else {
+    // Behind schedule: re-enter through a message channel,
+    // not setTimeout(0), whose nested-timer clamp would add
+    // up to 4 ms of idle to every overrun frame. Messages
+    // (input, ack, stop) still interleave between ticks.
+    tickChannel.port2.postMessage(0);
+  }
 }
+var tickChannel = new MessageChannel();
+tickChannel.port1.onmessage = function () { if (running) tick(); };
 
 function presentFrame() {
   // The picture is handed to the page as an ImageBitmap, acked
@@ -479,15 +489,13 @@ function presentFrame() {
   lastPresentAt = nowMs;
   if (presentFb) { presentGuestFb(); return; }
   if (presentCanvas) return; // GL draws straight to the page canvas
-  var bitmap;
-  try {
-    if (glCtx && glCtx.commit) glCtx.commit();
-    bitmap = canvas.transferToImageBitmap();
-  }
-  catch (e) { return; }
   var now = performance.now();
-  if (inFlight >= 2 && now - lastAckAt < 1000) { bitmap.close(); return; }
+  // Drop before paying the transfer, not after.
+  if (inFlight >= 2 && now - lastAckAt < 1000) return;
   if (inFlight >= 2) inFlight = 0;
+  var bitmap;
+  try { bitmap = canvas.transferToImageBitmap(); }
+  catch (e) { return; }
   if (inFlight === 0) lastAckAt = now;
   inFlight++;
   post({ type: "frame", bitmap: bitmap }, [bitmap]);
