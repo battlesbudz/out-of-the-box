@@ -510,19 +510,19 @@
         // page, and a frame inside this (non-isolated) shelf
         // can never be one. coi-sw.js adds the headers for
         // that player path only.
-        location.href = "play.html?v=20261215e&mode=emu&core=3ds" +
+        location.href = "play.html?v=20261216a&mode=emu&core=3ds" +
           "&url=" + encodeURIComponent(url) +
           "&name=" + encodeURIComponent(name);
         return;
       }
       document.getElementById("player-frame-wrap").classList
         .toggle("psx-deck", sys === "psx");
-      launch("play.html?v=20261215e&mode=emu&core=" + encodeURIComponent(CORES[sys]) +
+      launch("play.html?v=20261216a&mode=emu&core=" + encodeURIComponent(CORES[sys]) +
              "&url=" + encodeURIComponent(url) +
              "&name=" + encodeURIComponent(name), name);
     }
     function launchFlashData(name) {
-      launch("play.html?v=20261215e&mode=flash&via=picker&name=" +
+      launch("play.html?v=20261216a&mode=flash&via=picker&name=" +
              encodeURIComponent(name), name);
     }
     // The player frame announces itself once its Flash player is up;
@@ -638,7 +638,7 @@
       pendingGameFile = file;
       document.getElementById("player-frame-wrap").classList
         .toggle("psx-deck", sys === "psx");
-      launch("play.html?v=20261215e&mode=emu&via=picker&core=" +
+      launch("play.html?v=20261216a&mode=emu&via=picker&core=" +
              encodeURIComponent(CORES[sys]) +
              "&name=" + encodeURIComponent(name), name);
     }
@@ -1034,7 +1034,7 @@
           // save gets one temporary drawer record so it can
           // still play this once.
           var go3ds = function (id) {
-            location.href = "play.html?v=20261215e&mode=emu&core=3ds" +
+            location.href = "play.html?v=20261216a&mode=emu&core=3ds" +
               "&saved=" + encodeURIComponent(id) +
               "&name=" + encodeURIComponent(g.name);
           };

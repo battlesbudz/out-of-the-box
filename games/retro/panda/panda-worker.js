@@ -29,6 +29,8 @@ var running = false, timer = 0, frameDeadline = 0;
 // time of one emulated frame actually goes (core run vs
 // picture hand-off), so one screenshot names the limiter.
 var runMsSum = 0, runMsMax = 0, presentMsSum = 0, timedFrames = 0;
+var presentWaitSum = 0, presentWaitCount = 0;
+var presentSeq = 0, presentPostedSeq = 0, presentSyncOnly = false;
 var lastRunMs = 0;
 var keys = 0, circle = [0, 0], touch = [0, 0, 0];
 var lastStatsAt = 0, lastSavesAt = 0, savesSig = "";
@@ -97,6 +99,8 @@ var diag = { shaders: 0, shaderFail: 0, programs: 0, linkFail: 0,
              rewrites: 0, draws: 0, verts: 0, uboBinds: 0,
              uboMisaligned: 0, uboPadded: 0, bigStrides: 0,
              frameMs: 0, frameMsMax: 0, presentMs: 0,
+             presentWaitMs: 0, presentAsync: 0,
+             presentDropped: 0, presentFallback: 0,
              firstError: "" };
 var glLimits = "";
 // Precision modes. "highp" is the Dec 15 proven fix: every
@@ -374,23 +378,33 @@ function drainAudio() {
 
 function tick() {
   if (!running) return;
-  // Deadline pacing, one emulated frame per tick, debt
-  // dropped. The old accumulator ran up to three frames
-  // back to back whenever a frame cost more than 16.7 ms,
-  // presented only the last, then idled: at an 18 ms frame
-  // cost that is 43 emulated fps shown as 14 pictures a
-  // second, which is exactly the glitch Battles saw at
-  // 70-80% speed. Now a frame that overruns simply starts
-  // the next one immediately: presented pictures equal
-  // emulated frames, evenly spaced, and the average speed
-  // is the frame cost itself with nothing added.
+  // Deadline-grid pacing. frameDeadline is the next frame's
+  // scheduled start on a true 60 Hz grid: a cheap frame waits
+  // out the rest of its slot, an expensive frame's successor
+  // starts immediately when it finishes (the grid restarts at
+  // that frame's start, debt dropped, no fresh full interval
+  // is ever added after an overrun). Cheap frames may batch
+  // up to 3 only to recover from a stall, never to burst
+  // expensive frames.
+  //
+  // Dec 16 regression this fixes: the previous loop presented
+  // every frame with the synchronous transferToImageBitmap,
+  // which waits for the GPU to finish the frame before
+  // returning. Battles's video: core 18-21 ms but only
+  // 27-33 fps, so ~16 ms a frame was spent outside the core
+  // in that wait. The old burst loop paid it once per three
+  // frames, which is why gameplay was 70-80% before and
+  // 45-55% after "deadline pacing" shipped. Present is now
+  // asynchronous (see presentFrame), so the wait overlaps
+  // the next frame's core work instead of serializing with
+  // it, and the pill shows present ms beside core ms.
   var now = performance.now();
+  if (now < frameDeadline - 0.5) {
+    timer = setTimeout(tick, frameDeadline - now);
+    return;
+  }
   var frames = 0;
-  // Catch up only while frames are cheap (cutscenes, hiccup
-  // recovery): bursting expensive frames is what made the
-  // picture glitch, and one frame per tick also pays the
-  // timer wake cost once per frame, so cheap frames batch.
-  while (now >= frameDeadline - 0.5 && frames < 3 &&
+  while (frames < 3 &&
          (frames === 0 || lastRunMs < FRAME_MS * 0.9)) {
     frames++;
     frameDeadline += FRAME_MS;
@@ -404,10 +418,9 @@ function tick() {
     if (lastRunMs > runMsMax) runMsMax = lastRunMs;
     timedFrames++;
     now = performance.now();
+    if (frameDeadline > now + 0.5) break; // slot not used up
   }
-  if (frameDeadline < now - FRAME_MS) {
-    frameDeadline = now + FRAME_MS; // debt dropped, no burst
-  }
+  if (frameDeadline < now) frameDeadline = now; // overrun
   if (frames > 0) {
     var presentStart = performance.now();
     presentFrame();
@@ -417,6 +430,15 @@ function tick() {
       var err = glCtx.getError();
       if (err) { glError = err; glErrorCount++; }
     }
+  }
+  if (timedFrames > 0) {
+    diag.frameMs = Math.round(runMsSum / timedFrames * 10) / 10;
+    diag.frameMsMax = Math.round(runMsMax * 10) / 10;
+    diag.presentMs = Math.round(presentMsSum / timedFrames * 100) / 100;
+  }
+  if (presentWaitCount > 0) {
+    diag.presentWaitMs =
+      Math.round(presentWaitSum / presentWaitCount * 10) / 10;
   }
   if (now - lastStatsAt >= 1000) {
     lastStatsAt = now;
@@ -454,24 +476,20 @@ function tick() {
            cpuVertexDraws: mod._pa_cpu_vertex_draws(),
            diag: diag });
     runMsSum = 0; runMsMax = 0; presentMsSum = 0; timedFrames = 0;
+    presentWaitSum = 0; presentWaitCount = 0;
   }
   if (now - lastSavesAt >= 2000) {
     lastSavesAt = now;
     sendSaves(false);
   }
-  if (timedFrames > 0) {
-    diag.frameMs = Math.round(runMsSum / timedFrames * 10) / 10;
-    diag.frameMsMax = Math.round(runMsMax * 10) / 10;
-    diag.presentMs = Math.round(presentMsSum / timedFrames * 100) / 100;
-  }
-  var wait = frameDeadline - performance.now() - 1;
-  if (wait > 0) {
+  var wait = frameDeadline - performance.now();
+  if (wait > 0.5) {
     timer = setTimeout(tick, wait);
   } else {
-    // Behind schedule: re-enter through a message channel,
-    // not setTimeout(0), whose nested-timer clamp would add
-    // up to 4 ms of idle to every overrun frame. Messages
-    // (input, ack, stop) still interleave between ticks.
+    // On or behind the grid: re-enter through a message
+    // channel, not setTimeout(0), whose nested-timer clamp
+    // would add up to 4 ms of idle to every overrun frame.
+    // Messages (input, ack, stop) still interleave.
     tickChannel.port2.postMessage(0);
   }
 }
@@ -485,19 +503,58 @@ function presentFrame() {
   // through a bitmaprenderer). Drawing straight onto a
   // transferred page canvas is the guard's alternate path when
   // bitmaps arrive black.
+  //
+  // The snapshot is asynchronous: createImageBitmap captures
+  // the canvas as it is at call time and resolves when the
+  // copy is ready, so the GPU-completion wait overlaps the
+  // next frame's core work. The synchronous
+  // transferToImageBitmap it replaces blocked this thread
+  // until the GPU finished, ~16 ms a frame on Battles's Fold
+  // (Dec 16 video: core 18-21 ms, 27-33 fps), which is the
+  // whole regression. If the async snapshot is refused, the
+  // sync path takes over and diag.presentFallback says so in
+  // the page's notes: counted, never silent.
   var nowMs = performance.now();
   lastPresentAt = nowMs;
   if (presentFb) { presentGuestFb(); return; }
   if (presentCanvas) return; // GL draws straight to the page canvas
   var now = performance.now();
   // Drop before paying the transfer, not after.
-  if (inFlight >= 2 && now - lastAckAt < 1000) return;
+  if (inFlight >= 2 && now - lastAckAt < 1000) {
+    diag.presentDropped++;
+    return;
+  }
   if (inFlight >= 2) inFlight = 0;
-  var bitmap;
-  try { bitmap = canvas.transferToImageBitmap(); }
-  catch (e) { return; }
   if (inFlight === 0) lastAckAt = now;
   inFlight++;
+  if (presentSyncOnly || typeof createImageBitmap !== "function") {
+    presentFrameSync();
+    return;
+  }
+  diag.presentAsync++;
+  var seq = ++presentSeq;
+  var start = performance.now();
+  createImageBitmap(canvas).then(function (bitmap) {
+    presentWaitSum += performance.now() - start;
+    presentWaitCount++;
+    if (!running || seq <= presentPostedSeq) {
+      if (bitmap.close) bitmap.close();
+      if (inFlight > 0) inFlight--;
+      return;
+    }
+    presentPostedSeq = seq;
+    post({ type: "frame", bitmap: bitmap }, [bitmap]);
+  }, function () {
+    presentSyncOnly = true;
+    diag.presentFallback = 1;
+    presentFrameSync();
+  });
+}
+
+function presentFrameSync() {
+  var bitmap;
+  try { bitmap = canvas.transferToImageBitmap(); }
+  catch (e) { if (inFlight > 0) inFlight--; return; }
   post({ type: "frame", bitmap: bitmap }, [bitmap]);
 }
 
