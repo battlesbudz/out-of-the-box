@@ -6,7 +6,8 @@
 // Protocol (page -> worker):
 //   {type:"init", file, name, saves:[{path,data}], clockMs, tz,
 //    config (config.toml text, or null for the core default),
-//    highp (rewrite shader precision to full, default on),
+//    precision ("fast": vertex full precision, fragment half
+//      where safe; "highp": everything full; "off": untouched),
 //    canvas (transferred page canvas, or absent for bitmaps)}
 //   {type:"ack"}  (page drew the frame bitmap)
 //   {type:"input", keys, circle:[x,y], touch:[x,y,down]}
@@ -18,13 +19,17 @@
 importScripts("panda3ds.js");
 
 var FRAME_MS = 1000 / 60;
-var MAX_CATCHUP = 3;
 var AUDIO_CHUNK = 4096;
 var ROM_DIR = "/pa/rom";
 var NOT_SAVES = { "SDMC/3ds/dspfirm.cdc": true };
 
 var mod = null, canvas = null, audioPtr = 0, saveDir = "";
-var running = false, timer = 0, lastTick = 0, acc = 0;
+var running = false, timer = 0, frameDeadline = 0;
+// Frame-time accounting for the stats line: where the wall
+// time of one emulated frame actually goes (core run vs
+// picture hand-off), so one screenshot names the limiter.
+var runMsSum = 0, runMsMax = 0, presentMsSum = 0, timedFrames = 0;
+var lastRunMs = 0;
 var keys = 0, circle = [0, 0], touch = [0, 0, 0];
 var lastStatsAt = 0, lastSavesAt = 0, savesSig = "";
 var inFlight = 0, lastAckAt = 0, lastPresentAt = 0;
@@ -91,9 +96,69 @@ var probes = true;
 var diag = { shaders: 0, shaderFail: 0, programs: 0, linkFail: 0,
              rewrites: 0, draws: 0, verts: 0, uboBinds: 0,
              uboMisaligned: 0, uboPadded: 0, bigStrides: 0,
+             frameMs: 0, frameMsMax: 0, presentMs: 0,
              firstError: "" };
 var glLimits = "";
-function installGlShim(ctx, highp) {
+// Precision modes. "highp" is the Dec 15 proven fix: every
+// shader full precision. "fast" keeps the vertex shader full
+// precision (that is what fixed the black picture: the game's
+// world-space vertex math overflows half float) and lets the
+// fragment shader run half precision, which Adreno executes
+// at up to twice the rate, with three protections, each one
+// a place half precision is known to bite:
+//   - texture-coordinate, view and clip varyings stay highp
+//     in the fragment shader (half-float texcoords quantize
+//     to a visible fraction of a texel and band the mip LOD);
+//   - the depth local feeding gl_FragDepth stays highp
+//     (half-float depth z-fights against a 24-bit buffer);
+//   - the shared FragmentUniforms block is declared at the
+//     same precision in both stages (mediump float, highp
+//     int), because GLSL ES 3.00 requires uniform-block
+//     member precisions to match across stages or the
+//     program does not link. Its float members (constant
+//     colours, depth scale/offset, clip plane) are small
+//     values half float holds exactly enough, and keeping
+//     them mediump stops them re-promoting the combiner
+//     math to full precision. Int stays highp everywhere:
+//     the block packs 32-bit colours into uints.
+// The present shader (one texture, UV in [0,1]) stays highp:
+// half-float UV there is a visible fraction of a pixel.
+function precisionRewrite(src, isVertex, mode) {
+  if (mode === "off" || typeof src !== "string" ||
+      src.indexOf("precision mediump") < 0) return src;
+  var out = src;
+  if (isVertex || mode === "highp" ||
+      (src.indexOf("u_texture") >= 0 &&
+       src.indexOf("FragmentUniforms") < 0)) {
+    out = out.replace(/precision\s+mediump\s+(float|int)\s*;/g,
+                      "precision highp $1;");
+  } else {
+    // Fragment, fast mode: float stays mediump, int goes highp.
+    out = out.replace(/precision\s+mediump\s+int\s*;/g,
+                      "precision highp int;");
+    out = out.replace(
+      /^(\s*)in\s+(vec[234]|float)\s+(v_texcoord\w*|v_view|v_clipDist)\s*;/gm,
+      "$1in highp $2 $3;");
+    out = out.replace(/\bfloat\s+(z_over_w|depth)\s*=/g,
+                      "highp float $1 =");
+  }
+  if (mode === "fast") {
+    // Match the shared block's member precision across stages.
+    // The LightSource struct is defined before the block and
+    // its members take the precision in force at the struct
+    // definition, so the wrap covers both.
+    out = out.replace(
+      /(struct\s+LightSource\s*\{[\s\S]*?\};\s*)?(layout\(std140\)\s*uniform\s+FragmentUniforms\s*\{[\s\S]*?\};)/,
+      function (whole, structDef, block) {
+        return "precision mediump float;\n" +
+          (structDef || "") + block +
+          "\nprecision " + (isVertex ? "highp" : "mediump") +
+          " float;";
+      });
+  }
+  return out;
+}
+function installGlShim(ctx, mode) {
   function orig(name) { return ctx[name].bind(ctx); }
   var createShader = orig("createShader");
   var shaderSource = orig("shaderSource");
@@ -118,12 +183,9 @@ function installGlShim(ctx, highp) {
     return sh;
   };
   ctx.shaderSource = function (sh, src) {
-    if (highp && typeof src === "string" &&
-        src.indexOf("precision mediump") >= 0) {
-      var fixed = src.replace(/precision\s+mediump\s+(float|int)\s*;/g,
-                              "precision highp $1;");
-      if (fixed !== src) { diag.rewrites++; src = fixed; }
-    }
+    var fixed = precisionRewrite(
+      src, shaderTypes.get(sh) === "vertex", mode);
+    if (fixed !== src) { diag.rewrites++; src = fixed; }
     return shaderSource(sh, src);
   };
   ctx.compileShader = function (sh) {
@@ -154,18 +216,31 @@ function installGlShim(ctx, highp) {
       }
     } catch (e) {}
   };
-  ["drawArrays", "drawElements", "drawRangeElements"].forEach(
-    function (name) {
-      if (!ctx[name]) return;
-      var fn = orig(name);
-      ctx[name] = function () {
-        diag.draws++;
-        // Vertex/index count sits at a different slot per call.
-        diag.verts += (name === "drawArrays" ? arguments[2]
-          : name === "drawElements" ? arguments[1] : arguments[3]) || 0;
-        return fn.apply(null, arguments);
-      };
-    });
+  // Draw wrappers stay as thin as a counter allows: explicit
+  // parameters, no arguments object, no apply. They run
+  // hundreds to thousands of times a frame.
+  if (ctx.drawArrays) {
+    var drawArrays = orig("drawArrays");
+    ctx.drawArrays = function (m, f, n) {
+      diag.draws++; diag.verts += n || 0;
+      return drawArrays(m, f, n);
+    };
+  }
+  if (ctx.drawElements) {
+    var drawElements = orig("drawElements");
+    ctx.drawElements = function (m, n, t, o) {
+      diag.draws++; diag.verts += n || 0;
+      return drawElements(m, n, t, o);
+    };
+  }
+  if (ctx.drawRangeElements) {
+    var drawRangeElements = orig("drawRangeElements");
+    ctx.drawRangeElements = function (m, s, e, n, t, o) {
+      diag.draws++; diag.verts += n || 0;
+      return drawRangeElements(m, s, e, n, t, o);
+    };
+  }
+  var padScratch = null;
   if (ctx.bufferData) {
     var bufferData = orig("bufferData");
     ctx.bufferData = function (target, data, usage) {
@@ -182,9 +257,17 @@ function installGlShim(ctx, highp) {
         var size = arguments.length >= 5 ? arguments[4]
                                          : data.byteLength;
         if (size % 16 !== 0) {
-          var padded = new Uint8Array(size + (16 - size % 16));
+          // One reused scratch buffer, grown only when a
+          // bigger upload than any before arrives: padding
+          // must not allocate per draw.
+          var need = size + (16 - size % 16);
+          if (!padScratch || padScratch.length < need) {
+            padScratch = new Uint8Array(need);
+          }
+          var padded = padScratch.subarray(0, need);
           padded.set(new Uint8Array(data.buffer,
             data.byteOffset + srcOffset, size));
+          padded.fill(0, size);
           diag.uboPadded++;
           return bufferData(target, padded, usage);
         }
@@ -291,20 +374,45 @@ function drainAudio() {
 
 function tick() {
   if (!running) return;
+  // Deadline pacing, one emulated frame per tick, debt
+  // dropped. The old accumulator ran up to three frames
+  // back to back whenever a frame cost more than 16.7 ms,
+  // presented only the last, then idled: at an 18 ms frame
+  // cost that is 43 emulated fps shown as 14 pictures a
+  // second, which is exactly the glitch Battles saw at
+  // 70-80% speed. Now a frame that overruns simply starts
+  // the next one immediately: presented pictures equal
+  // emulated frames, evenly spaced, and the average speed
+  // is the frame cost itself with nothing added.
   var now = performance.now();
-  acc += now - lastTick;
-  lastTick = now;
-  var frames = Math.floor(acc / FRAME_MS);
-  if (frames > MAX_CATCHUP) { frames = MAX_CATCHUP; acc = 0; }
-  else acc -= frames * FRAME_MS;
-  for (var i = 0; i < frames; i++) {
+  var frames = 0;
+  // Catch up only while frames are cheap (cutscenes, hiccup
+  // recovery): bursting expensive frames is what made the
+  // picture glitch, and one frame per tick also pays the
+  // timer wake cost once per frame, so cheap frames batch.
+  while (now >= frameDeadline - 0.5 && frames < 3 &&
+         (frames === 0 || lastRunMs < FRAME_MS * 0.9)) {
+    frames++;
+    frameDeadline += FRAME_MS;
     mod._pa_set_keys(keys);
     mod._pa_set_circle(circle[0], circle[1]);
     mod._pa_set_touch(touch[0], touch[1], touch[2]);
+    var runStart = performance.now();
     if (mod._pa_run_frame() !== 1) { fail("The game stopped."); return; }
+    lastRunMs = performance.now() - runStart;
+    runMsSum += lastRunMs;
+    if (lastRunMs > runMsMax) runMsMax = lastRunMs;
+    timedFrames++;
+    now = performance.now();
+  }
+  if (frameDeadline < now - FRAME_MS) {
+    frameDeadline = now + FRAME_MS; // debt dropped, no burst
   }
   if (frames > 0) {
-    presentFrame(); drainAudio();
+    var presentStart = performance.now();
+    presentFrame();
+    presentMsSum += performance.now() - presentStart;
+    drainAudio();
     if (probes && glCtx) {
       var err = glCtx.getError();
       if (err) { glError = err; glErrorCount++; }
@@ -345,12 +453,19 @@ function tick() {
            glError: glError, glErrorCount: glErrorCount,
            cpuVertexDraws: mod._pa_cpu_vertex_draws(),
            diag: diag });
+    runMsSum = 0; runMsMax = 0; presentMsSum = 0; timedFrames = 0;
   }
   if (now - lastSavesAt >= 2000) {
     lastSavesAt = now;
     sendSaves(false);
   }
-  timer = setTimeout(tick, Math.max(0, FRAME_MS - acc - 1));
+  if (timedFrames > 0) {
+    diag.frameMs = Math.round(runMsSum / timedFrames * 10) / 10;
+    diag.frameMsMax = Math.round(runMsMax * 10) / 10;
+    diag.presentMs = Math.round(presentMsSum / timedFrames * 100) / 100;
+  }
+  var wait = frameDeadline - performance.now() - 1;
+  timer = setTimeout(tick, wait > 0 ? wait : 0);
 }
 
 function presentFrame() {
@@ -425,9 +540,10 @@ async function init(msg) {
     glCtx = canvas.getContext("webgl2", {
       alpha: false, depth: true, stencil: true,
       antialias: false, preserveDrawingBuffer: false,
+      desynchronized: true,
       powerPreference: "high-performance" });
   } catch (e) { glCtx = null; }
-  if (glCtx) installGlShim(glCtx, msg.highp !== false);
+  if (glCtx) installGlShim(glCtx, msg.precision || "fast");
   canvas.addEventListener("webglcontextlost", function (e) {
     e.preventDefault();
     fail("The screen drawing stopped (graphics context lost).");
@@ -492,9 +608,9 @@ async function init(msg) {
     })()
   });
   running = true;
-  lastTick = performance.now();
-  lastStatsAt = lastTick;
-  lastSavesAt = lastTick;
+  frameDeadline = performance.now();
+  lastStatsAt = frameDeadline;
+  lastSavesAt = frameDeadline;
   tick();
 }
 

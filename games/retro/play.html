@@ -2182,6 +2182,7 @@
         function gfxConfig(accel, hash, accurate, uber) {
           return "[GPU]\nRenderer = \"opengl\"\n" +
             "EnableShaderJIT = false\n" +
+            "EnableVSync = false\n" +
             "HashTextures = " + hash + "\n" +
             "UseUbershaders = " + uber + "\n" +
             "AccelerateShaders = " + accel + "\n" +
@@ -2191,33 +2192,35 @@
             "[General]\nEnableDiscordRPC = false\n" +
             "PrintAppVersion = false\n";
         }
-        // Dec 15 retest settled it: every GPU-shader setting
-        // (gfx0-gfx3) still drew black on the Fold and only the
-        // CPU-shader setting drew, at 20-70% speed. The cause
-        // is in the core's generated shaders: they declare
-        // mediump precision, which is true 16-bit half float on
-        // Adreno, so the game's world-space vertex math
-        // overflows and every triangle clips away. The worker
-        // now rewrites shader precision to highp (full 32-bit,
-        // the way Citra/Azahar generate PICA shaders) before
-        // the driver sees it. Ladder: GPU shaders at full
-        // precision first; then GPU shaders exactly as before
-        // (in case the rewrite itself breaks a game that drew);
-        // then the CPU-shader setting known to draw, announced
-        // slow. Hashing/ubershader shuffles are gone: they were
-        // proven not to be the black layer.
-        var CONFIGS = [null,
+        // Dec 15 retest settled the black picture: the core's
+        // generated shaders declare mediump precision, true
+        // 16-bit half float on Adreno, so the game's
+        // world-space vertex math overflowed and every
+        // triangle clipped away. Rewriting every shader to
+        // highp drew at 70-80% gameplay, 100% cutscenes.
+        // Speed round: the vertex shader keeps full precision
+        // (that is the fix), the fragment shader goes back to
+        // half precision where it is safe (texcoords, view,
+        // clip and depth protected in the worker), vsync off
+        // in the core config, and the worker paces one frame
+        // per tick instead of bursting three and idling.
+        // Ladder, fastest first, every step announced: fast
+        // GPU; the proven all-full-precision GPU; GPU exactly
+        // as the core ships it; CPU shaders, known to draw,
+        // announced slow.
+        var CONFIGS = [gfxConfig("true", "true", "false", "false"),
+          null,
           gfxConfig("true", "true", "false", "false"),
           gfxConfig("false", "true", "false", "false")];
-        var HIGHP = [true, false, false];
+        var PRECISION = ["fast", "highp", "off", "off"];
         // Short label rides in the fps pill so one screenshot
         // names the active setting.
-        var GFX_LABELS = ["gfx0 GPU", "gfx1 GPU old",
-          "gfx2 CPU slow"];
-        // Key bumped (gfx3): the old numbering's remembered
-        // winner is the slow CPU-shader setting, so every game
-        // re-probes the full-precision GPU setting once.
-        var gfxKey = "ootb-panda-gfx3-" + (name || game.name || "");
+        var GFX_LABELS = ["gfx0 GPU fast", "gfx1 GPU",
+          "gfx2 GPU old", "gfx3 CPU slow"];
+        // Key bumped (gfx4): the old numbering's remembered
+        // winner is the proven setting, and every game should
+        // re-probe the fast setting once.
+        var gfxKey = "ootb-panda-gfx4-" + (name || game.name || "");
         var firstAttempt = 0;
         try {
           firstAttempt = Math.min(CONFIGS.length - 1, Math.max(0,
@@ -2250,7 +2253,7 @@
         // Sound: stereo s16 chunks from the worker, scheduled
         // back to back. The context resumes on the first touch
         // (browser autoplay rule).
-        var audioCtx = null, audioNext = 0;
+        var audioCtx = null, audioNext = 0, audioRate = 1;
         function ensureAudio() {
           if (!audioCtx) {
             var AC = window.AudioContext || window.webkitAudioContext;
@@ -2274,10 +2277,19 @@
           }
           var src = audioCtx.createBufferSource();
           src.buffer = buf;
+          // Below full speed the game makes sound slower than
+          // real time, so back-to-back chunks gap and crackle.
+          // Stretch playback toward the measured speed (pitch
+          // drops with it, the honest trade) so the stream
+          // stays continuous; the rate eases, never jumps.
+          var want = Math.max(0.8,
+            Math.min(1, state.speedRatio || 1));
+          audioRate += (want - audioRate) * 0.2;
+          src.playbackRate.value = audioRate;
           src.connect(audioCtx.destination);
           var at = Math.max(audioCtx.currentTime + 0.03, audioNext);
           src.start(at);
-          audioNext = at + buf.duration;
+          audioNext = at + buf.duration / audioRate;
         }
         function showNote(text, autoHideMs) {
           if (!blackNote) return;
@@ -2318,6 +2330,9 @@
             "; ubo binds " + d.uboBinds + ", misaligned " +
             d.uboMisaligned + ", padded " + (d.uboPadded || 0) +
             "; big strides " + (d.bigStrides || 0) +
+            "; core " + (d.frameMs || 0) + "ms avg, " +
+            (d.frameMsMax || 0) + "ms worst, present " +
+            (d.presentMs || 0) + "ms" +
             "; GL error " + state.glError +
             " x" + state.glErrorCount + "; CPU vertex draws " +
             state.cpuVertexDraws + "; " +
@@ -2363,7 +2378,7 @@
                 } catch (e) {}
                 showNote("Picture is working (" +
                   GFX_LABELS[state.attempt] +
-                  (state.attempt >= 2
+                  (state.attempt >= 3
                     ? ": shaders on the CPU, so this setting " +
                       "runs slow"
                     : ": shaders on the GPU") +
@@ -2397,7 +2412,9 @@
             return;
           }
           if (state.glNonzero === 0 && state.screenNonzero === 0) {
-            var needed = 6;
+            // A link failure will never draw: move on fast.
+            var needed = state.diag && state.diag.linkFail > 0
+              ? 2 : 6;
             if (++bothBlackChecks < needed) return;
             if (state.attempt < CONFIGS.length - 1) {
               startAttempt(state.attempt + 1, false,
@@ -2443,9 +2460,13 @@
               var fps = (m.frames - lastFrames) /
                         ((now - lastAt) / 1000);
               if (fps >= 0 && fps < 1000) {
+                state.speedRatio = Math.max(0.5,
+                  Math.min(1, fps / 60));
                 pill.textContent = Math.round(fps) + " fps \u00b7 " +
                   Math.round(fps / 60 * 100) + "% speed \u00b7 " +
-                  GFX_LABELS[state.attempt];
+                  GFX_LABELS[state.attempt] +
+                  (m.diag && m.diag.frameMs
+                    ? " \u00b7 core " + m.diag.frameMs + "ms" : "");
               }
             }
             lastFrames = m.frames; lastAt = now;
@@ -2667,7 +2688,7 @@
           bmpCtx = null; fbCtx = null;
           if (why) showNote(why);
           bindControls();
-          worker = new Worker("panda/panda-worker.js?v=20261215c");
+          worker = new Worker("panda/panda-worker.js?v=20261215d");
           worker.onmessage = onWorkerMessage;
           worker.onerror = function () {
             pandaPanel("Panda couldn't start this game.",
@@ -2680,7 +2701,7 @@
             clockMs: Date.now(),
             tz: -new Date().getTimezoneOffset(),
             config: CONFIGS[attempt],
-            highp: HIGHP[attempt]
+            precision: PRECISION[attempt]
           };
           if (useCanvas && canvas.transferControlToOffscreen) {
             try {
