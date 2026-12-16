@@ -24,12 +24,19 @@ var ROM_DIR = "/pa/rom";
 var NOT_SAVES = { "SDMC/3ds/dspfirm.cdc": true };
 
 var mod = null, canvas = null, audioPtr = 0, saveDir = "";
-var running = false, timer = 0, frameDeadline = 0;
+var running = false, timer = 0;
 // Frame-time accounting for the stats line: where the wall
 // time of one emulated frame actually goes (core run vs
 // picture hand-off), so one screenshot names the limiter.
 var runMsSum = 0, runMsMax = 0, presentMsSum = 0, timedFrames = 0;
 var presentWaitSum = 0, presentWaitCount = 0;
+// Period accounting: core + present + wait + other = period,
+// so one pill screenshot closes the frame-time arithmetic.
+// wait is scheduled idle plus task-re-entry gap (tick end to
+// next tick start); other is untimed worker work (audio drain,
+// stats, saves, input setters).
+var periodSum = 0, periodCount = 0, waitSum = 0;
+var lastFrameStart = 0, lastTickEnd = 0, scheduledStart = 0;
 var presentSeq = 0, presentPostedSeq = 0, presentSyncOnly = false;
 var lastRunMs = 0;
 var keys = 0, circle = [0, 0], touch = [0, 0, 0];
@@ -99,6 +106,7 @@ var diag = { shaders: 0, shaderFail: 0, programs: 0, linkFail: 0,
              rewrites: 0, draws: 0, verts: 0, uboBinds: 0,
              uboMisaligned: 0, uboPadded: 0, bigStrides: 0,
              frameMs: 0, frameMsMax: 0, presentMs: 0,
+             periodMs: 0, waitMs: 0, otherMs: 0,
              presentWaitMs: 0, presentAsync: 0,
              presentDropped: 0, presentFallback: 0,
              firstError: "" };
@@ -162,7 +170,20 @@ function precisionRewrite(src, isVertex, mode) {
   }
   return out;
 }
+var shimFlush = function () {};
 function installGlShim(ctx, mode) {
+  // Hot counters live in locals, flushed into diag once a
+  // second before stats post: property writes on diag per
+  // draw call are measurable at thousands of draws a frame.
+  var cDraws = 0, cVerts = 0, cUboBinds = 0, cUboMis = 0,
+      cUboPadded = 0, cBigStrides = 0;
+  shimFlush = function () {
+    diag.draws += cDraws; diag.verts += cVerts;
+    diag.uboBinds += cUboBinds; diag.uboMisaligned += cUboMis;
+    diag.uboPadded += cUboPadded; diag.bigStrides += cBigStrides;
+    cDraws = cVerts = cUboBinds = cUboMis = cUboPadded =
+      cBigStrides = 0;
+  };
   function orig(name) { return ctx[name].bind(ctx); }
   var createShader = orig("createShader");
   var shaderSource = orig("shaderSource");
@@ -226,28 +247,29 @@ function installGlShim(ctx, mode) {
   if (ctx.drawArrays) {
     var drawArrays = orig("drawArrays");
     ctx.drawArrays = function (m, f, n) {
-      diag.draws++; diag.verts += n || 0;
+      cDraws++; cVerts += n || 0;
       return drawArrays(m, f, n);
     };
   }
   if (ctx.drawElements) {
     var drawElements = orig("drawElements");
     ctx.drawElements = function (m, n, t, o) {
-      diag.draws++; diag.verts += n || 0;
+      cDraws++; cVerts += n || 0;
       return drawElements(m, n, t, o);
     };
   }
   if (ctx.drawRangeElements) {
     var drawRangeElements = orig("drawRangeElements");
     ctx.drawRangeElements = function (m, s, e, n, t, o) {
-      diag.draws++; diag.verts += n || 0;
+      cDraws++; cVerts += n || 0;
       return drawRangeElements(m, s, e, n, t, o);
     };
   }
   var padScratch = null;
   if (ctx.bufferData) {
     var bufferData = orig("bufferData");
-    ctx.bufferData = function (target, data, usage) {
+    ctx.bufferData = function (target, data, usage,
+                               srcOffset, size) {
       // Pad uniform-buffer uploads to a multiple of 16 bytes:
       // the core's 1556-byte vertex-shader uniform upload must
       // physically cover its 1568-byte std140 block. Emscripten
@@ -257,9 +279,7 @@ function installGlShim(ctx, mode) {
       // all.
       if (target === ctx.UNIFORM_BUFFER && data &&
           typeof data.byteLength === "number") {
-        var srcOffset = arguments.length >= 5 ? arguments[3] : 0;
-        var size = arguments.length >= 5 ? arguments[4]
-                                         : data.byteLength;
+        if (size === undefined) { srcOffset = 0; size = data.byteLength; }
         if (size % 16 !== 0) {
           // One reused scratch buffer, grown only when a
           // bigger upload than any before arrives: padding
@@ -272,20 +292,22 @@ function installGlShim(ctx, mode) {
           padded.set(new Uint8Array(data.buffer,
             data.byteOffset + srcOffset, size));
           padded.fill(0, size);
-          diag.uboPadded++;
+          cUboPadded++;
           return bufferData(target, padded, usage);
         }
       }
-      return bufferData.apply(null, arguments);
+      return size === undefined
+        ? bufferData(target, data, usage)
+        : bufferData(target, data, usage, srcOffset, size);
     };
   }
   if (ctx.bindBufferRange) {
     var bindBufferRange = orig("bindBufferRange");
     ctx.bindBufferRange = function (target, index, buffer, offset, size) {
       if (target === ctx.UNIFORM_BUFFER) {
-        diag.uboBinds++;
+        cUboBinds++;
         if (diag.uboAlign && offset % diag.uboAlign !== 0) {
-          diag.uboMisaligned++;
+          cUboMis++;
         }
         if (size % 16 !== 0) size += 16 - size % 16;
       }
@@ -298,7 +320,7 @@ function installGlShim(ctx, mode) {
                                         normalized, stride, offset) {
       // WebGL rejects strides over 255 where native GLES does
       // not; count them so a screenshot can name this layer.
-      if (stride > 255) diag.bigStrides++;
+      if (stride > 255) cBigStrides++;
       return vertexAttribPointer(index, size, type, normalized,
                                  stride, offset);
     };
@@ -378,50 +400,54 @@ function drainAudio() {
 
 function tick() {
   if (!running) return;
-  // Deadline-grid pacing. frameDeadline is the next frame's
-  // scheduled start on a true 60 Hz grid: a cheap frame waits
-  // out the rest of its slot, an expensive frame's successor
-  // starts immediately when it finishes (the grid restarts at
-  // that frame's start, debt dropped, no fresh full interval
-  // is ever added after an overrun). Cheap frames may batch
-  // up to 3 only to recover from a stall, never to burst
-  // expensive frames.
-  //
-  // Dec 16 regression this fixes: the previous loop presented
-  // every frame with the synchronous transferToImageBitmap,
-  // which waits for the GPU to finish the frame before
-  // returning. Battles's video: core 18-21 ms but only
-  // 27-33 fps, so ~16 ms a frame was spent outside the core
-  // in that wait. The old burst loop paid it once per three
-  // frames, which is why gameplay was 70-80% before and
-  // 45-55% after "deadline pacing" shipped. Present is now
-  // asynchronous (see presentFrame), so the wait overlaps
-  // the next frame's core work instead of serializing with
-  // it, and the pill shows present ms beside core ms.
+  // Pacing, round 4. Battles's Dec 16 video after the async
+  // present fix: 33-39 fps, core 18.5-24.1 ms, pres 0.13 ms.
+  // Core + present alone allow ~47 fps, so ~7.5 ms a frame was
+  // still spent or waited outside both. Code trace clears the
+  // deadline grid: on overrun the old loop reset the deadline
+  // to now and re-entered immediately, no quantization wait.
+  // What it did pay every frame was a task hop: one frame per
+  // tick, re-entry through a MessageChannel, with ack, audio
+  // and bitmap-resolution messages interleaving, all under
+  // screen-recording load on the Fold. So when behind
+  // schedule, frames now run back-to-back in this task and
+  // the hop is paid once per yield (every 4 frames or 90 ms,
+  // so input, ack and stop still interleave). Only a frame
+  // that finishes ahead of its 60 Hz slot waits, and only the
+  // remainder. Debt is dropped every frame: scheduledStart
+  // never accumulates catch-up bursts. The pill now shows
+  // wait beside core and present, and period/other ride in
+  // the notes, so core + pres + wait + other = period and
+  // one screenshot names whatever is left.
   var now = performance.now();
-  if (now < frameDeadline - 0.5) {
-    timer = setTimeout(tick, frameDeadline - now);
+  if (lastTickEnd) waitSum += now - lastTickEnd;
+  if (now < scheduledStart - 0.5) {
+    lastTickEnd = now;
+    timer = setTimeout(tick, scheduledStart - now);
     return;
   }
-  var frames = 0;
-  while (frames < 3 &&
-         (frames === 0 || lastRunMs < FRAME_MS * 0.9)) {
-    frames++;
-    frameDeadline += FRAME_MS;
+  var taskStart = now, framesThisTask = 0;
+  while (running) {
+    var frameStart = performance.now();
+    if (lastFrameStart) {
+      periodSum += frameStart - lastFrameStart;
+      periodCount++;
+    }
+    lastFrameStart = frameStart;
+    scheduledStart =
+      Math.max(scheduledStart, frameStart) + FRAME_MS;
     mod._pa_set_keys(keys);
     mod._pa_set_circle(circle[0], circle[1]);
     mod._pa_set_touch(touch[0], touch[1], touch[2]);
     var runStart = performance.now();
-    if (mod._pa_run_frame() !== 1) { fail("The game stopped."); return; }
+    if (mod._pa_run_frame() !== 1) {
+      fail("The game stopped."); return;
+    }
     lastRunMs = performance.now() - runStart;
     runMsSum += lastRunMs;
     if (lastRunMs > runMsMax) runMsMax = lastRunMs;
     timedFrames++;
-    now = performance.now();
-    if (frameDeadline > now + 0.5) break; // slot not used up
-  }
-  if (frameDeadline < now) frameDeadline = now; // overrun
-  if (frames > 0) {
+    framesThisTask++;
     var presentStart = performance.now();
     presentFrame();
     presentMsSum += performance.now() - presentStart;
@@ -430,11 +456,23 @@ function tick() {
       var err = glCtx.getError();
       if (err) { glError = err; glErrorCount++; }
     }
+    now = performance.now();
+    if (now < scheduledStart - 0.5) break; // ahead: wait rest
+    if (framesThisTask >= 4 || now - taskStart >= 90) break;
+    // Behind schedule: next frame starts now, no task hop.
   }
   if (timedFrames > 0) {
     diag.frameMs = Math.round(runMsSum / timedFrames * 10) / 10;
     diag.frameMsMax = Math.round(runMsMax * 10) / 10;
     diag.presentMs = Math.round(presentMsSum / timedFrames * 100) / 100;
+    if (periodCount > 0) {
+      diag.periodMs =
+        Math.round(periodSum / periodCount * 10) / 10;
+      diag.waitMs =
+        Math.round(waitSum / periodCount * 10) / 10;
+      diag.otherMs = Math.round((diag.periodMs - diag.frameMs -
+        diag.presentMs - diag.waitMs) * 10) / 10;
+    }
   }
   if (presentWaitCount > 0) {
     diag.presentWaitMs =
@@ -470,6 +508,7 @@ function tick() {
         }
       } catch (e) { glNonzero = -1; }
     }
+    shimFlush();
     post({ type: "stats", frames: mod._pa_frame_count(),
            screenNonzero: nonzero, glNonzero: glNonzero,
            glError: glError, glErrorCount: glErrorCount,
@@ -477,19 +516,21 @@ function tick() {
            diag: diag });
     runMsSum = 0; runMsMax = 0; presentMsSum = 0; timedFrames = 0;
     presentWaitSum = 0; presentWaitCount = 0;
+    periodSum = 0; periodCount = 0; waitSum = 0;
   }
   if (now - lastSavesAt >= 2000) {
     lastSavesAt = now;
     sendSaves(false);
   }
-  var wait = frameDeadline - performance.now();
+  var wait = scheduledStart - performance.now();
+  lastTickEnd = performance.now();
   if (wait > 0.5) {
     timer = setTimeout(tick, wait);
   } else {
-    // On or behind the grid: re-enter through a message
-    // channel, not setTimeout(0), whose nested-timer clamp
-    // would add up to 4 ms of idle to every overrun frame.
-    // Messages (input, ack, stop) still interleave.
+    // Yield after a behind-schedule run so input, ack and
+    // stop messages interleave, then re-enter at once. A
+    // message channel, not setTimeout(0), whose nested-timer
+    // clamp would add up to 4 ms of idle.
     tickChannel.port2.postMessage(0);
   }
 }
@@ -673,9 +714,9 @@ async function init(msg) {
     })()
   });
   running = true;
-  frameDeadline = performance.now();
-  lastStatsAt = frameDeadline;
-  lastSavesAt = frameDeadline;
+  scheduledStart = performance.now();
+  lastStatsAt = scheduledStart;
+  lastSavesAt = scheduledStart;
   tick();
 }
 

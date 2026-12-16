@@ -240,7 +240,7 @@
   body.n3ds-pad #cpu-btn { display: block; }
   #fps-pill {
     position: absolute; top: 58px; left: 50%; transform: translateX(-50%);
-    z-index: 10002; display: none; padding: 3px 8px; font-size: 12px;
+    z-index: 10002; display: none; padding: 3px 8px; font-size: 11px;
     font-weight: 700; line-height: 1.2; border-radius: 999px;
     background: rgba(23, 16, 10, 0.75); color: #ffe1a8;
     pointer-events: none; white-space: nowrap;
@@ -2333,7 +2333,9 @@
             "; core " + (d.frameMs || 0) + "ms avg, " +
             (d.frameMsMax || 0) + "ms worst, present " +
             (d.presentMs || 0) + "ms, present wait " +
-            (d.presentWaitMs || 0) + "ms, async " +
+            (d.presentWaitMs || 0) + "ms, period " +
+            (d.periodMs || 0) + "ms, wait " + (d.waitMs || 0) +
+            "ms, other " + (d.otherMs || 0) + "ms, async " +
             (d.presentAsync || 0) + ", dropped " +
             (d.presentDropped || 0) + ", sync fallback " +
             (d.presentFallback || 0) +
@@ -2472,6 +2474,7 @@
                   (m.diag && m.diag.frameMs
                     ? " \u00b7 core " + m.diag.frameMs +
                       " pres " + (m.diag.presentMs || 0) +
+                      " wait " + (m.diag.waitMs || 0) +
                       "ms" : "");
               }
             }
@@ -2694,7 +2697,7 @@
           bmpCtx = null; fbCtx = null;
           if (why) showNote(why);
           bindControls();
-          worker = new Worker("panda/panda-worker.js?v=20261216a");
+          worker = new Worker("panda/panda-worker.js?v=20261216b");
           worker.onmessage = onWorkerMessage;
           worker.onerror = function () {
             pandaPanel("Panda couldn't start this game.",
