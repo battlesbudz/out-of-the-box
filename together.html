@@ -107,7 +107,7 @@
   <p class="tg-lede">Real games for the house and the yard — no screen needed. Tap a game to see how to play.</p>
 
   <button class="tg-bedtime" id="tg-bedtime-btn" type="button">
-    <span class="big">🌙 Bedtime quickies</span>
+    <span class="big">🌙 Bedtime Wind-Down Games</span>
     <span class="small">Calm games that fit in 2 to 5 minutes before bed</span>
   </button>
 
@@ -149,7 +149,7 @@
   // where: Inside / Outside / Either. players: "2 kids" / "Family".
   // mins: [low, high]. timer: seconds for the built-in gentle timer.
   var GAMES = [
-    /* ---------- Bedtime quickies: calm, quiet, 2-5 minutes ---------- */
+    /* ---------- Bedtime Wind-Down Games: calm, quiet, 2-5 minutes ---------- */
     { name: "Whisper Story Chain", icon: "🤫", where: "Inside", players: "Family", mins: [3, 5], timer: 240,
       tags: ["bedtime", "inside", "family"], need: "Nothing — just whispering voices",
       rules: ["Sit or lie down together. One person whispers the first line of a story: “Once there was a sleepy dragon…”",
@@ -349,7 +349,7 @@
 
   var FILTERS = {
     all:     { label: "All the games", test: function () { return true; } },
-    bedtime: { label: "Bedtime quickies", test: function (g) { return g.tags.indexOf("bedtime") >= 0; } },
+    bedtime: { label: "Bedtime Wind-Down Games", test: function (g) { return g.tags.indexOf("bedtime") >= 0; } },
     inside:  { label: "Inside games", test: function (g) { return g.tags.indexOf("inside") >= 0; } },
     outside: { label: "Outside games", test: function (g) { return g.tags.indexOf("outside") >= 0; } },
     family:  { label: "Family games", test: function (g) { return g.tags.indexOf("family") >= 0; } }
